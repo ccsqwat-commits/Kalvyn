@@ -7,7 +7,7 @@
 
 const STORE_KEY = 'kalorie.v1';
 const RING_LEN = 2 * Math.PI * 104;
-const VIEWS = ['home', 'camera', 'result', 'progress', 'settings', 'diary'];
+const VIEWS = ['home', 'camera', 'result', 'progress', 'settings', 'diary', 'profile', 'onboarding'];
 
 const DEFAULT_SETTINGS = {
   lang: 'en',
@@ -16,8 +16,81 @@ const DEFAULT_SETTINGS = {
   protein: 150,
   carbs: 220,
   fat: 65,
-  goal: 'build'
+  goal: 'build',
+  name: '',        // what he typed on step 1, if anything
+  body: null       // the onboarding answers, once they exist
 };
+
+/* ------------------------------------------------------------ plan maths --
+   Mifflin-St Jeor for the resting rate, an activity multiplier for maintenance,
+   then a deficit or a surplus from the rate the person picked. Protein and fat
+   are grams per kilo of body weight, carbs take whatever is left. Nothing here
+   is a lookup table: change a number and every figure moves with it.
+   ------------------------------------------------------------------------- */
+
+const ACTIVITY = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725, very: 1.9 };
+const KCAL_PER_KG = 7700;
+
+const SPLITS = {
+  2: { name: 'splitFull', days: ['full', 'full'] },
+  3: { name: 'splitFull', days: ['full', 'full', 'full'] },
+  4: { name: 'splitUL', days: ['upper', 'lower', 'upper', 'lower'], options: ['splitUL', 'splitAP', 'splitTL'] },
+  5: { name: 'splitPPLUL', days: ['push', 'pull', 'legs', 'upper', 'lower'] },
+  6: { name: 'splitPPL2', days: ['push', 'pull', 'legs', 'push', 'pull', 'legs'] }
+};
+
+const SPLIT_DAYS = {
+  splitUL: ['upper', 'lower', 'upper', 'lower'],
+  splitAP: ['ant', 'post', 'ant', 'post'],
+  splitTL: ['torso', 'limbs', 'torso', 'limbs']
+};
+
+const PROTEIN_PER_KG = 2.0;   // 1.8 to 2.2 g/kg is the useful band
+const FAT_PER_KG = 0.9;       // 0.8 to 1 g/kg
+
+function computePlan(body) {
+  const w = Number(body.weight) || 0;
+  const h = Number(body.height) || 0;
+  const age = Number(body.age) || 0;
+  const bmr = Math.round(10 * w + 6.25 * h - 5 * age + (body.sex === 'female' ? -161 : 5));
+  const tdee = Math.round(bmr * (ACTIVITY[body.activity] || 1.55));
+
+  const rate = Number(body.rate) || 0;
+  let delta = 0;
+  if (body.goal === 'lose') delta = -Math.round((KCAL_PER_KG * rate) / 7);
+  if (body.goal === 'gain') delta = Math.round((KCAL_PER_KG * rate) / 7);
+
+  const kcal = Math.max(1200, Math.round((tdee + delta) / 10) * 10);
+
+  // Grams per kilo, but never so much that carbs would be squeezed out: a very
+  // heavy person would otherwise get a plan that does not add up. The caps only
+  // bite on the far end of the range.
+  const protein = Math.min(Math.round(PROTEIN_PER_KG * w), Math.round((kcal * 0.40) / 4));
+  const fat = Math.min(Math.round(FAT_PER_KG * w), Math.round((kcal * 0.35) / 9));
+  const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
+
+  const days = Number(body.days) || 4;
+  const scheme = days === 4 ? (body.scheme && SPLIT_DAYS[body.scheme] ? body.scheme : 'splitUL')
+                            : (SPLITS[days] ? SPLITS[days].name : 'splitUL');
+  const splitDays = days === 4 ? SPLIT_DAYS[scheme] : (SPLITS[days] ? SPLITS[days].days : SPLIT_DAYS.splitUL);
+
+  return { bmr, tdee, delta, kcal, protein, carbs, fat, days, scheme, splitDays };
+}
+
+/* Write the computed plan into the settings, so Settings and Profile read the
+   same numbers and the diary compares against them. */
+function applyPlan(body) {
+  const plan = computePlan(body);
+  state.settings.name = String(body.name || '').trim();
+  state.settings.body = body;
+  state.settings.kcal = plan.kcal;
+  state.settings.protein = plan.protein;
+  state.settings.carbs = plan.carbs;
+  state.settings.fat = plan.fat;
+  state.settings.goal = body.goal === 'gain' ? 'build' : (body.goal === 'lose' ? 'lose' : 'maintain');
+  save();
+  return plan;
+}
 
 /* Cooking adjustment, per 100 g, against a lightly oiled home version. */
 const OIL = {
@@ -188,6 +261,78 @@ const I18N = {
     noFlash: 'الكاميرا دي مفيهاش تحكم في الفلاش'
   }
 };
+/* ------------------------------------------------- onboarding and profile --
+   Copy for the onboarding flow, the split names and the profile page. Added with
+   a guard so nothing that already exists in the dictionary above gets replaced.
+   ------------------------------------------------------------------------- */
+
+(function (add) {
+  ['en', 'ar'].forEach((L) => {
+    Object.keys(add[L]).forEach((k) => { if (!(k in I18N[L])) I18N[L][k] = add[L][k]; });
+  });
+})({
+  en: {
+    obStep: 'Step', obOf: 'of', obNext: 'Continue', obSkip: 'Skip',
+    obS1t: 'First, about you', obS1s: 'Targets are personal. Two numbers and we can work them out.',
+    obMale: 'Male', obFemale: 'Female', obAge: 'Age', obYears: 'years',
+    obName: 'Name', obOptional: 'optional', obNamePh: 'e.g. Mohamed',
+    obS2t: 'Your height and weight', obS2s: 'What the scale says today. You can change it any time.',
+    obHeight: 'Height', obWeight: 'Weight',
+    obS3t: 'Where are you going?', obS3s: 'This sets the direction of your calories.',
+    obLose: 'Lose fat', obLoseS: 'A steady drop', obKeep: 'Stay the same', obKeepS: 'Hold your weight',
+    obGain: 'Build muscle', obGainS: 'A slow climb',
+    obRate: 'How fast?', obRateS: 'Per week',
+    obS4t: 'How active are you?', obS4s: 'Your day, not your workouts. Training days come next.',
+    obA1: 'Sitting most of the day', obA1s: 'Desk, car, little walking',
+    obA2: 'Lightly active', obA2s: 'Some walking most days',
+    obA3: 'Moderately active', obA3s: 'On your feet a good part of the day',
+    obA4: 'Very active', obA4s: 'Physical work or long walks daily',
+    obA5: 'Extremely active', obA5s: 'Hard physical work, every day',
+    obDays: 'Training days a week', obDaysS: 'How many days you actually go.',
+    obS5t: 'Your split', obS5s: 'Four days a week, and you pick the shape of it.',
+    obScheme: 'Scheme', obSchemeNote: 'Only at four days',
+    obRT: 'Your daily targets', obRS: 'Built from your numbers, and yours to change later.',
+    obKcal: 'kcal', obKcalSub: 'a day', obStart: 'Start',
+    pfEdit: 'Edit my data', pfMyPlan: 'My plan', pfSplit: 'Training split',
+    pfGoal: 'Goal', pfAbout: 'About me', pfDay: 'Day',
+    splitFull: 'Full body', splitUL: 'Upper / Lower', splitAP: 'Anterior / Posterior', splitTL: 'Torso / Limbs',
+    splitPPLUL: 'Push Pull Legs + Upper / Lower', splitPPL2: 'Push Pull Legs twice',
+    dayUpper: 'Upper', dayLower: 'Lower', dayPush: 'Push', dayPull: 'Pull', dayLegs: 'Legs',
+    dayFull: 'Full body', dayAnt: 'Anterior', dayPost: 'Posterior', dayTorso: 'Torso', dayLimbs: 'Limbs',
+    unitCm: 'cm', unitKg: 'kg'
+  },
+  ar: {
+    obStep: 'خطوة', obOf: 'من', obNext: 'كمل', obSkip: 'تخطي',
+    obS1t: 'خلينا نعرفك', obS1s: 'الأهداف بتبقى على مقاسك. رقمين وبنحسبهم.',
+    obMale: 'راجل', obFemale: 'ست', obAge: 'السن', obYears: 'سنة',
+    obName: 'الاسم', obOptional: 'اختياري', obNamePh: 'مثلاً محمد',
+    obS2t: 'طولك ووزنك', obS2s: 'اللي الميزان بيقوله النهاردة. تقدر تغيره في أي وقت.',
+    obHeight: 'الطول', obWeight: 'الوزن',
+    obS3t: 'رايح على فين؟', obS3s: 'ده اللي بيحدد اتجاه السعرات.',
+    obLose: 'أخس', obLoseS: 'نزول ثابت', obKeep: 'أثبت', obKeepS: 'حافظ على وزنك',
+    obGain: 'أزود عضل', obGainS: 'زيادة بطيئة',
+    obRate: 'بسرعة قد إيه؟', obRateS: 'في الأسبوع',
+    obS4t: 'نشاطك قد إيه؟', obS4s: 'يومك العادي، مش التمرين. أيام التمرين جاية.',
+    obA1: 'قاعد أغلب اليوم', obA1s: 'مكتب وعربية ومشي قليل',
+    obA2: 'نشاط خفيف', obA2s: 'مشي شوية كل يوم',
+    obA3: 'نشاط متوسط', obA3s: 'واقف على رجلك جزء كبير من اليوم',
+    obA4: 'نشيط', obA4s: 'شغل جسماني أو مشي طويل كل يوم',
+    obA5: 'نشيط جدًا', obA5s: 'شغل تقيل كل يوم',
+    obDays: 'بتتمرن كام يوم في الأسبوع؟', obDaysS: 'الأيام اللي بتروحها فعلًا.',
+    obS5t: 'خطة التمرين', obS5s: 'أربع أيام في الأسبوع، وانت تختار شكلها.',
+    obScheme: 'الشكل', obSchemeNote: 'في الأربع أيام بس',
+    obRT: 'أهدافك اليومية', obRS: 'محسوبة من أرقامك، وتقدر تغيرها بعدين.',
+    obKcal: 'سعرة', obKcalSub: 'في اليوم', obStart: 'ابدأ',
+    pfEdit: 'عدّل بياناتي', pfMyPlan: 'خطتي', pfSplit: 'خطة التمرين',
+    pfGoal: 'الهدف', pfAbout: 'عني', pfDay: 'يوم',
+    splitFull: 'جسم كامل', splitUL: 'علوي / سفلي', splitAP: 'أمامي / خلفي', splitTL: 'جذع / أطراف',
+    splitPPLUL: 'دفع سحب رجل + علوي / سفلي', splitPPL2: 'دفع سحب رجل مرتين',
+    dayUpper: 'علوي', dayLower: 'سفلي', dayPush: 'دفع', dayPull: 'سحب', dayLegs: 'رجل',
+    dayFull: 'جسم كامل', dayAnt: 'أمامي', dayPost: 'خلفي', dayTorso: 'جذع', dayLimbs: 'أطراف',
+    unitCm: 'سم', unitKg: 'كجم'
+  }
+});
+
 
 /* --------------------------------------------------------------- helpers -- */
 
@@ -360,6 +505,8 @@ function showView(view) {
   if (view === 'diary') renderDiary();
   if (view === 'progress') renderProgress();
   if (view === 'settings') renderSettings();
+  if (view === 'profile') renderProfile();
+  if (view === 'onboarding') renderOnboarding();
   if (view === 'camera') renderCamera();
 
   window.scrollTo(0, 0);
@@ -1394,12 +1541,15 @@ function seedDemo() {
 /* ----------------------------------------------------------------- events -- */
 
 function bindEvents() {
-  $('btnProfile').addEventListener('click', () => navigate('settings'));
+  $('btnProfile').addEventListener('click', () => navigate('profile'));
+  $('view-onboarding').addEventListener('click', onObClick);
+  $('view-onboarding').addEventListener('input', onObInput);
+  $('view-profile').addEventListener('click', onPfClick);
   $('btnAdd').addEventListener('click', () => { setCamTab('food'); navigate('camera'); });
   $('btnDiaryAdd').addEventListener('click', () => { setCamTab('food'); navigate('camera'); });
   $('btnAddMealHome').addEventListener('click', () => { setCamTab('food'); navigate('camera'); });
   $('btnSettingsTop').addEventListener('click', () => navigate('settings'));
-  $('btnSettingsBack').addEventListener('click', () => navigate('home'));
+  $('btnSettingsBack').addEventListener('click', () => navigate('profile'));
 
   els('.tab').forEach((b) => b.addEventListener('click', () => navigate(b.dataset.nav)));
 
@@ -1573,6 +1723,312 @@ async function toggleTorch() {
   }
 }
 
+
+/* ------------------------------------------------------------ onboarding --
+   Five steps and a result. Every figure comes from computePlan(), so nothing
+   here is typed in: change the answers and the plan moves with them.
+   ------------------------------------------------------------------------- */
+
+const OBI = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+  male: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="5"/><path d="M19 5h-5M19 5v5M19 5l-6.5 6.5"/></svg>',
+  female: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M12 14v7M9 18h6"/></svg>',
+  minus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>',
+  flat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
+};
+
+const OB_LIMITS = { age: [14, 90], height: [130, 220], weight: [35, 200] };
+
+const ob = {
+  step: 1,
+  data: { sex: 'male', age: 22, height: 178, weight: 78, goal: 'lose', rate: 0.5, activity: 'moderate', days: 4, scheme: 'splitUL' }
+};
+
+const isAr = () => state.settings.lang === 'ar';
+
+function startOnboarding(existing) {
+  if (existing) {
+    ob.data = Object.assign({}, ob.data, existing);
+    ob.data.name = existing.name || state.settings.name || '';
+  }
+  ob.step = 1;
+  showView('onboarding');
+  window.scrollTo(0, 0);
+}
+
+function obTop(step) {
+  const bars = Array.from({ length: 5 }, (_, i) => '<i class="' + (i < step ? 'on' : '') + '"></i>').join('');
+  return '<div class="ob-top"><button class="ob-back ob-dir" data-ob="back" aria-label="' + (isAr() ? 'رجوع' : 'Back') + '">' + OBI.back + '</button><div class="ob-progress">' + bars + '</div></div>';
+}
+
+function obFoot(label, act) {
+  return '<div class="ob-foot"><button class="btn-primary" data-ob="' + act + '">' + label + '</button></div>';
+}
+
+function obStepper(field, label, value, unit) {
+  return '<div class="stepper"><div>' + (label ? '<div class="lab">' + label + '</div>' : '') + '<div class="val">' + value + '<small>' + unit + '</small></div></div>' +
+    '<div class="btns"><button class="rnd" data-ob="dec" data-field="' + field + '">' + OBI.minus + '</button>' +
+    '<button class="rnd" data-ob="inc" data-field="' + field + '">' + OBI.plus + '</button></div></div>';
+}
+
+function obChoice(on, act, value, icon, title, sub) {
+  return '<button class="choice ' + (on ? 'on' : '') + '" data-ob="' + act + '" data-value="' + value + '"' +
+    ' style="display:flex;align-items:center;gap:14px;padding:16px;text-align:start">' +
+    '<span class="ico" style="margin:0">' + icon + '</span><span><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></button>';
+}
+
+function daysLabel(n) {
+  if (isAr()) return n + ' أيام';
+  return n + (Number(n) === 1 ? ' day' : ' days');
+}
+
+function obDays(plan) {
+  return plan.splitDays.map((d, i) =>
+    '<div class="day"><span class="d">' + t('pfDay') + ' ' + (i + 1) + '</span><span class="f">' + t('day' + d.charAt(0).toUpperCase() + d.slice(1)) + '</span></div>'
+  ).join('');
+}
+
+function obMeaning(plan) {
+  const rate = Number(ob.data.rate);
+  const rateTxt = rate === 0.5 && isAr() ? 'نص كيلو' : rate + ' ' + t('unitKg');
+  if (ob.data.goal === 'lose') {
+    return isAr()
+      ? 'يعني بتنزل حوالي <b>' + rateTxt + ' في الأسبوع</b>، من غير ما تحس بالجوع.'
+      : 'That is about <b>' + rateTxt + ' down a week</b>, without going hungry.';
+  }
+  if (ob.data.goal === 'gain') {
+    return isAr()
+      ? 'يعني بتزيد حوالي <b>' + rateTxt + ' في الأسبوع</b>، معظمه عضل لو بتتمرن.'
+      : 'That is about <b>' + rateTxt + ' up a week</b>, most of it muscle if you train.';
+  }
+  return isAr() ? 'ده اللي بيخليك ثابت في نفس وزنك.' : 'That keeps you where you are.';
+}
+
+function renderOnboarding() {
+  const node = $('view-onboarding');
+  if (!node) return;
+  const d = ob.data;
+  const step = ob.step;
+  const plan = computePlan(d);
+  const unitH = t('unitCm');
+  const unitW = t('unitKg');
+  let html = '';
+
+  if (step === 1) {
+    html = obTop(1) + '<div class="ob-body">' +
+      '<div class="ob-step">' + t('obStep') + ' 1 ' + t('obOf') + ' 5</div>' +
+      '<h1 class="ob-title">' + t('obS1t') + '</h1>' +
+      '<p class="ob-sub">' + t('obS1s') + '</p>' +
+      '<div class="ob-field">' +
+        '<div class="lab">' + t('obName') + '<i>' + t('obOptional') + '</i></div>' +
+        '<input type="text" data-ob="name" dir="auto" autocomplete="given-name" maxlength="60" ' +
+          'placeholder="' + t('obNamePh') + '" value="' + esc(d.name || '') + '">' +
+      '</div>' +
+      '<div class="grid2">' +
+        '<button class="choice ' + (d.sex === 'male' ? 'on' : '') + '" data-ob="sex" data-value="male"><span class="ico">' + OBI.male + '</span><b>' + t('obMale') + '</b></button>' +
+        '<button class="choice ' + (d.sex === 'female' ? 'on' : '') + '" data-ob="sex" data-value="female"><span class="ico">' + OBI.female + '</span><b>' + t('obFemale') + '</b></button>' +
+      '</div>' +
+      '<div class="sec">' + t('obAge') + '</div>' +
+      obStepper('age', '', d.age, t('obYears')) +
+      '</div>' + obFoot(t('obNext'), 'next');
+  } else if (step === 2) {
+    html = obTop(2) + '<div class="ob-body">' +
+      '<div class="ob-step">' + t('obStep') + ' 2 ' + t('obOf') + ' 5</div>' +
+      '<h1 class="ob-title">' + t('obS2t') + '</h1>' +
+      '<p class="ob-sub">' + t('obS2s') + '</p>' +
+      obStepper('height', t('obHeight'), d.height, unitH) +
+      obStepper('weight', t('obWeight'), d.weight, unitW) +
+      '</div>' + obFoot(t('obNext'), 'next');
+  } else if (step === 3) {
+    const rates = d.goal === 'gain' ? [0.25, 0.5] : [0.25, 0.5, 0.75];
+    html = obTop(3) + '<div class="ob-body">' +
+      '<div class="ob-step">' + t('obStep') + ' 3 ' + t('obOf') + ' 5</div>' +
+      '<h1 class="ob-title">' + t('obS3t') + '</h1>' +
+      '<p class="ob-sub">' + t('obS3s') + '</p>' +
+      '<div class="grid2" style="grid-template-columns:1fr">' +
+        obChoice(d.goal === 'lose', 'goal', 'lose', OBI.down, t('obLose'), t('obLoseS')) +
+        obChoice(d.goal === 'maintain', 'goal', 'maintain', OBI.flat, t('obKeep'), t('obKeepS')) +
+        obChoice(d.goal === 'gain', 'goal', 'gain', OBI.up, t('obGain'), t('obGainS')) +
+      '</div>' +
+      (d.goal === 'maintain' ? '' :
+        '<div class="sec">' + t('obRate') + ' <span style="text-transform:none;letter-spacing:0;font-weight:500">· ' + t('obRateS') + '</span></div>' +
+        '<div class="chips">' + rates.map((r) =>
+          '<button class="chip ' + (Number(d.rate) === r ? 'on' : '') + '" data-ob="rate" data-value="' + r + '"><bdi>' + r + '</bdi> ' + unitW + '</button>'
+        ).join('') + '</div>') +
+      '</div>' + obFoot(t('obNext'), 'next');
+  } else if (step === 4) {
+    const acts = [['sedentary', 'obA1', 'obA1s'], ['light', 'obA2', 'obA2s'], ['moderate', 'obA3', 'obA3s'], ['active', 'obA4', 'obA4s'], ['very', 'obA5', 'obA5s']];
+    html = obTop(4) + '<div class="ob-body">' +
+      '<div class="ob-step">' + t('obStep') + ' 4 ' + t('obOf') + ' 5</div>' +
+      '<h1 class="ob-title">' + t('obS4t') + '</h1>' +
+      '<p class="ob-sub">' + t('obS4s') + '</p>' +
+      '<div class="rowlist">' + acts.map(([k, a, b]) =>
+        '<button class="r ' + (d.activity === k ? 'on' : '') + '" data-ob="activity" data-value="' + k + '"><span class="t">' + t(a) + '<span class="s">' + t(b) + '</span></span><span class="dot">' + (d.activity === k ? OBI.check : '') + '</span></button>'
+      ).join('') + '</div>' +
+      '<div class="sec">' + t('obDays') + ' <span style="text-transform:none;letter-spacing:0;font-weight:500">· ' + t('obDaysS') + '</span></div>' +
+      '<div class="chips">' + [2, 3, 4, 5, 6].map((n) =>
+        '<button class="chip ' + (Number(d.days) === n ? 'on' : '') + '" data-ob="days" data-value="' + n + '"><bdi>' + n + '</bdi></button>'
+      ).join('') + '</div>' +
+      '</div>' + obFoot(t('obNext'), 'next');
+  } else if (step === 5) {
+    const opts = ['splitUL', 'splitAP', 'splitTL'];
+    html = obTop(5) + '<div class="ob-body">' +
+      '<div class="ob-step">' + t('obStep') + ' 5 ' + t('obOf') + ' 5</div>' +
+      '<h1 class="ob-title">' + t('obS5t') + '</h1>' +
+      '<p class="ob-sub">' + t('obS5s') + '</p>' +
+      (Number(d.days) === 4 ?
+        '<div class="sec">' + t('obScheme') + ' <span style="text-transform:none;letter-spacing:0;font-weight:500">· ' + t('obSchemeNote') + '</span></div>' +
+        '<div class="chips">' + opts.map((k) =>
+          '<button class="chip ' + (d.scheme === k ? 'on' : '') + '" data-ob="scheme" data-value="' + k + '">' + t(k) + '</button>'
+        ).join('') + '</div>'
+        : '<div class="sec">' + t('pfSplit') + ' · ' + daysLabel(d.days) + '</div>') +
+      '<div class="rowlist" style="padding:4px 16px;margin-top:10px">' + obDays(plan) + '</div>' +
+      '</div>' + obFoot(t('obNext'), 'next');
+  } else {
+    // the result: no step counter, because this is not a step
+    html = '<div class="ob-top"><button class="ob-back ob-dir" data-ob="back" aria-label="' + (isAr() ? 'رجوع' : 'Back') + '">' + OBI.back + '</button></div>' +
+      '<div class="ob-body" style="padding-top:8px">' +
+      '<h1 class="ob-title">' + t('obRT') + '</h1>' +
+      '<p class="ob-sub">' + t('obRS') + '</p>' +
+      '<div class="plan-big"><div class="n">' + fmt(plan.kcal) + '<small>' + t('obKcal') + '</small></div><div class="k">' + t('obKcalSub') + '</div></div>' +
+      '<div class="macros3">' +
+        '<div class="m p"><div class="mv">' + plan.protein + ' ' + t('gramsShort') + '</div><div class="ml">' + t('protein') + '</div></div>' +
+        '<div class="m c"><div class="mv">' + plan.carbs + ' ' + t('gramsShort') + '</div><div class="ml">' + t('carbs') + '</div></div>' +
+        '<div class="m f"><div class="mv">' + plan.fat + ' ' + t('gramsShort') + '</div><div class="ml">' + t('fat') + '</div></div>' +
+      '</div>' +
+      '<p class="plain">' + obMeaning(plan) + '</p>' +
+      '<div class="sec">' + t('pfSplit') + ' · ' + daysLabel(plan.days) + '</div>' +
+      '<div class="rowlist" style="padding:4px 16px">' + obDays(plan) + '</div>' +
+      '</div>' + obFoot(t('obStart'), 'start');
+  }
+
+  node.innerHTML = html;
+  window.scrollTo(0, 0);
+}
+
+function onObClick(ev) {
+  const btn = ev.target.closest('[data-ob]');
+  if (!btn) return;
+  const act = btn.dataset.ob;
+  const d = ob.data;
+
+  if (act === 'back') {
+    if (ob.step > 1) { ob.step -= 1; renderOnboarding(); }
+    else if (state.settings.body) { showView('profile'); }
+    return;
+  }
+  if (act === 'next') {
+    if (ob.step < 6) { ob.step += 1; renderOnboarding(); }
+    return;
+  }
+  if (act === 'start') {
+    const plan = applyPlan(Object.assign({}, d));
+    showView('home');
+    toast(isAr()
+      ? 'خطتك جاهزة: ' + fmt(plan.kcal) + ' سعرة في اليوم'
+      : 'Your plan is ready: ' + fmt(plan.kcal) + ' kcal a day');
+    return;
+  }
+  if (act === 'dec' || act === 'inc') {
+    const f = btn.dataset.field;
+    const lim = OB_LIMITS[f];
+    const delta = act === 'inc' ? 1 : -1;
+    d[f] = Math.min(lim[1], Math.max(lim[0], Number(d[f]) + delta));
+    renderOnboarding();
+    return;
+  }
+  if (act === 'sex') { d.sex = btn.dataset.value; renderOnboarding(); return; }
+  if (act === 'goal') {
+    d.goal = btn.dataset.value;
+    if (d.goal === 'maintain') d.rate = 0;
+    else if (d.goal === 'gain' && Number(d.rate) > 0.5) d.rate = 0.5;
+    else if (d.goal === 'lose' && !Number(d.rate)) d.rate = 0.5;
+    renderOnboarding();
+    return;
+  }
+  if (act === 'rate') { d.rate = Number(btn.dataset.value); renderOnboarding(); return; }
+  if (act === 'activity') { d.activity = btn.dataset.value; renderOnboarding(); return; }
+  if (act === 'days') {
+    d.days = Number(btn.dataset.value);
+    if (d.days !== 4) d.scheme = null;
+    else if (!d.scheme) d.scheme = 'splitUL';
+    renderOnboarding();
+    return;
+  }
+  if (act === 'scheme') { d.scheme = btn.dataset.value; renderOnboarding(); return; }
+}
+
+function onObInput(ev) {
+  const inp = ev.target.closest('[data-ob="name"]');
+  if (inp) ob.data.name = inp.value;
+}
+
+/* --------------------------------------------------------------- profile -- */
+
+const GOAL_KEY = { lose: 'obLose', maintain: 'obKeep', gain: 'obGain', build: 'obGain' };
+
+function renderProfile() {
+  const node = $('view-profile');
+  if (!node) return;
+  const s = state.settings;
+  const b = s.body;
+
+  const head = '<div class="pf-head"><h1>' + t('navProfile') + '</h1>' +
+    '<div class="pf-actions">' +
+      '<button class="pf-edit" data-pf="edit">' + t('pfEdit') + '</button>' +
+      '<button class="ob-back" data-pf="gear" aria-label="' + t('settingsTitle') + '">' + OBI.gear + '</button>' +
+    '</div></div>';
+
+  if (!b) {
+    node.innerHTML = head +
+      '<div class="card" style="margin-top:18px"><div class="ch"><span>' + t('pfMyPlan') + '</span></div>' +
+      '<p class="ob-sub" style="margin:10px 0 16px">' + t('obRS') + '</p>' +
+      '<button class="btn-primary" data-pf="edit">' + t('obStart') + '</button></div>';
+    window.scrollTo(0, 0);
+    return;
+  }
+
+  const plan = computePlan(b);
+  const goalKey = GOAL_KEY[b.goal] || 'obGain';
+  const meta = b.age + ' ' + t('obYears') + ' · ' + t(goalKey);
+
+  node.innerHTML = head +
+    '<div class="pf-id"><div class="pf-av">' + OBI.user + '</div><div>' +
+      '<div class="nm" dir="auto">' + esc(s.name || (isAr() ? 'انت' : 'You')) + '</div>' +
+      '<div class="mt">' + meta + '</div>' +
+    '</div></div>' +
+    '<div class="stat3">' +
+      '<div class="s"><div class="v">' + b.weight + ' <span style="font-size:12px;color:var(--muted-2)">' + t('unitKg') + '</span></div><div class="l">' + t('obWeight') + '</div></div>' +
+      '<div class="s"><div class="v">' + b.height + ' <span style="font-size:12px;color:var(--muted-2)">' + t('unitCm') + '</span></div><div class="l">' + t('obHeight') + '</div></div>' +
+      '<div class="s"><div class="v">' + b.age + '</div><div class="l">' + t('obAge') + '</div></div>' +
+    '</div>' +
+    '<div class="card"><div class="ch"><span>' + t('pfGoal') + '</span><span class="goal-pill">' +
+      (b.goal === 'lose' ? OBI.down : b.goal === 'gain' ? OBI.up : OBI.flat) + t(goalKey) + '</span></div></div>' +
+    '<div class="card"><div class="ch"><span>' + t('pfMyPlan') + '</span><b>' + fmt(plan.kcal) + ' ' + t('obKcal') + '</b></div>' +
+      '<div class="macros3">' +
+        '<div class="m p"><div class="mv">' + plan.protein + ' ' + t('gramsShort') + '</div><div class="ml">' + t('protein') + '</div></div>' +
+        '<div class="m c"><div class="mv">' + plan.carbs + ' ' + t('gramsShort') + '</div><div class="ml">' + t('carbs') + '</div></div>' +
+        '<div class="m f"><div class="mv">' + plan.fat + ' ' + t('gramsShort') + '</div><div class="ml">' + t('fat') + '</div></div>' +
+      '</div></div>' +
+    '<div class="card"><div class="ch"><span>' + t('pfSplit') + '</span><b>' + daysLabel(plan.days) + '</b></div>' +
+      '<div class="rowlist" style="padding:4px 16px;margin-top:8px;background:none;border:0">' + obDays(plan) + '</div></div>' +
+    '';
+  window.scrollTo(0, 0);
+}
+
+function onPfClick(ev) {
+  const btn = ev.target.closest('[data-pf]');
+  if (!btn) return;
+  if (btn.dataset.pf === 'gear') { navigate('settings'); return; }
+  if (btn.dataset.pf === 'edit') { startOnboarding(state.settings.body); }
+}
+
 /* ------------------------------------------------------------------- init -- */
 
 function init() {
@@ -1587,7 +2043,8 @@ function init() {
   els('[data-i18n]').forEach((n) => { n.textContent = t(n.dataset.i18n); });
 
   const hash = (location.hash || '').replace('#', '');
-  showView(VIEWS.includes(hash) ? hash : 'home');
+  const needsOnboarding = !state.settings.body && !params.get('seed') && !VIEWS.includes(hash);
+  showView(needsOnboarding ? 'onboarding' : (VIEWS.includes(hash) ? hash : 'home'));
   icons();
 
   if (params.get('seed') === 'demo') {
