@@ -164,49 +164,92 @@ img { display: block; max-width: 100%; }
   position: fixed;
   inset: 0;
   z-index: 200;
-  background: var(--night);
+  background: #11151c;
   display: grid;
   place-items: center;
   pointer-events: none;
-  animation: splash-out 0.55s ease 1.05s forwards;
+  animation: splash-out 370ms cubic-bezier(0.45, 0, 0.55, 1) 1380ms forwards;
 }
 
 @keyframes splash-out {
   to { opacity: 0; visibility: hidden; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .splash { animation: splash-out 0.01s linear 0.4s forwards; }
-}
-
 .splash-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  animation: splash-in 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  transform: translateY(-4%);
 }
 
-@keyframes splash-in {
-  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+/* 0ms the mark settles in, 180ms the three cut strokes draw in turn, 800ms the
+   wordmark, 950ms the tagline, 1380ms the whole thing fades out. */
+.splash-mark {
+  width: 120px;
+  height: 120px;
+  overflow: visible;
+  opacity: 0;
+  animation: splash-mark 180ms cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+
+@keyframes splash-mark {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.splash-mark .cut {
+  fill: none;
+  stroke: #11151c;
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+}
+
+.splash-mark .cut.c1 { animation: splash-cut 440ms cubic-bezier(0.45, 0, 0.55, 1) 180ms both; }
+.splash-mark .cut.c2 { animation: splash-cut 440ms cubic-bezier(0.45, 0, 0.55, 1) 300ms both; }
+.splash-mark .cut.c3 { animation: splash-cut 440ms cubic-bezier(0.45, 0, 0.55, 1) 420ms both; }
+
+@keyframes splash-cut {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+.splash-word {
+  font-size: 42px;
+  line-height: 1;
+  margin-top: 24px;
+  color: #f5f1e8;
+  opacity: 0;
+  animation: splash-word 320ms cubic-bezier(0.33, 1, 0.68, 1) 800ms both;
+}
+
+@keyframes splash-word {
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
 
-.splash-mark { width: 78px; height: 78px; margin-bottom: 6px; }
-.splash-word {
-  font-size: 40px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  color: var(--bone);
-  line-height: 1;
-}
 .splash-tag {
   margin-top: 12px;
-  font-size: 14.5px;
-  font-weight: 500;
-  color: rgba(245, 241, 232, 0.55);
+  font-family: "Cairo", sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  color: #a7aeb9;
+  opacity: 0;
+  animation: splash-tag 300ms cubic-bezier(0.33, 1, 0.68, 1) 950ms both;
 }
-html[lang="ar"] .splash-word { letter-spacing: 0; font-size: 34px; }
+
+@keyframes splash-tag {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+html[lang="ar"] .splash-word { letter-spacing: 0; }
+
+/* no motion, no intro: the app is already there on the first paint */
+@media (prefers-reduced-motion: reduce) {
+  .splash { display: none; }
+}
 
 /* --------------------------------------------------------------------------
    App shell
@@ -1721,3 +1764,355 @@ html[lang="ar"] .prog-avg { letter-spacing: 0; }
 [data-theme="night"] .meal-card {
   box-shadow: inset 0 1px 0 rgba(245, 241, 232, 0.06), 0 1px 2px rgba(0, 0, 0, 0.40), 0 14px 34px -18px rgba(0, 0, 0, 0.90), 0 0 40px -24px rgba(143, 123, 255, 0.50);
 }
+
+
+/* --------------------------------------------------------------------------
+   Onboarding and Profile
+   Ported from the approved mockups and scoped to their two views, so nothing
+   here can touch home, camera, result or diary. Tokens only, both themes work.
+   -------------------------------------------------------------------------- */
+
+body[data-view="onboarding"] .tabbar { display: none; }
+
+/* the two new views follow the same rule as the rest: only the active one shows */
+.view--onb:not(.is-active), .view--profile:not(.is-active) { display: none; }
+
+
+/* the activity rows are buttons, so they need the button defaults cleared */
+.view--onb .rowlist .r, .view--profile .rowlist .r {
+  width: 100%; background: none; border: 0; border-top: 1px solid var(--line);
+  color: var(--text); font: inherit; text-align: start; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+}
+.view--onb .rowlist .r:first-child, .view--profile .rowlist .r:first-child { border-top: 0; }
+.view--onb .rowlist .r .s, .view--profile .rowlist .r .s { display: block; }
+
+
+/* the profile has a tab bar under it, so it keeps a tighter rhythm than the flow */
+.view--profile .pf-head { padding: 12px 0 2px; }
+.view--profile .pf-id { padding: 12px 0 4px; }
+.view--profile .stat3 { margin-top: 10px; }
+.view--profile .card { margin-top: 10px; }
+.view--profile .card .rowlist .day { padding: 10px 0; }
+.view--profile .ob-foot { padding: 10px 0 14px; }
+
+
+/* a 390x844 phone should show the whole profile without scrolling */
+.view--profile .pf-av { width: 56px; height: 56px; }
+.view--profile .pf-av svg { width: 26px; height: 26px; }
+.view--profile .pf-id .nm { font-size: 19px; }
+.view--profile .card { padding: 14px; }
+.view--profile .stat3 .s { padding: 10px 8px; }
+.view--profile .macros3 { margin-top: 12px; }
+.view--profile .card .rowlist .day { padding: 9px 0; }
+
+
+.view--profile .pf-head { padding: 8px 0 0; }
+.view--profile .pf-id { padding: 8px 0 2px; }
+.view--profile .pf-id .mt { margin-top: 1px; }
+.view--profile .stat3 { margin-top: 8px; }
+.view--profile .stat3 .v { font-size: 17px; }
+.view--profile .card { margin-top: 8px; }
+.view--profile .card .rowlist .day { padding: 7px 0; }
+.view--profile .macros3 .m { padding: 10px 8px; }
+.view--profile .ob-foot { padding: 8px 0 10px; }
+.view--profile .btn-primary { height: 50px; }
+
+
+/* the edit button lives in the header, so the page never hides it under the bar */
+.view--profile .pf-actions { display: flex; align-items: center; gap: 8px; }
+.view--profile .pf-edit {
+  height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 600;
+  cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+.view--profile .pf-edit:active { background: var(--press); }
+
+/* one arrow, two directions: in Arabic the back arrow points right */
+html[dir="rtl"] .ob-dir svg { transform: scaleX(-1); }
+/* the progress bar follows the page direction on its own: in Arabic the
+   first segment is already the rightmost one, so it must not be reversed */
+/* settings header: back sits at the inline start, next to the title, as in the mock */
+.view--settings .topbar { justify-content: flex-start; gap: 12px; }
+.view--settings .topbar > div { min-width: 0; }
+
+
+
+.view--onb { padding: 0 var(--pad) 0; box-sizing: border-box; }
+.view--profile { padding-left: var(--pad); padding-right: var(--pad); box-sizing: border-box; }
+
+body {
+margin: 0; }
+
+.view--onb {
+min-height: 100dvh; background: var(--ground); color: var(--text); display: flex; flex-direction: column; }
+
+.view--onb .onb-inner, .view--profile .onb-inner {
+width: 100%; max-width: 480px; margin: 0 auto; flex: 1; display: flex; flex-direction: column; padding: 0 20px; box-sizing: border-box; }
+
+.view--onb /* top: back + progress */   .ob-top, .view--profile /* top: back + progress */   .ob-top {
+display: flex; align-items: center; gap: 14px; padding: 14px 0 6px; }
+
+.view--onb .ob-back, .view--profile .ob-back {
+width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--line); color: var(--text); }
+
+.view--onb .ob-back svg, .view--profile .ob-back svg {
+width: 20px; height: 20px; }
+
+.view--onb .ob-progress, .view--profile .ob-progress {
+display: flex; gap: 6px; flex: 1; }
+
+.view--onb .ob-progress i, .view--profile .ob-progress i {
+height: 4px; flex: 1; border-radius: 99px; background: var(--tint); }
+
+.view--onb .ob-progress i.on, .view--profile .ob-progress i.on {
+background: var(--ember); }
+
+.view--onb .ob-body, .view--profile .ob-body {
+flex: 1; padding-top: 14px; }
+
+.view--onb .ob-step, .view--profile .ob-step {
+font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-2); }
+
+.view--onb .ob-title, .view--profile .ob-title {
+font-size: 27px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; margin: 8px 0 6px; }
+
+.view--onb .ob-sub, .view--profile .ob-sub {
+font-size: 14.5px; line-height: 1.45; color: var(--muted); margin: 0 0 18px; }
+
+.view--onb .grid2, .view--profile .grid2 {
+display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.view--onb .choice, .view--profile .choice {
+position: relative; text-align: start; padding: 18px 16px; border-radius: 18px; background: var(--surface);
+    border: 1px solid var(--line); color: var(--text); font: inherit; }
+
+.view--onb .choice .ico, .view--profile .choice .ico {
+display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px;
+    background: var(--tint); color: var(--muted); margin-bottom: 12px; }
+
+.view--onb .choice .ico svg, .view--profile .choice .ico svg {
+width: 19px; height: 19px; }
+
+.view--onb .choice b, .view--profile .choice b {
+display: block; font-size: 16px; font-weight: 600; }
+
+.view--onb .choice small, .view--profile .choice small {
+display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted-2); }
+
+.view--onb .choice.on, .view--profile .choice.on {
+border-color: var(--ember); background: rgba(255, 91, 58, .09); }
+
+.view--onb .choice.on .ico, .view--profile .choice.on .ico {
+background: rgba(255, 91, 58, .16); color: var(--ember); }
+
+.view--onb .stepper, .view--profile .stepper {
+display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-radius: 18px;
+    background: var(--surface); border: 1px solid var(--line); margin-bottom: 12px; }
+
+.view--onb .stepper .lab, .view--profile .stepper .lab {
+font-size: 14px; color: var(--muted); }
+
+.view--onb .stepper .val, .view--profile .stepper .val {
+font-size: 34px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+.view--onb .stepper .val small, .view--profile .stepper .val small {
+font-size: 14px; font-weight: 600; color: var(--muted-2); margin-inline-start: 5px; }
+
+.view--onb .stepper .btns, .view--profile .stepper .btns {
+display: flex; gap: 8px; }
+
+.view--onb .rnd, .view--profile .rnd {
+width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center;
+    background: var(--surface-2); border: 1px solid var(--line); color: var(--text); }
+
+.view--onb .rnd svg, .view--profile .rnd svg {
+width: 18px; height: 18px; }
+
+.view--onb .chips, .view--profile .chips {
+display: flex; flex-wrap: wrap; gap: 8px; }
+
+.view--onb .chip, .view--profile .chip {
+padding: 11px 15px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface);
+    color: var(--text); font: inherit; font-size: 14.5px; font-weight: 600; }
+
+.view--onb .chip.on, .view--profile .chip.on {
+background: var(--ember); border-color: var(--ember); color: #1a0d09; }
+
+.view--onb .rowlist, .view--profile .rowlist {
+border-radius: 18px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+
+.view--onb .rowlist .r, .view--profile .rowlist .r {
+display: flex; align-items: center; gap: 12px; padding: 15px 16px; border-top: 1px solid var(--line); }
+
+.view--onb .rowlist .r:first-child, .view--profile .rowlist .r:first-child {
+border-top: 0; }
+
+.view--onb .rowlist .r .t, .view--profile .rowlist .r .t {
+flex: 1; font-size: 15px; font-weight: 600; }
+
+.view--onb .rowlist .r .s, .view--profile .rowlist .r .s {
+font-size: 12.5px; color: var(--muted-2); font-weight: 500; }
+
+.view--onb .rowlist .r .dot, .view--profile .rowlist .r .dot {
+width: 20px; height: 20px; border-radius: 999px; border: 1.5px solid var(--line-2); flex: none; display: grid; place-items: center; }
+
+.view--onb .rowlist .r.on .dot, .view--profile .rowlist .r.on .dot {
+border-color: var(--ember); background: var(--ember); color: #1a0d09; }
+
+.view--onb .rowlist .r.on .dot svg, .view--profile .rowlist .r.on .dot svg {
+width: 12px; height: 12px; }
+
+.view--onb .rowlist .r.on .t, .view--profile .rowlist .r.on .t {
+color: var(--text); }
+
+.view--onb .sec, .view--profile .sec {
+font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted-2); margin: 20px 0 9px; }
+
+.view--onb .day, .view--profile .day {
+display: flex; align-items: baseline; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+
+.view--onb .day:first-child, .view--profile .day:first-child {
+border-top: 0; }
+
+.view--onb .day .d, .view--profile .day .d {
+font-size: 12.5px; font-weight: 700; color: var(--muted-2); min-width: 54px; }
+
+.view--onb .day .f, .view--profile .day .f {
+font-size: 15px; font-weight: 600; }
+
+.view--onb .day .f em, .view--profile .day .f em {
+font-style: normal; color: var(--muted-2); font-weight: 500; font-size: 13px; margin-inline-start: 6px; }
+
+.view--onb .ob-foot, .view--profile .ob-foot {
+padding: 14px 0 22px; }
+
+.view--onb .btn-primary, .view--profile .btn-primary {
+width: 100%; height: 54px; border-radius: 16px; border: 0; background: var(--ember); color: #1a0d09;
+    font: inherit; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+.view--onb .btn-ghost, .view--profile .btn-ghost {
+width: 100%; height: 46px; border-radius: 14px; border: 1px solid var(--line); background: none; color: var(--muted);
+    font: inherit; font-size: 14.5px; font-weight: 600; margin-top: 8px; }
+
+.view--onb /* result */   .plan-big, .view--profile /* result */   .plan-big {
+text-align: center; padding: 6px 0 2px; }
+
+.view--onb .plan-big .n, .view--profile .plan-big .n {
+font-size: 64px; font-weight: 700; letter-spacing: -.03em; color: var(--ember); line-height: 1; font-variant-numeric: tabular-nums; }
+
+.view--onb .plan-big .n small, .view--profile .plan-big .n small {
+font-size: 17px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-inline-start: 6px; }
+
+.view--onb .plan-big .k, .view--profile .plan-big .k {
+font-size: 14px; color: var(--muted); margin-top: 6px; }
+
+.view--onb .macros3, .view--profile .macros3 {
+display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+
+.view--onb .macros3 .m, .view--profile .macros3 .m {
+border-radius: 16px; padding: 12px 10px; background: var(--surface); border: 1px solid var(--line); text-align: center; }
+
+.view--onb .macros3 .m .mv, .view--profile .macros3 .m .mv {
+direction: ltr; unicode-bidi: isolate; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.view--onb .macros3 .m .ml, .view--profile .macros3 .m .ml {
+font-size: 11.5px; color: var(--muted-2); margin-top: 3px; }
+
+.view--onb .macros3 .m.p, .view--profile .macros3 .m.p {
+box-shadow: inset 0 0 0 1px rgba(143,123,255,.25); } .macros3 .m.p .mv { color: #a58cff; }
+
+.view--onb .macros3 .m.c, .view--profile .macros3 .m.c {
+box-shadow: inset 0 0 0 1px rgba(255,200,97,.25); }  .macros3 .m.c .mv { color: #ffc861; }
+
+.view--onb .macros3 .m.f, .view--profile .macros3 .m.f {
+box-shadow: inset 0 0 0 1px rgba(79,224,184,.25); }  .macros3 .m.f .mv { color: #4fe0b8; }
+
+.view--onb .plain, .view--profile .plain {
+font-size: 14.5px; line-height: 1.5; color: var(--muted); margin: 16px 0 0; }
+
+.view--onb .plain b, .view--profile .plain b {
+color: var(--text); font-weight: 600; }
+
+.view--onb /* profile */   .pf-head, .view--profile /* profile */   .pf-head {
+display: flex; align-items: center; justify-content: space-between; padding: 16px 0 4px; }
+
+.view--onb .pf-head h1, .view--profile .pf-head h1 {
+font-size: 22px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+
+.view--onb .pf-id, .view--profile .pf-id {
+display: flex; align-items: center; gap: 14px; padding: 18px 0 6px; }
+
+.view--onb .pf-av, .view--profile .pf-av {
+width: 66px; height: 66px; border-radius: 999px; background: var(--surface-2); display: grid; place-items: center; color: var(--muted-2); border: 1px solid var(--line); }
+
+.view--onb .pf-av svg, .view--profile .pf-av svg {
+width: 30px; height: 30px; }
+
+.view--onb .pf-id .nm, .view--profile .pf-id .nm {
+font-size: 21px; font-weight: 700; }
+
+.view--onb .pf-id .mt, .view--profile .pf-id .mt {
+font-size: 13.5px; color: var(--muted-2); margin-top: 3px; }
+
+.view--onb .stat3, .view--profile .stat3 {
+display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+
+.view--onb .stat3 .s, .view--profile .stat3 .s {
+border-radius: 16px; background: var(--surface); border: 1px solid var(--line); padding: 12px 10px; text-align: center; }
+
+.view--onb .stat3 .s .v, .view--profile .stat3 .s .v {
+font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.view--onb .stat3 .s .l, .view--profile .stat3 .s .l {
+font-size: 11.5px; color: var(--muted-2); margin-top: 2px; }
+
+.view--onb .card, .view--profile .card {
+border-radius: 18px; background: var(--surface); border: 1px solid var(--line); padding: 16px; margin-top: 12px; }
+
+.view--onb .card .ch, .view--profile .card .ch {
+display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted-2); font-weight: 600; }
+
+.view--onb .card .ch b, .view--profile .card .ch b {
+color: var(--text); font-size: 13px; }
+
+.view--onb .goal-pill svg, .view--profile .goal-pill svg {
+width: 14px; height: 14px; }
+
+.view--onb .goal-pill, .view--profile .goal-pill {
+white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: rgba(255,91,58,.12); color: var(--ember); font-size: 12.5px; font-weight: 700; }
+
+
+/* --------------------------------------------------------------------------
+   The name field on step 1
+   -------------------------------------------------------------------------- */
+
+.view--onb .ob-field { margin: 0 0 4px; }
+
+.view--onb .ob-field .lab {
+  display: flex; align-items: baseline; gap: 7px;
+  font-size: 13px; font-weight: 600; color: var(--muted-2); margin: 0 0 8px; }
+
+.view--onb .ob-field .lab i { font-style: normal; font-weight: 500; opacity: .8; }
+
+.view--onb .ob-field input {
+  width: 100%; box-sizing: border-box; height: 52px; padding: 0 16px;
+  border-radius: 16px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--text); font: inherit; font-size: 16px; font-weight: 600;
+  -webkit-appearance: none; appearance: none; }
+
+.view--onb .ob-field input::placeholder { color: var(--muted-2); font-weight: 500; }
+
+.view--onb .ob-field input:focus { outline: none; border-color: var(--ember); }
+
+/* a long name, or a Latin one inside the Arabic layout, must not push the header */
+.view--profile .pf-id > div:last-child { min-width: 0; }
+
+.view--profile .pf-id .nm {
+  overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* the name keeps its own direction (dir="auto" in the markup), so a Latin name
+   reads left to right, but it still sits against the avatar on the Arabic page */
+html[dir="rtl"] .view--profile .pf-id .nm { text-align: right; }
