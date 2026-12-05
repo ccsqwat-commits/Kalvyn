@@ -1,0 +1,412 @@
+/* ==========================================================================
+   Kalorie — local food database
+   --------------------------------------------------------------------------
+   Everything the app knows about food lives in this one file.
+
+   Each dish:
+     id        short unique name, no spaces (used by the log)
+     en / ar   dish name in English and in Arabic
+     cuisine   'egypt' | 'gulf' | 'levant'  (only used for the little label)
+     per100    calories, protein, carbs, fat for 100 grams, cooked / as served
+     portions  real weights in grams: plate, half, spoon, loaf
+               (spoon = one heaped tablespoon of a dip or sauce,
+                loaf = one baladi loaf; leave a key out and its chip is hidden)
+     photo     true = this dish can be returned by the demo recognizer
+
+   Values are typical averages for home cooking, not lab measurements.
+   A plate of ful at home is not the same as a plate of ful at a restaurant:
+   that is why the app lets you change the grams and the oil.
+
+   TO ADD A DISH: copy one block, change the values, save. That is all.
+   ========================================================================== */
+
+window.FOODS = [
+
+  /* ---------------------------- Egypt ---------------------------------- */
+
+  {
+    id: 'ful', en: 'Ful medames', ar: 'فول مدمس', cuisine: 'egypt',
+    per100: { kcal: 110, p: 7, c: 14, f: 2.5 },
+    portions: { plate: 300, half: 150, spoon: 30 }, photo: true
+  },
+  {
+    id: 'ful-egg', en: 'Ful with egg', ar: 'فول بالبيض', cuisine: 'egypt',
+    per100: { kcal: 165, p: 9.5, c: 14, f: 7.5 },
+    portions: { plate: 350, half: 175 }, photo: true
+  },
+  {
+    id: 'tamia', en: "Ta'meya (falafel)", ar: 'طعمية', cuisine: 'egypt',
+    per100: { kcal: 285, p: 8, c: 24, f: 17 },
+    portions: { plate: 120, half: 60, spoon: 30 }, photo: true
+  },
+  {
+    id: 'koshari', en: 'Koshari', ar: 'كشري', cuisine: 'egypt',
+    per100: { kcal: 165, p: 5.5, c: 31, f: 1.8 },
+    portions: { plate: 400, half: 200 }, photo: true
+  },
+  {
+    id: 'molokhia', en: 'Molokhia', ar: 'ملوخية', cuisine: 'egypt',
+    per100: { kcal: 95, p: 5, c: 6, f: 5.5 },
+    portions: { plate: 250, half: 125, spoon: 40 }, photo: true
+  },
+  {
+    id: 'rice', en: 'Rice with vermicelli', ar: 'رز بالشعرية', cuisine: 'egypt',
+    per100: { kcal: 160, p: 3.4, c: 33, f: 1.8 },
+    portions: { plate: 250, half: 125, spoon: 30 }
+  },
+  {
+    id: 'baladi', en: 'Baladi bread', ar: 'عيش بلدي', cuisine: 'egypt',
+    per100: { kcal: 265, p: 9, c: 52, f: 1.5 },
+    portions: { loaf: 90, half: 45 }
+  },
+  {
+    id: 'fino', en: 'Fino bread', ar: 'عيش فينو', cuisine: 'egypt',
+    per100: { kcal: 285, p: 9, c: 54, f: 2.5 },
+    portions: { loaf: 60, half: 30 }
+  },
+  {
+    id: 'feteer', en: 'Feteer meshaltet', ar: 'فطير مشلتت', cuisine: 'egypt',
+    per100: { kcal: 420, p: 8, c: 45, f: 24 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'hawawshi', en: 'Hawawshi', ar: 'حواوشي', cuisine: 'egypt',
+    per100: { kcal: 280, p: 14, c: 24, f: 15 },
+    portions: { plate: 180, half: 90 }, photo: true
+  },
+  {
+    id: 'chicken-grill', en: 'Grilled chicken', ar: 'فراخ مشوية', cuisine: 'egypt',
+    per100: { kcal: 190, p: 27, c: 1, f: 9 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'chicken-breast', en: 'Grilled chicken breast', ar: 'صدور فراخ مشوية', cuisine: 'egypt',
+    per100: { kcal: 165, p: 31, c: 0, f: 3.6 },
+    portions: { plate: 180, half: 90 }
+  },
+  {
+    id: 'kofta', en: 'Kofta', ar: 'كفتة', cuisine: 'egypt',
+    per100: { kcal: 255, p: 17, c: 4, f: 19 },
+    portions: { plate: 200, half: 100 }, photo: true
+  },
+  {
+    id: 'shawarma-chicken', en: 'Chicken shawarma', ar: 'شاورما فراخ', cuisine: 'egypt',
+    per100: { kcal: 195, p: 18, c: 8, f: 10 },
+    portions: { plate: 250, half: 125 }, photo: true
+  },
+  {
+    id: 'shawarma-beef', en: 'Beef shawarma', ar: 'شاورما لحمة', cuisine: 'egypt',
+    per100: { kcal: 245, p: 17, c: 8, f: 16 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'liver', en: 'Alexandrian liver', ar: 'كبدة إسكندراني', cuisine: 'egypt',
+    per100: { kcal: 175, p: 20, c: 6, f: 8 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'bechamel', en: 'Pasta bechamel', ar: 'مكرونة بشاميل', cuisine: 'egypt',
+    per100: { kcal: 225, p: 9, c: 23, f: 11 },
+    portions: { plate: 350, half: 175 }, photo: true
+  },
+  {
+    id: 'mahshi', en: 'Stuffed vine leaves', ar: 'محشي ورق عنب', cuisine: 'egypt',
+    per100: { kcal: 155, p: 4, c: 20, f: 6.5 },
+    portions: { plate: 250, half: 125 }, photo: true
+  },
+  {
+    id: 'mahshi-pepper', en: 'Stuffed peppers', ar: 'محشي فلفل', cuisine: 'egypt',
+    per100: { kcal: 140, p: 5, c: 18, f: 5.5 },
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'salad', en: 'Baladi salad', ar: 'سلطة بلدي', cuisine: 'egypt',
+    per100: { kcal: 45, p: 1.2, c: 6, f: 2 },
+    portions: { plate: 150, half: 75, spoon: 30 }
+  },
+  {
+    id: 'baba', en: 'Baba ghanoush', ar: 'بابا غنوج', cuisine: 'egypt',
+    per100: { kcal: 130, p: 2.5, c: 8, f: 10 },
+    portions: { plate: 150, half: 75, spoon: 30 }
+  },
+  {
+    id: 'tahini', en: 'Tahini sauce', ar: 'طحينة', cuisine: 'egypt',
+    per100: { kcal: 590, p: 17, c: 21, f: 53 },
+    portions: { spoon: 20 }
+  },
+  {
+    id: 'hummus', en: 'Hummus', ar: 'حمص', cuisine: 'levant',
+    per100: { kcal: 165, p: 8, c: 14, f: 10 },
+    portions: { plate: 150, half: 75, spoon: 30 }
+  },
+  {
+    id: 'om-ali', en: 'Om Ali', ar: 'أم علي', cuisine: 'egypt',
+    per100: { kcal: 260, p: 5, c: 30, f: 13 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'basbousa', en: 'Basbousa', ar: 'بسبوسة', cuisine: 'egypt',
+    per100: { kcal: 350, p: 5, c: 55, f: 12 },
+    portions: { plate: 140, half: 70 }
+  },
+  {
+    id: 'kunafa', en: 'Kunafa', ar: 'كنافة', cuisine: 'egypt',
+    per100: { kcal: 380, p: 7, c: 45, f: 20 },
+    portions: { plate: 150, half: 75 }
+  },
+  {
+    id: 'rice-milk', en: 'Rice pudding', ar: 'رز بلبن', cuisine: 'egypt',
+    per100: { kcal: 165, p: 4, c: 27, f: 4.5 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'fish-fried', en: 'Fried fish', ar: 'سمك مقلي', cuisine: 'egypt',
+    per100: { kcal: 230, p: 20, c: 8, f: 13 },
+    portions: { plate: 200, half: 100 }, photo: true
+  },
+  {
+    id: 'fish-grill', en: 'Grilled fish', ar: 'سمك مشوي', cuisine: 'egypt',
+    per100: { kcal: 130, p: 22, c: 0, f: 4.5 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'sayadiya', en: 'Sayadiya rice', ar: 'رز صيادية', cuisine: 'egypt',
+    per100: { kcal: 175, p: 5, c: 30, f: 3.5 },
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'egg-fried', en: 'Fried egg', ar: 'بيض مقلي', cuisine: 'egypt',
+    per100: { kcal: 200, p: 13.5, c: 1, f: 15 },
+    portions: { plate: 110, half: 55 }
+  },
+  {
+    id: 'egg-boiled', en: 'Boiled egg', ar: 'بيض مسلوق', cuisine: 'egypt',
+    per100: { kcal: 155, p: 13, c: 1.1, f: 10.5 },
+    portions: { plate: 110, half: 55 }
+  },
+  {
+    id: 'omelette', en: 'Omelette', ar: 'أومليت', cuisine: 'egypt',
+    per100: { kcal: 185, p: 12, c: 2, f: 14 },
+    portions: { plate: 120, half: 60 }
+  },
+  {
+    id: 'domiati', en: 'Domiati cheese', ar: 'جبنة دمياطي', cuisine: 'egypt',
+    per100: { kcal: 290, p: 17, c: 2, f: 24 },
+    portions: { plate: 50, half: 25, spoon: 20 }
+  },
+  {
+    id: 'white-cheese', en: 'White cheese', ar: 'جبنة بيضاء', cuisine: 'egypt',
+    per100: { kcal: 255, p: 15, c: 3, f: 20 },
+    portions: { plate: 50, half: 25, spoon: 20 }
+  },
+  {
+    id: 'yogurt', en: 'Plain yogurt', ar: 'زبادي', cuisine: 'egypt',
+    per100: { kcal: 60, p: 4, c: 5, f: 2.8 },
+    portions: { plate: 170, half: 85, spoon: 30 }
+  },
+  {
+    id: 'bamya', en: 'Bamya stew', ar: 'بامية', cuisine: 'egypt',
+    per100: { kcal: 95, p: 3, c: 8, f: 5.5 },
+    portions: { plate: 250, half: 125, spoon: 40 }
+  },
+  {
+    id: 'fasolia', en: 'White bean stew', ar: 'فاصوليا بيضاء', cuisine: 'egypt',
+    per100: { kcal: 120, p: 6, c: 15, f: 4 },
+    portions: { plate: 250, half: 125, spoon: 40 }
+  },
+  {
+    id: 'besara', en: 'Besara', ar: 'بصارة', cuisine: 'egypt',
+    per100: { kcal: 130, p: 7, c: 17, f: 3.5 },
+    portions: { plate: 300, half: 150, spoon: 40 }
+  },
+  {
+    id: 'fattah', en: 'Fattah', ar: 'فتة', cuisine: 'egypt',
+    per100: { kcal: 215, p: 8, c: 25, f: 9 },
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'eggplant', en: 'Fried aubergine', ar: 'بتنجان مقلي', cuisine: 'egypt',
+    per100: { kcal: 200, p: 1.5, c: 9, f: 17 },
+    portions: { plate: 150, half: 75 }
+  },
+  {
+    id: 'fries', en: 'French fries', ar: 'بطاطس محمرة', cuisine: 'egypt',
+    per100: { kcal: 312, p: 3.4, c: 41, f: 15 },
+    portions: { plate: 150, half: 75 }
+  },
+  {
+    id: 'pasta', en: 'Pasta with sauce', ar: 'مكرونة بالصوص', cuisine: 'egypt',
+    per100: { kcal: 160, p: 5, c: 28, f: 3.5 },
+    portions: { plate: 300, half: 150 }
+  },
+
+  /* ----------------------------- Gulf ---------------------------------- */
+
+  {
+    id: 'kabsa', en: 'Chicken kabsa', ar: 'كبسة فراخ', cuisine: 'gulf',
+    per100: { kcal: 200, p: 10, c: 25, f: 6.5 },
+    portions: { plate: 400, half: 200 }, photo: true
+  },
+  {
+    id: 'mandi', en: 'Lamb mandi', ar: 'مندي لحم', cuisine: 'gulf',
+    per100: { kcal: 210, p: 11, c: 24, f: 8 },
+    portions: { plate: 400, half: 200 }, photo: true
+  },
+  {
+    id: 'machboos', en: 'Machboos', ar: 'مجبوس', cuisine: 'gulf',
+    per100: { kcal: 195, p: 10, c: 26, f: 6 },
+    portions: { plate: 400, half: 200 }
+  },
+  {
+    id: 'harees', en: 'Harees', ar: 'هريس', cuisine: 'gulf',
+    per100: { kcal: 140, p: 6, c: 18, f: 4.5 },
+    portions: { plate: 300, half: 150, spoon: 40 }
+  },
+  {
+    id: 'jareesh', en: 'Jareesh', ar: 'جريش', cuisine: 'gulf',
+    per100: { kcal: 130, p: 5, c: 20, f: 3 },
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'saleeg', en: 'Saleeg', ar: 'سليق', cuisine: 'gulf',
+    per100: { kcal: 150, p: 6, c: 22, f: 3.5 },
+    portions: { plate: 350, half: 175 }
+  },
+  {
+    id: 'mutabbaq', en: 'Mutabbaq', ar: 'مطبق', cuisine: 'gulf',
+    per100: { kcal: 245, p: 9, c: 27, f: 11 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'sambusa', en: 'Sambusa', ar: 'سمبوسة', cuisine: 'gulf',
+    per100: { kcal: 290, p: 7, c: 28, f: 16 },
+    portions: { plate: 105, half: 52 }
+  },
+  {
+    id: 'luqaimat', en: 'Luqaimat', ar: 'لقيمات', cuisine: 'gulf',
+    per100: { kcal: 330, p: 4, c: 50, f: 12 },
+    portions: { plate: 100, half: 50 }
+  },
+  {
+    id: 'dates', en: 'Dates', ar: 'تمر', cuisine: 'gulf',
+    per100: { kcal: 280, p: 2.5, c: 75, f: 0.4 },
+    portions: { plate: 40, half: 20 }
+  },
+  {
+    id: 'basmati', en: 'Basmati rice', ar: 'رز بسمتي', cuisine: 'gulf',
+    per100: { kcal: 150, p: 3, c: 32, f: 0.5 },
+    portions: { plate: 250, half: 125, spoon: 30 }
+  },
+  {
+    id: 'shakshuka', en: 'Shakshuka', ar: 'شكشوكة', cuisine: 'gulf',
+    per100: { kcal: 105, p: 5, c: 6, f: 6.5 },
+    portions: { plate: 250, half: 125 }, photo: true
+  },
+  {
+    id: 'fattoush', en: 'Fattoush', ar: 'فتوش', cuisine: 'levant',
+    per100: { kcal: 80, p: 1.5, c: 10, f: 4 },
+    portions: { plate: 200, half: 100 }, photo: true
+  },
+  {
+    id: 'tabbouleh', en: 'Tabbouleh', ar: 'تبولة', cuisine: 'levant',
+    per100: { kcal: 110, p: 2, c: 14, f: 5.5 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'kibbeh', en: 'Kibbeh', ar: 'كبة', cuisine: 'levant',
+    per100: { kcal: 235, p: 12, c: 15, f: 14 },
+    portions: { plate: 120, half: 60 }
+  },
+  {
+    id: 'lamb-chops', en: 'Grilled lamb chops', ar: 'ريش غنم', cuisine: 'gulf',
+    per100: { kcal: 290, p: 24, c: 0, f: 21 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'biryani', en: 'Chicken biryani', ar: 'برياني فراخ', cuisine: 'gulf',
+    per100: { kcal: 190, p: 9, c: 26, f: 5.5 },
+    portions: { plate: 350, half: 175 }, photo: true
+  },
+  {
+    id: 'halloumi', en: 'Grilled halloumi', ar: 'حلوم مشوي', cuisine: 'levant',
+    per100: { kcal: 320, p: 22, c: 2, f: 25 },
+    portions: { plate: 80, half: 40 }
+  },
+  {
+    id: 'labneh', en: 'Labneh', ar: 'لبنة', cuisine: 'levant',
+    per100: { kcal: 150, p: 8, c: 6, f: 11 },
+    portions: { plate: 100, half: 50, spoon: 30 }
+  },
+  {
+    id: 'tawook', en: 'Shish tawook', ar: 'شيش طاووق', cuisine: 'levant',
+    per100: { kcal: 175, p: 25, c: 2, f: 7.5 },
+    portions: { plate: 220, half: 110 }, photo: true
+  },
+
+  /* ------------------------ Levant / North Africa ----------------------- */
+
+  {
+    id: 'mansaf', en: 'Mansaf', ar: 'منسف', cuisine: 'levant',
+    per100: { kcal: 200, p: 10, c: 22, f: 8 },
+    portions: { plate: 400, half: 200 }
+  },
+  {
+    id: 'maqluba', en: 'Maqluba', ar: 'مقلوبة', cuisine: 'levant',
+    per100: { kcal: 180, p: 9, c: 22, f: 6 },
+    portions: { plate: 350, half: 175 }, photo: true
+  },
+  {
+    id: 'musakhan', en: 'Musakhan', ar: 'مسخن', cuisine: 'levant',
+    per100: { kcal: 235, p: 13, c: 22, f: 11 },
+    portions: { plate: 350, half: 175 }
+  },
+  {
+    id: 'couscous', en: 'Couscous', ar: 'كسكسي', cuisine: 'levant',
+    per100: { kcal: 150, p: 4.5, c: 28, f: 2 },
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'tagine', en: 'Chicken tagine', ar: 'طاجن دجاج', cuisine: 'levant',
+    per100: { kcal: 160, p: 13, c: 8, f: 8.5 },
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'harira', en: 'Harira soup', ar: 'حريرة', cuisine: 'levant',
+    per100: { kcal: 75, p: 4, c: 9, f: 2.5 },
+    portions: { plate: 300, half: 150, spoon: 40 }
+  },
+  {
+    id: 'baklava', en: 'Baklava', ar: 'بقلاوة', cuisine: 'levant',
+    per100: { kcal: 430, p: 6, c: 45, f: 26 },
+    portions: { plate: 80, half: 40 }
+  },
+  {
+    id: 'muhalabia', en: 'Muhalabia', ar: 'مهلبية', cuisine: 'levant',
+    per100: { kcal: 130, p: 3, c: 21, f: 4 },
+    portions: { plate: 180, half: 90 }
+  },
+
+  /* ------------------------ Basics and extras -------------------------- */
+
+  {
+    id: 'olive-oil', en: 'Olive oil', ar: 'زيت زيتون', cuisine: 'basic',
+    per100: { kcal: 884, p: 0, c: 0, f: 100 },
+    portions: { spoon: 14 }
+  },
+  {
+    id: 'ghee', en: 'Ghee / butter', ar: 'سمنة', cuisine: 'basic',
+    per100: { kcal: 900, p: 0, c: 0, f: 100 },
+    portions: { spoon: 14 }
+  },
+  {
+    id: 'sugar', en: 'Sugar', ar: 'سكر', cuisine: 'basic',
+    per100: { kcal: 400, p: 0, c: 100, f: 0 },
+    portions: { spoon: 12 }
+  },
+  {
+    id: 'milk', en: 'Full-fat milk', ar: 'لبن كامل', cuisine: 'basic',
+    per100: { kcal: 62, p: 3.2, c: 4.8, f: 3.3 },
+    portions: { plate: 240, half: 120 }
+  }
+
+];
