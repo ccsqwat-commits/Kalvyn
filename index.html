@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F1E8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Kalvyn — photograph your plate, get calories and macros. Egyptian, Gulf and Arab dishes.">
+<title>Kalvyn — calories &amp; macros</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20180%20180%22%3E%3Crect%20width%3D%22180%22%20height%3D%22180%22%20rx%3D%2240%22%20fill%3D%22%2311151C%22%2F%3E%3Cg%20transform%3D%22translate%2890%2C90%29%20scale%280.84375%29%20translate%28-50%2C-50%29%22%3E%3Cdefs%3E%3CclipPath%20id%3D%22kvc%22%3E%3Crect%20x%3D%2253.52%22%20y%3D%220%22%20width%3D%2246.48%22%20height%3D%22100%22%2F%3E%3C%2FclipPath%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M46.48%2C18%20A32%2C32%200%200%200%2046.48%2C82%20Z%22%20fill%3D%22%23FF5B3A%22%2F%3E%3Cg%20clip-path%3D%22url%28%23kvc%29%22%3E%3Cpath%20d%3D%22M50%2C50%20L53.35%2C18.18%20A32%2C32%200%200%201%2068.81%2C24.11%20Z%22%20fill%3D%22%236A4DFF%22%2F%3E%3Cpath%20d%3D%22M50%2C50%20L75.89%2C31.19%20A32%2C32%200%200%201%2075.89%2C68.81%20Z%22%20fill%3D%22%23FFB938%22%2F%3E%3Cpath%20d%3D%22M50%2C50%20L68.81%2C75.89%20A32%2C32%200%200%201%2053.35%2C81.82%20Z%22%20fill%3D%22%232FD3A5%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-view="home">
+
+<div class="splash" aria-hidden="true">
+  <div class="splash-inner">
+    <svg class="splash-mark" viewBox="14 18 68 64" aria-hidden="true"><defs><clipPath id="kvcut-s"><rect x="53.52" y="0" width="46.48" height="100"/></clipPath></defs><path d="M46.48,18 A32,32 0 0 0 46.48,82 Z" fill="#FF5B3A"/><g clip-path="url(#kvcut-s)"><path d="M50,50 L53.35,18.18 A32,32 0 0 1 68.81,24.11 Z" fill="#6A4DFF"/><path d="M50,50 L75.89,31.19 A32,32 0 0 1 75.89,68.81 Z" fill="#FFB938"/><path d="M50,50 L68.81,75.89 A32,32 0 0 1 53.35,81.82 Z" fill="#2FD3A5"/></g></svg>
+    <div class="splash-word wordmark">kal<svg class="wm-v" viewBox="0 0 34 30.8" aria-hidden="true"><path d="M2.5,0 L31.5,0 A2.5,2.5 0 0 1 32.79,2.19 L18.21,28.61 A2.5,2.5 0 0 1 15.79,28.61 L1.21,2.19 A2.5,2.5 0 0 1 2.5,0 Z" fill="#FF5B3A"/></svg>yn</div>
+    <div class="splash-tag" data-i18n="tagline">Know what you eat.</div>
+  </div>
+</div>
+
+<div class="app">
+
+  <!-- ============================= HOME ============================= -->
+  <section class="view is-active" id="view-home">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <svg class="brand-mark" viewBox="14 18 68 64" aria-hidden="true"><defs><clipPath id="kvcut-h"><rect x="53.52" y="0" width="46.48" height="100"/></clipPath></defs><path d="M46.48,18 A32,32 0 0 0 46.48,82 Z" fill="#FF5B3A"/><g clip-path="url(#kvcut-h)"><path d="M50,50 L53.35,18.18 A32,32 0 0 1 68.81,24.11 Z" class="m1"/><path d="M50,50 L75.89,31.19 A32,32 0 0 1 75.89,68.81 Z" class="m2"/><path d="M50,50 L68.81,75.89 A32,32 0 0 1 53.35,81.82 Z" class="m3"/></g></svg>
+        <span class="brand-word wordmark">kal<svg class="wm-v" viewBox="0 0 34 30.8" aria-hidden="true"><path d="M2.5,0 L31.5,0 A2.5,2.5 0 0 1 32.79,2.19 L18.21,28.61 A2.5,2.5 0 0 1 15.79,28.61 L1.21,2.19 A2.5,2.5 0 0 1 2.5,0 Z" fill="#FF5B3A"/></svg>yn</span>
+      </div>
+      <button class="icon-btn" id="btnProfile" aria-label="Settings">
+        <i data-lucide="user-round"></i>
+      </button>
+    </header>
+
+    <div class="home-head">
+      <h1 id="greeting">Good morning, Captain</h1>
+      <p class="subdate" id="homeDate">Saturday, Dec 5</p>
+    </div>
+
+    <div class="ring-wrap">
+      <svg class="ring" viewBox="0 0 240 240" aria-hidden="true">
+        <circle class="ring-track" cx="120" cy="120" r="104"></circle>
+        <circle class="ring-fill" id="ringFill" cx="120" cy="120" r="104"
+                stroke-dasharray="653.45" stroke-dashoffset="653.45"></circle>
+      </svg>
+      <div class="ring-center">
+        <div class="ring-num" id="kcalLeft">2,000</div>
+        <div class="ring-label" id="kcalLeftLabel">kcal left today</div>
+        <div class="ring-sub" id="kcalTarget">of 2,000</div>
+      </div>
+    </div>
+
+    <ul class="macros" id="macroList"></ul>
+
+    <h2 class="section-title" id="mealsTitle">Today's meals</h2>
+    <div class="meal-list" id="mealList"></div>
+
+    <button class="btn-primary btn-wide" id="btnAddMealHome">
+      <i data-lucide="plus"></i><span data-i18n="addMeal">Add meal</span>
+    </button>
+  </section>
+
+  <!-- ============================ CAMERA ============================ -->
+  <section class="view view--camera" id="view-camera">
+    <div class="cam-top">
+      <button class="icon-btn" id="camClose" aria-label="Close">
+        <i data-lucide="x"></i>
+      </button>
+      <button class="icon-btn" id="camFlash" aria-label="Flash">
+        <i data-lucide="zap"></i>
+      </button>
+    </div>
+
+    <div class="segmented" id="camTabs" role="tablist">
+      <button class="seg is-active" data-camtab="food" role="tab">
+        <i data-lucide="utensils"></i><span data-i18n="food">Food</span>
+      </button>
+      <button class="seg" data-camtab="barcode" role="tab">
+        <i data-lucide="barcode"></i><span data-i18n="barcode">Barcode</span>
+      </button>
+      <button class="seg" data-camtab="label" role="tab">
+        <i data-lucide="tag"></i><span data-i18n="label">Label</span>
+      </button>
+    </div>
+
+    <div class="cam-stage">
+      <div class="viewfinder" id="viewfinder">
+        <video id="camVideo" playsinline muted autoplay></video>
+        <img id="camShot" alt="" hidden>
+        <div class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="cam-empty" id="camEmpty">
+          <span class="cam-empty-ico"><i data-lucide="camera"></i></span>
+          <p data-i18n="camEmpty">Camera preview is off</p>
+          <small data-i18n="camEmptySub">Tap the red button to open your camera</small>
+        </div>
+      </div>
+
+      <div class="cam-analyzing" id="camAnalyzing" hidden>
+        <div class="cam-analyzing-row">
+          <i data-lucide="sparkles"></i>
+          <span data-i18n="analyzing">Analyzing...</span>
+        </div>
+        <div class="cam-progress"><i id="camProgressBar"></i></div>
+      </div>
+
+      <p class="cam-hint" id="camHint">
+        <i data-lucide="scan-line"></i>
+        <span data-i18n="camHint">Shoot from above, whole plate in frame</span>
+      </p>
+      <p class="cam-demo" id="camDemo" data-i18n="demoNote">Demo: picks a dish from the local list — no AI key yet</p>
+
+      <div class="cam-placeholder" id="camPlaceholder" hidden>
+        <span class="cam-empty-ico"><i data-lucide="barcode"></i></span>
+        <h2 id="phTitle">Barcode scanning is not in this version</h2>
+        <p id="phText">The tab is here so the flow is ready. For now, photograph the plate from the Food tab.</p>
+        <button class="btn-ghost" id="phBack" data-i18n="backToPhoto">Back to photo</button>
+      </div>
+    </div>
+
+    <div class="cam-controls" id="camControls">
+      <button class="round-btn" id="btnGallery" aria-label="Gallery">
+        <i data-lucide="image"></i>
+      </button>
+      <button class="shutter" id="btnShutter" aria-label="Take photo"><span></span></button>
+      <button class="round-btn" id="btnFlip" aria-label="Switch camera">
+        <i data-lucide="switch-camera"></i>
+      </button>
+    </div>
+
+    <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>
+    <input type="file" id="fileGallery" accept="image/*" hidden>
+  </section>
+
+  <!-- ============================ RESULT ============================ -->
+  <section class="view view--result" id="view-result">
+    <div class="result-hero">
+      <img id="resultImg" alt="">
+      <div class="hero-grad" aria-hidden="true"></div>
+      <button class="icon-btn is-glass" id="resBack" aria-label="Back">
+        <i data-lucide="chevron-left"></i>
+      </button>
+      <button class="icon-btn is-glass" id="resMore" aria-label="More">
+        <i data-lucide="ellipsis-vertical"></i>
+      </button>
+      <div class="hero-badges">
+        <span class="match-badge" id="matchBadge"><i data-lucide="sparkles"></i><span id="matchPct">Sample match</span></span>
+        <span class="demo-pill" id="demoPill" data-i18n="demoPill">DEMO</span>
+        <button class="change-chip" id="btnChangeDish">
+          <i data-lucide="search"></i><span data-i18n="changeDish">Change dish</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="result-body">
+      <div class="result-head">
+        <h1 class="dish-name" id="dishName">Ful with egg</h1>
+        <button class="link-btn" id="btnEditName" data-i18n="editName">Edit name</button>
+      </div>
+      <input class="dish-name-input" id="dishNameInput" type="text" hidden>
+
+      <div class="metric-grid">
+        <div class="metric">
+          <div class="metric-head">
+            <span class="metric-ico is-kcal"><i data-lucide="flame"></i></span>
+            <span class="metric-label" data-i18n="calories">Calories</span>
+          </div>
+          <div class="metric-value"><span id="mKcal">612</span><small data-i18n="kcalUnit">kcal</small></div>
+        </div>
+        <div class="metric">
+          <div class="metric-head">
+            <span class="metric-ico is-protein"><i data-lucide="beef"></i></span>
+            <span class="metric-label" data-i18n="protein">Protein</span>
+          </div>
+          <div class="metric-value"><span id="mProtein">32</span><small data-i18n="gramsShort">g</small></div>
+        </div>
+        <div class="metric">
+          <div class="metric-head">
+            <span class="metric-ico is-carbs"><i data-lucide="wheat"></i></span>
+            <span class="metric-label" data-i18n="carbs">Carbs</span>
+          </div>
+          <div class="metric-value"><span id="mCarbs">74</span><small data-i18n="gramsShort">g</small></div>
+        </div>
+        <div class="metric">
+          <div class="metric-head">
+            <span class="metric-ico is-fat"><i data-lucide="droplet"></i></span>
+            <span class="metric-label" data-i18n="fat">Fat</span>
+          </div>
+          <div class="metric-value"><span id="mFat">21</span><small data-i18n="gramsShort">g</small></div>
+        </div>
+      </div>
+
+      <div class="portion-card">
+        <div class="stepper">
+          <button id="gMinus" aria-label="Less"><i data-lucide="minus"></i></button>
+          <div class="grams"><span id="gramsVal">350</span><span class="unit" data-i18n="gramsShort">g</span></div>
+          <button id="gPlus" aria-label="More"><i data-lucide="plus"></i></button>
+        </div>
+        <div class="chips" id="portionChips"></div>
+      </div>
+
+      <p class="q-label" data-i18n="cookedQ">How was it cooked?</p>
+      <div class="oil-seg" id="oilSeg">
+        <button data-oil="none" data-i18n="oilNone">No oil</button>
+        <button data-oil="little" class="is-active" data-i18n="oilLittle">A little oil</button>
+        <button data-oil="lots" data-i18n="oilLots">Lots / ghee</button>
+      </div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn-primary" id="btnLog">
+        <i data-lucide="plus"></i><span id="btnLogLabel" data-i18n="logMeal">Log meal</span>
+      </button>
+      <button class="btn-ghost" id="btnDetails" data-i18n="details">Details</button>
+    </div>
+  </section>
+
+  <!-- =========================== PROGRESS =========================== -->
+  <section class="view view--progress" id="view-progress">
+    <header class="topbar">
+      <div>
+        <h1 data-i18n="progressTitle">Progress</h1>
+        <p class="subdate" id="progRange">Nov 29 – Dec 5</p>
+      </div>
+      <button class="icon-btn" id="btnSettingsTop" aria-label="Settings">
+        <i data-lucide="settings"></i>
+      </button>
+    </header>
+
+    <div class="segmented segmented--4" id="progTabs">
+      <button class="seg is-active" data-range="week" data-i18n="week">Week</button>
+      <button class="seg" data-range="month" data-i18n="month">Month</button>
+      <button class="seg" data-range="year" data-i18n="year">Year</button>
+      <button class="seg" data-range="all" data-i18n="all">All</button>
+    </div>
+
+    <div class="prog-hero">
+      <div class="prog-avg" id="progAvg">0</div>
+      <div class="prog-avg-label" data-i18n="avgKcal">avg kcal per day</div>
+      <span class="pill" id="progDelta" hidden></span>
+      <span class="prog-days" id="progDays"></span>
+    </div>
+
+    <div class="card chart-card">
+      <canvas id="chart" height="200"></canvas>
+      <div class="chart-empty" id="chartEmpty">
+        <p data-i18n="noChart">No data yet</p>
+        <small data-i18n="noChartSub">Log a few meals and the chart shows up here</small>
+      </div>
+    </div>
+
+    <div class="macro-cards" id="progMacros"></div>
+
+    <div class="coach" id="coachCard">
+      <span class="coach-ico"><i data-lucide="dumbbell"></i></span>
+      <div>
+        <div class="coach-title" data-i18n="coachTitle">Coach</div>
+        <p class="coach-text" id="coachText">Log a meal to get your first note.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================== SETTINGS =========================== -->
+  <section class="view view--settings" id="view-settings">
+    <header class="topbar">
+      <div><h1 data-i18n="settingsTitle">Settings</h1></div>
+      <button class="icon-btn" id="btnSettingsBack" aria-label="Back">
+        <i data-lucide="chevron-left"></i>
+      </button>
+    </header>
+
+    <div class="list">
+      <button class="row" id="langEn">
+        <i data-lucide="globe"></i>
+        <span data-i18n="language">Language</span>
+        <span class="row-value is-lime" id="langEnState">English</span>
+      </button>
+      <button class="row" id="langAr">
+        <span class="row-ar">اللغة العربية (مصري)</span>
+        <span class="row-value" id="langArState">Arabic · RTL</span>
+      </button>
+    </div>
+
+    <div class="list">
+      <div class="row row--static">
+        <i data-lucide="moon"></i>
+        <span data-i18n="theme">Theme</span>
+        <span class="segmented seg--theme" id="themeSeg" role="group" aria-label="Theme">
+          <button class="seg" data-theme-opt="auto" data-i18n="themeAuto">Auto</button>
+          <button class="seg" data-theme-opt="light" data-i18n="themeLight">Light</button>
+          <button class="seg" data-theme-opt="night" data-i18n="themeNight">Night</button>
+        </span>
+      </div>
+    </div>
+
+    <div class="list">
+      <button class="row" data-num="kcal">
+        <i data-lucide="flame"></i>
+        <span data-i18n="dailyCalories">Daily calories</span>
+        <span class="row-value" id="valKcal">2,000 kcal</span>
+      </button>
+      <button class="row" data-num="protein">
+        <i data-lucide="beef"></i>
+        <span data-i18n="dailyProtein">Daily protein</span>
+        <span class="row-value" id="valProtein">150 g</span>
+      </button>
+      <button class="row" data-num="carbs">
+        <i data-lucide="wheat"></i>
+        <span data-i18n="dailyCarbs">Daily carbs</span>
+        <span class="row-value" id="valCarbs">220 g</span>
+      </button>
+      <button class="row" data-num="fat">
+        <i data-lucide="droplet"></i>
+        <span data-i18n="dailyFat">Daily fat</span>
+        <span class="row-value" id="valFat">65 g</span>
+      </button>
+      <button class="row" id="rowGoal">
+        <i data-lucide="dumbbell"></i>
+        <span data-i18n="goal">Goal</span>
+        <span class="row-value" id="valGoal">Build muscle</span>
+      </button>
+      <button class="row" id="rowReminders">
+        <i data-lucide="bell"></i>
+        <span data-i18n="reminders">Reminders</span>
+        <span class="row-value" id="valReminders" data-i18n="soon">Coming soon</span>
+      </button>
+    </div>
+
+    <div class="list">
+      <div class="row row--static">
+        <i data-lucide="sparkles"></i>
+        <span data-i18n="recognition">Photo recognition</span>
+        <span class="row-value" data-i18n="recognitionDemo">Demo</span>
+      </div>
+      <button class="row" id="rowResetToday">
+        <i data-lucide="rotate-ccw"></i>
+        <span data-i18n="resetToday">Clear today's meals</span>
+      </button>
+      <button class="row row--danger" id="rowResetAll">
+        <i data-lucide="trash-2"></i>
+        <span data-i18n="resetAll">Erase all data</span>
+      </button>
+    </div>
+
+    <p class="footnote" data-i18n="footnote">Everything is stored on this phone. No account, no server.</p>
+  </section>
+
+  <!-- ============================ DIARY ============================ -->
+  <section class="view view--diary" id="view-diary">
+    <header class="topbar">
+      <div>
+        <h1 data-i18n="diaryTitle">Diary</h1>
+        <p class="subdate" id="diaryDate">Today</p>
+      </div>
+      <button class="icon-btn" id="btnDiaryAdd" aria-label="Add">
+        <i data-lucide="plus"></i>
+      </button>
+    </header>
+
+    <div class="diary-summary">
+      <div>
+        <div class="diary-total" id="diaryTotal">0</div>
+        <div class="diary-total-label" data-i18n="totalToday">kcal today</div>
+      </div>
+      <div class="diary-macros" id="diaryMacros"></div>
+    </div>
+
+    <div id="diaryList" class="meal-list"></div>
+  </section>
+
+  <!-- ============================ NAVBAR ============================ -->
+  <nav class="tabbar" id="tabbar">
+    <button class="tab is-active" data-nav="home">
+      <i data-lucide="house"></i><span data-i18n="navHome">Home</span>
+    </button>
+    <button class="tab" data-nav="diary">
+      <i data-lucide="book-open"></i><span data-i18n="navDiary">Diary</span>
+    </button>
+    <button class="fab" id="btnAdd" aria-label="Add meal"><i data-lucide="plus"></i></button>
+    <button class="tab" data-nav="progress">
+      <i data-lucide="line-chart"></i><span data-i18n="navProgress">Progress</span>
+    </button>
+    <button class="tab" data-nav="settings">
+      <i data-lucide="user-round"></i><span data-i18n="navProfile">Profile</span>
+    </button>
+  </nav>
+</div>
+
+<div class="sheet-backdrop" id="sheetBackdrop" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/lucide@0.462.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script src="foods.js"></script>
+<script src="recognize.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
