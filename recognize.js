@@ -20,7 +20,7 @@
 const RECOGNITION = {
   models: ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.6-flash'],
   api: 'https://generativelanguage.googleapis.com/v1beta/models/',
-  timeoutMs: 30000,
+  timeoutMs: 60000,
   maxAlternatives: 2
 };
 
@@ -90,9 +90,10 @@ function pickId(value, foods) {
   return hit ? hit.id : null;
 }
 
-function fail(code, message) {
+function fail(code, message, status) {
   const e = new Error(message || code);
   e.code = code;
+  if (status) e.status = status;
   return e;
 }
 
@@ -111,15 +112,15 @@ async function callModel(model, key, body, signal) {
   let detail = '';
   try { detail = (await res.text() || '').slice(0, 400); } catch (e) { detail = ''; }
 
-  if (res.status === 404) throw fail('model', 'model not found: ' + model);
-  if (res.status === 429) throw fail('quota', 'too many requests');
+  if (res.status === 404) throw fail('model', 'model not found: ' + model, 404);
+  if (res.status === 429) throw fail('quota', 'too many requests', 429);
   if (res.status === 400 || res.status === 401 || res.status === 403) {
     if (/API key|api_key|credential|permission|PERMISSION|UNAUTHENTICATED/i.test(detail)) {
-      throw fail('key', 'the key was refused');
+      throw fail('key', 'the key was refused', res.status);
     }
-    throw fail('bad', 'the request was refused');
+    throw fail('bad', 'the request was refused', res.status);
   }
-  throw fail('server', 'the model answered ' + res.status);
+  throw fail('server', 'the model answered ' + res.status, res.status);
 }
 
 /* ---------------------------------------------------------------- main -- */
