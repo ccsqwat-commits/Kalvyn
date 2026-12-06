@@ -60,13 +60,83 @@ blocks at the top of `styles.css`: `--ground`, `--surface`, `--surface-2`, `--sh
 and the chart colours. Add a colour to a new component through a token, never a hex, or it
 will be wrong in one of the two themes.
 
+### The intro
+
+The first open of a session plays a 1.75s intro on the Night ground: the mark fades up, the
+three knife cuts draw in turn (180ms, 300ms, 420ms, 440ms each), the wordmark settles at 800ms
+and the tagline at 950ms, then the whole overlay fades out from 1380ms. It is pure CSS under
+**Splash** in `styles.css`; the gate is the short inline script right after the overlay in
+`index.html`.
+
+- It plays once per session, remembered in `sessionStorage` as `kalvyn.intro`.
+- `prefers-reduced-motion: reduce` skips it entirely, so the app is already there on first paint.
+- It cannot block the app: the overlay takes no pointer events, it fades itself out in CSS even
+  if the script never runs, and a 2.2s timer removes it from the DOM whatever happens.
+- The tagline follows the language through `data-i18n="tagline"`; the wordmark stays LTR in both.
+
+## First run: the onboarding
+
+The first time the app opens it asks five things, then shows the plan it worked out.
+
+1. A name if you want one, male or female, and age. The name is optional: leave it empty and
+   Profile says "You" (Arabic: "انت"). A long name wraps to two lines and a Latin name keeps its
+   own direction inside the Arabic layout.
+2. Height and weight.
+3. Goal: lose fat, stay the same, or build muscle, and how fast.
+4. Activity level for a normal day (not the gym), and how many days a week you train.
+5. The training split for that number of days. At four days you pick the shape.
+
+Then the result: the calories, the three macros, one line saying what it means in real life, and
+the split as days. **Start** saves it and opens Home.
+
+**The maths.** Mifflin-St Jeor for the resting rate:
+
+- men: `10 x weight + 6.25 x height - 5 x age + 5`
+- women: `10 x weight + 6.25 x height - 5 x age - 161`
+
+Times an activity multiplier (1.2 sitting, 1.375 light, 1.55 moderate, 1.725 very, 1.9 extremely)
+that is maintenance. A kilo of fat is about 7,700 kcal, so the rate you picked becomes a daily
+deficit or surplus. Protein is 2.0 g per kilo, fat 0.9 g per kilo, and carbs take the calories
+that are left, so the four numbers always add up to the target. At the far end of the range a
+very heavy person on a steep deficit would have no carbs left, so protein is capped at 40% of the
+calories and fat at 35%. The caps never touch anyone in the normal range.
+
+All of it is `computePlan()` in `app.js`. Nothing is a lookup table: change a number and every
+figure moves with it.
+
+**Skipping it.** No answers means the app keeps the defaults it ships with: 2,000 kcal and
+150 / 220 / 65.
+
+**Changing it later.** Profile, then **Edit my data**, runs the same five steps again, filled in
+with what you already answered.
+
+## The splits
+
+| Days | Split |
+|---|---|
+| 2 | full body |
+| 3 | full body |
+| 4 | upper / lower, anterior / posterior, or torso / limbs, you pick |
+| 5 | push pull legs plus upper / lower |
+| 6 | push pull legs twice |
+
+The splits are data in `SPLITS` in `app.js`, so changing one is editing a list, not the layout.
+They show on the last step, on the result, and on Profile.
+
+## Profile and Settings
+
+The fourth tab is **Profile**: your photo, the name you typed on step 1, your weight, height and age, your goal, the
+plan with calories and the three macros, your training split, and one button to edit your data.
+The gear at the top right opens **Settings**, which keeps the language, the theme, the units, the
+daily targets (tap any of them to change it by hand) and the data actions.
+
 ## The files
 
 | File | What it is |
 |---|---|
 | `index.html` | the screens |
 | `styles.css` | all the design |
-| `app.js` | the logic: log, totals, progress, language, theme, settings |
+| `app.js` | the logic: the plan maths, the log, totals, progress, language, theme, settings |
 | `foods.js` | the food database — 75 dishes, per 100 g and real portion weights |
 | `recognize.js` | the photo recognition, one function, demo today |
 
@@ -85,7 +155,8 @@ Same way you already host your other site. On the phone: Chrome menu → **Add t
 - Photo from the camera or the gallery, then a result screen with the dish, grams, portion chips and the oil question. Calories and macros recalculate live as you change anything.
 - The day's log: Home shows kcal left, the three macro bars and today's meals. Diary lists them and lets you delete or edit.
 - Progress: week / month / year / all, average per day, the chart, macro averages and a coach line.
-- Settings: English or Arabic (Egyptian, RTL), theme (Auto / Light / Night), daily calories and the three macro targets, goal, and erasing data.
+- Onboarding on the first open: five questions, then real targets computed from them. The answers are saved, so Profile and Settings read the same numbers.
+- Profile: the person, the goal, the plan and the training split in one page. Settings sits behind the gear in its header: English or Arabic (Egyptian, RTL), theme (Auto / Light / Night), the daily targets (editable by hand), and erasing data.
 - Everything is saved in `localStorage` under `kalorie.v1`. Closing the browser does not lose the day.
 - The food list: 75 dishes (Egyptian, Gulf, Levantine, plus a few basics) with per-100 g values and portion weights.
 
