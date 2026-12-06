@@ -407,6 +407,165 @@ window.FOODS = [
     id: 'milk', en: 'Full-fat milk', ar: 'لبن كامل', cuisine: 'basic',
     per100: { kcal: 62, p: 3.2, c: 4.8, f: 3.3 },
     portions: { plate: 240, half: 120 }
-  }
+  },
 
+  /* ---------------------- Egypt, the rest of the table ---------------- */
+  /* The dishes people actually cook at home and order at the corner shop.
+     Same shape as above: per 100 g as served, and real portion weights. */
+
+  {
+    id: 'mahshi-cabbage', en: 'Stuffed cabbage (mahshi koromb)', ar: 'محشي كرومب', cuisine: 'egypt',
+    per100: { kcal: 105, p: 4, c: 12, f: 4.5 },
+    portions: { plate: 300, half: 150, piece: 70 }
+  },
+  {
+    id: 'mahshi-eggplant', en: 'Stuffed aubergine', ar: 'محشي باذنجان', cuisine: 'egypt',
+    per100: { kcal: 125, p: 4, c: 12, f: 7 },
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'mesakaa', en: 'Mesakaa (aubergine and mince)', ar: 'مسقعة', cuisine: 'egypt',
+    per100: { kcal: 115, p: 4.5, c: 11, f: 6 },
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'reqaq', en: 'Reqaq with meat', ar: 'رقاق باللحمة', cuisine: 'egypt',
+    per100: { kcal: 215, p: 8, c: 24, f: 9.5 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'hamam-mahshi', en: 'Stuffed pigeon', ar: 'حمام محشي', cuisine: 'egypt',
+    per100: { kcal: 195, p: 17, c: 6, f: 11 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'mombar', en: 'Mombar (stuffed sausage casing)', ar: 'ممبار', cuisine: 'egypt',
+    per100: { kcal: 235, p: 8, c: 21, f: 13 },
+    portions: { plate: 200, piece: 60, half: 100 }
+  },
+  {
+    id: 'kaware', en: 'Kaware (trotters stew)', ar: 'كوارع', cuisine: 'egypt',
+    per100: { kcal: 185, p: 18, c: 1, f: 12 },
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'fesikh', en: 'Fesikh (salted mullet)', ar: 'فسيخ', cuisine: 'egypt',
+    per100: { kcal: 250, p: 24, c: 1, f: 17 },
+    portions: { plate: 150, half: 75 }
+  },
+  {
+    id: 'ringa', en: 'Smoked herring (ringa)', ar: 'رنجة', cuisine: 'egypt',
+    per100: { kcal: 235, p: 22, c: 0.5, f: 15 },
+    portions: { plate: 150, half: 75 }
+  },
+  {
+    id: 'kebab', en: 'Kebab', ar: 'كباب', cuisine: 'egypt',
+    per100: { kcal: 255, p: 20, c: 2, f: 19 },
+    portions: { plate: 200, skewer: 80, half: 100 }
+  },
+  {
+    id: 'cane-juice', en: 'Sugarcane juice', ar: 'عصير قصب', cuisine: 'egypt',
+    per100: { kcal: 70, p: 0.2, c: 17, f: 0 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'tamarind', en: 'Tamarind drink', ar: 'تمر هندي', cuisine: 'egypt',
+    per100: { kcal: 52, p: 0.3, c: 13, f: 0.1 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'lentil-soup', en: 'Lentil soup', ar: 'شوربة عدس', cuisine: 'egypt',
+    per100: { kcal: 72, p: 4, c: 11, f: 1.5 },
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'lisan-asfour', en: 'Orzo with rice (lisan asfour)', ar: 'لسان عصفور', cuisine: 'egypt',
+    per100: { kcal: 155, p: 5, c: 25, f: 3.5 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'roz-moaammar', en: 'Moaammar rice', ar: 'أرز معمر', cuisine: 'egypt',
+    per100: { kcal: 185, p: 6, c: 23, f: 7 },
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'batatas-oven', en: 'Roast potatoes', ar: 'بطاطس بالفرن', cuisine: 'egypt',
+    per100: { kcal: 135, p: 2.5, c: 21, f: 4.5 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'ful-oil', en: 'Ful in hot oil', ar: 'فول بالزيت الحار', cuisine: 'egypt',
+    per100: { kcal: 150, p: 7, c: 14, f: 7 },
+    portions: { plate: 300, half: 150, spoon: 30 }
+  },
+  {
+    id: 'kebda-baladi', en: 'Pan-fried liver (baladi)', ar: 'كبدة بلدي', cuisine: 'egypt',
+    per100: { kcal: 195, p: 20, c: 4, f: 10.5 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'bory-fish', en: 'Grilled bory fish', ar: 'سمك بوري مشوي', cuisine: 'egypt',
+    per100: { kcal: 165, p: 20, c: 0, f: 9 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'sardine', en: 'Sardines', ar: 'سردين', cuisine: 'egypt',
+    per100: { kcal: 210, p: 20, c: 0.5, f: 14 },
+    portions: { plate: 150, half: 75 }
+  },
+  {
+    id: 'duck-mahshi', en: 'Stuffed duck', ar: 'بط محشي', cuisine: 'egypt',
+    per100: { kcal: 255, p: 16, c: 8, f: 17 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'sogaa', en: 'Alexandrian sausage (sogo2)', ar: 'سجق إسكندراني', cuisine: 'egypt',
+    per100: { kcal: 295, p: 14, c: 6, f: 24 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'romi-cheese', en: 'Romi cheese', ar: 'جبنة رومي', cuisine: 'egypt',
+    per100: { kcal: 380, p: 25, c: 2, f: 30 },
+    portions: { piece: 30, plate: 60 }
+  },
+  {
+    id: 'basturma', en: 'Basturma', ar: 'بسطرمة', cuisine: 'egypt',
+    per100: { kcal: 255, p: 30, c: 2, f: 14 },
+    portions: { plate: 100, slice: 20 }
+  },
+  {
+    id: 'halawa', en: 'Halawa tahinia', ar: 'حلاوة طحينية', cuisine: 'egypt',
+    per100: { kcal: 505, p: 12, c: 55, f: 27 },
+    portions: { piece: 30, plate: 60 }
+  },
+  {
+    id: 'sahlab', en: 'Sahlab', ar: 'سحلب', cuisine: 'egypt',
+    per100: { kcal: 95, p: 2, c: 18, f: 1.5 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'karkade', en: 'Hibiscus (karkade)', ar: 'كركديه', cuisine: 'egypt',
+    per100: { kcal: 40, p: 0, c: 10, f: 0 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'torshi', en: 'Pickles (torshi)', ar: 'طرشي', cuisine: 'egypt',
+    per100: { kcal: 32, p: 1, c: 5.5, f: 0.3 },
+    portions: { spoon: 30, plate: 100 }
+  },
+  {
+    id: 'ghorayeba', en: 'Ghorayeba', ar: 'غريبة', cuisine: 'egypt',
+    per100: { kcal: 480, p: 6, c: 58, f: 25 },
+    portions: { piece: 20, plate: 60 }
+  },
+  {
+    id: 'egga', en: 'Vegetable eggah', ar: 'عجة بالخضار', cuisine: 'egypt',
+    per100: { kcal: 165, p: 9, c: 8, f: 11 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'chicken-pane', en: 'Breaded chicken (panée)', ar: 'فراخ بانيه', cuisine: 'egypt',
+    per100: { kcal: 250, p: 20, c: 14, f: 13 },
+    portions: { plate: 200, half: 100, piece: 90 }
+  }
 ];
