@@ -137,8 +137,8 @@ daily targets (tap any of them to change it by hand) and the data actions.
 | `index.html` | the screens |
 | `styles.css` | all the design |
 | `app.js` | the logic: the plan maths, the log, totals, progress, language, theme, settings |
-| `foods.js` | the food database — 75 dishes, per 100 g and real portion weights |
-| `recognize.js` | the photo recognition, one function, demo today |
+| `foods.js` | the food database — 106 dishes, per 100 g and real portion weights |
+| `recognize.js` | the photo recognition: one function that asks Gemini with his own key, and returns nothing when no key is saved |
 
 ## Put it on GitHub Pages
 
@@ -158,21 +158,77 @@ Same way you already host your other site. On the phone: Chrome menu → **Add t
 - Onboarding on the first open: five questions, then real targets computed from them. The answers are saved, so Profile and Settings read the same numbers.
 - Profile: the person, the goal, the plan and the training split in one page. Settings sits behind the gear in its header: English or Arabic (Egyptian, RTL), theme (Auto / Light / Night), the daily targets (editable by hand), and erasing data.
 - Everything is saved in `localStorage` under `kalorie.v1`. Closing the browser does not lose the day.
-- The food list: 75 dishes (Egyptian, Gulf, Levantine, plus a few basics) with per-100 g values and portion weights.
+- The food list: 106 dishes (73 Egyptian, plus Gulf, Levantine and a few basics) with per-100 g values and portion weights. Search ignores hamza, taa marbuta, alef maqsura and diacritics, so مسقعه finds مسقعة and كشرى finds كشري.
+- His own food: from any dish search, **ضيف أكل** takes a name, the calories for one plate and the weight of that plate, and keeps it on the phone. His foods show in the list with a small "mine" tag, and can be deleted from the same row.
+- Photo recognition (v7): with a Gemini key saved, the photo comes back named. The dish and its calories appear straight away with the model's own confidence, and the other guesses sit one tap away for a correction.
 
-## What is NOT real yet
+## Photo recognition (v7)
 
-**The photo recognition.** It is a demo. `recognizePlate()` in `recognize.js` picks a plausible dish from `foods.js` using a hash of the photo — the same photo always gives the same dish. No network call, no AI. The result screen says **DEMO** next to the match badge, and the camera screen says it too.
+The app can name the dish from the photo by itself. It needs one thing: a free Gemini API key, kept
+on the phone and pasted in **Settings → التعرّف على الصورة**.
 
-To make it real you need a vision API (OpenAI, Gemini, or any model that accepts an image) and a little money for the calls. There is exactly one place to change: `RECOGNITION` at the top of `recognize.js`.
+**How it works.** `recognize.js` shrinks the photo to 1024 px and posts it to
 
-**Do not put the API key in this repo.** GitHub Pages is public; anyone can read the key and spend your credit. Put a tiny proxy in front (a free Cloudflare Worker is enough), keep the key there, and point `RECOGNITION.endpoint` at it. The worker sends the image to the model and returns:
-
-```json
-{ "foodId": "koshari", "confidence": 0.91, "alternatives": [{ "foodId": "mahshi", "confidence": 0.4 }] }
+```
+POST https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent
+x-goog-api-key: <his key>
 ```
 
-Then set `mode: 'live'`. The rest of the app does not change. If the call fails, the app opens the dish picker so the user is never stuck.
+with the whole dish list inside the prompt, asking for JSON only:
+
+```json
+{ "foodId": "koshari", "confidence": 0.87,
+  "alternatives": [{ "foodId": "rice", "confidence": 0.41 }] }
+```
+
+The model can only answer with an id from `foods.js`; anything else is thrown away. The app shows
+that dish and its calories immediately, with the model's own number on the badge. No question, no
+picker.
+
+**Where the key lives.** In `localStorage` on his phone, at `settings.geminiKey`. Never in this repo,
+never in a file, never sent anywhere but Google. Anyone holding the phone can read it out of the
+browser's storage, so the Settings sheet says so plainly.
+
+**Model names.** `gemini-flash-latest` first (it follows the current flash model), then
+`gemini-3.8-flash`, then `gemini-3.6-flash`. A missing name, or one that refuses the request, moves
+to the next. If all three fail the app says why and falls back to the list.
+
+**When it is unsure.** If the photo does not clearly show a dish, the model answers with an empty
+`foodId` and a low confidence. The app then says "مش متأكد من الطبق ده" and shows its two closest
+guesses as chips. It never invents a percentage: no number from the model, no badge on the screen.
+
+**Correcting it.** Tap the dish name, or the **غيّر الطبق** chip on the photo. The change sheet opens
+with the model's other guesses at the top and the full list under them. Picking one swaps the dish
+and recalculates the calories, and the grams and the oil stay where he put them.
+
+**Without a key** the app is exactly v6: the photo, then "ايه الطبق ده؟" and the list. The camera
+screen says which of the two modes it is in, so nothing pretends.
+
+**When the call fails** (refused key, no connection, quota, a model that does not answer, an answer
+that is not JSON) the photo stays, one short sentence says what happened, and the dish list opens
+under it. Nothing breaks and nothing is guessed.
+
+### Sharing it with other people: the Worker
+
+Handing your key to someone else's phone is a bad idea. If other people will use the app, put the
+key on a Cloudflare Worker instead and let the app talk to that. `worker.js` next to this README is
+the whole thing: **Workers & Pages → Create → Worker → Edit code**, paste it, then add
+`GEMINI_API_KEY` as a **Secret** (Settings → Variables and Secrets). The dashboard does work from a
+phone browser, but it is cramped; a laptop is much easier.
+
+Then in `recognize.js`, point the request at the worker instead of Google:
+
+```js
+const res = await fetch('https://kalvyn.<your-name>.workers.dev/', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ model: model, payload: body }),
+  signal: signal
+});
+```
+
+and drop the key row from Settings. The worker adds the key itself, allows only the Pages origin,
+and only forwards the model names in its own allow-list.
 
 Barcode and Label tabs are honest placeholders: they say they are not in this version.
 
@@ -188,7 +244,9 @@ Open `foods.js`. Copy one block, change the numbers, save:
 }
 ```
 
-`per100` is per 100 grams, cooked. `portions` are real weights in grams: `plate`, `half`, `spoon` (a heaped tablespoon), `loaf` (one baladi loaf). Leave a key out and its chip disappears. `photo: true` means the demo recognizer may return that dish.
+`per100` is per 100 grams, cooked. `portions` are real weights in grams: `plate`, `half`, `spoon` (a heaped tablespoon), `loaf` (one baladi loaf). Leave a key out and its chip disappears.
+
+You do not have to edit this file to add a dish any more: **ضيف أكل** inside the app does the same thing and saves it on the phone. Use the file for dishes everyone should get.
 
 The values are typical home-cooking averages, not lab measurements. The oil setting moves them: no oil −36 kcal and −4 g fat per 100 g, lots of oil +63 kcal and +7 g fat.
 
@@ -210,4 +268,4 @@ So: not an APK today, but a free path to one later, and nothing in this code blo
 
 ## Privacy
 
-No analytics, no account, no server. The photo never leaves the phone while recognition is in demo mode. When you switch to a real API, the photo goes to your proxy and the model — say that in the app's settings when the time comes.
+No analytics, no account, no server of mine. With no key saved, nothing leaves the phone. Once a key is saved, the photo of the plate goes to Google's Gemini API to be identified, and nothing else does. The log, the plan and the key stay in `localStorage` on that phone. Google's free tier uses that traffic to improve their products; the paid tier does not.
