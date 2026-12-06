@@ -195,7 +195,16 @@
       </div>
       <input class="dish-name-input" id="dishNameInput" type="text" hidden>
 
-      <div class="metric-grid">
+      <div class="pick-block" id="pickBlock" hidden>
+        <p class="pick-sub" id="pickSub"></p>
+        <p class="pick-or" id="pickOrLabel"></p>
+        <div class="pick-chips" id="pickChips"></div>
+        <button class="pick-search" id="btnPickSearch">
+          <i data-lucide="search"></i><span id="pickSearchLabel"></span>
+        </button>
+      </div>
+
+      <div class="metric-grid" id="metricGrid">
         <div class="metric">
           <div class="metric-head">
             <span class="metric-ico is-kcal"><i data-lucide="flame"></i></span>
@@ -226,7 +235,7 @@
         </div>
       </div>
 
-      <div class="portion-card">
+      <div class="portion-card" id="portionCard">
         <div class="stepper">
           <button id="gMinus" aria-label="Less"><i data-lucide="minus"></i></button>
           <div class="grams"><span id="gramsVal">350</span><span class="unit" data-i18n="gramsShort">g</span></div>
@@ -235,7 +244,7 @@
         <div class="chips" id="portionChips"></div>
       </div>
 
-      <p class="q-label" data-i18n="cookedQ">How was it cooked?</p>
+      <p class="q-label" id="cookedQ" data-i18n="cookedQ">How was it cooked?</p>
       <div class="oil-seg" id="oilSeg">
         <button data-oil="none" data-i18n="oilNone">No oil</button>
         <button data-oil="little" class="is-active" data-i18n="oilLittle">A little oil</button>
@@ -243,7 +252,7 @@
       </div>
     </div>
 
-    <div class="result-actions">
+    <div class="result-actions" id="resultActions">
       <button class="btn-primary" id="btnLog">
         <i data-lucide="plus"></i><span id="btnLogLabel" data-i18n="logMeal">Log meal</span>
       </button>
@@ -363,11 +372,11 @@
     </div>
 
     <div class="list">
-      <div class="row row--static">
+      <button class="row" id="rowAi">
         <i data-lucide="sparkles"></i>
         <span data-i18n="recognition">Photo recognition</span>
-        <span class="row-value" data-i18n="recognitionDemo">Demo</span>
-      </div>
+        <span class="row-value" id="valAi" data-i18n="aiOff">Off</span>
+      </button>
       <button class="row" id="rowResetToday">
         <i data-lucide="rotate-ccw"></i>
         <span data-i18n="resetToday">Clear today's meals</span>
