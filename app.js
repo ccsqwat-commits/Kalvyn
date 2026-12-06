@@ -425,6 +425,7 @@ const I18N = {
     errNetwork: 'No connection. Pick the dish yourself.',
     errTimeout: 'The AI took too long. Pick the dish yourself.',
     errServer: 'The AI did not answer. Pick the dish yourself.',
+    errBusy: 'Google is busy right now. Try again in a bit.',
     errBad: 'The AI answer did not make sense. Pick the dish yourself.',
     readingSlow: 'Still reading, the connection is slow...',
     photoUnreadable: 'This photo cannot be opened by the browser. Shoot it with the red button inside the app, or set the phone camera to JPEG.'
@@ -453,6 +454,7 @@ const I18N = {
     errNetwork: 'مفيش نت. اختار الطبق بنفسك.',
     errTimeout: 'الـ AI اتأخر. اختار الطبق بنفسك.',
     errServer: 'الـ AI مردّش. اختار الطبق بنفسك.',
+    errBusy: 'جوجل مشغولة دلوقتي، جرّب بعد شوية.',
     errBad: 'رد الـ AI مش مفهوم. اختار الطبق بنفسك.',
     readingSlow: 'لسه بقرا، النت بطيء شوية...',
     photoUnreadable: 'الصورة دي المتصفح مش قادر يفتحها. صوّر بالزرار الأحمر من جوه التطبيق، أو غيّر صيغة كاميرا الموبايل لـ JPEG.'
@@ -855,7 +857,7 @@ function readFile(file) {
    case), nothing is sent and nothing broken is shown.
    ------------------------------------------------------------------------- */
 
-const PHOTO = { maxEdge: 768, quality: 0.8, minBytes: 1500 };
+const PHOTO = { maxEdge: 512, quality: 0.8, minBytes: 1500 };
 
 function loadImage(src) {
   return new Promise((resolve) => {
@@ -983,6 +985,8 @@ async function handlePhoto(dataUrl) {
         estGrams: !!res.portionGrams,               // the weight is always its guess
         image: hero,
         thumb: thumb,
+        meta: res.meta || null,
+        model: res.model || '',
         alternatives: altIds(res.alternatives)
       });
       return;
@@ -1082,6 +1086,8 @@ function diagLine(e) {
   if (d.status) bits.push('HTTP ' + d.status);
   else if (e.code) bits.push(e.code);
   if (d.body) bits.push(String(d.body).replace(/\s+/g, ' ').slice(0, 200));
+  if (d.usage) bits.push('tokens ' + (d.usage.in || 0) + '+' + (d.usage.out || 0) + ' thoughts ' + (d.usage.thoughts || 0));
+  if (d.trail) bits.push(String(d.trail).replace(/\s+/g, ' '));
   return bits.join(' \u00b7 ');
 }
 
@@ -1092,6 +1098,7 @@ function errorKey(e) {
   if (c === 'quota') return 'errQuota';
   if (c === 'network') return 'errNetwork';
   if (c === 'timeout') return 'errTimeout';
+  if (c === 'busy') return 'errBusy';
   if (c === 'server' || c === 'model') return 'errServer';
   return 'errBad';
 }
@@ -1827,6 +1834,8 @@ function openDetails() {
     '<p class="sub" style="margin-top:16px">' +
       (r.estimate ? t('aiEstimateNote') : t('oilNote', { kcal: 36 }) + ' ' + t('sourceNote')) +
     '</p>' +
+    (r.meta ? '<p class="pick-diag" style="margin-top:10px">' + esc(String(r.model || '')) +
+      ' · tokens ' + (r.meta.in || 0) + '+' + (r.meta.out || 0) + ' · thoughts ' + (r.meta.thoughts || 0) + '</p>' : '') +
     '<div class="sheet-actions"><button class="btn-ghost" data-close>' + t('cancel') + '</button></div>'
   );
 
