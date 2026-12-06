@@ -18,7 +18,8 @@ const DEFAULT_SETTINGS = {
   fat: 65,
   goal: 'build',
   name: '',        // what he typed on step 1, if anything
-  body: null       // the onboarding answers, once they exist
+  body: null,      // the onboarding answers, once they exist
+  geminiKey: ''    // his own Gemini key: this phone only, never in the code
 };
 
 /* ------------------------------------------------------------ plan maths --
@@ -127,7 +128,7 @@ const I18N = {
     camHint: 'Shoot from above, whole plate in frame',
     camEmpty: 'Camera preview is off',
     camEmptySub: 'Tap the red button to open your camera',
-    demoNote: 'Demo: picks a dish from the local list — no AI key yet',
+    demoNote: 'No AI yet: you pick the dish from the list',
     backToPhoto: 'Back to photo',
     barcodeTitle: 'Barcode scanning is not in this version',
     barcodeText: 'The tab is here so the flow is ready. For now, photograph the plate from the Food tab.',
@@ -177,7 +178,7 @@ const I18N = {
     sourceNote: 'Typical home-cooking averages, not lab data. Edit foods.js to change them.',
     oilNote: 'The oil setting moves fat and calories by about {kcal} kcal per 100 g.',
     mealBreakfast: 'Breakfast', mealLunch: 'Lunch', mealDinner: 'Dinner', mealSnack: 'Snack',
-    altTitle: 'Other guesses', altsHint: 'The demo picks one dish. Change it if it is wrong.',
+    altTitle: 'Other guesses', altsHint: 'Pick the dish. If it is not right, change it.',
     deleteMeal: 'Delete this meal', startOver: 'Start over', more: 'Options',
     goalTitle: 'Your goal', targetTitle: 'Daily target',
     kcalUnit: 'kcal', today: 'Today',
@@ -203,7 +204,7 @@ const I18N = {
     camHint: 'صوّر من فوق والطبق كله في الكادر',
     camEmpty: 'الكاميرا لسه مقفولة',
     camEmptySub: 'دوس الزرار الأحمر وهيفتح كاميرا الموبايل',
-    demoNote: 'تجريبي: بيختار طبق من القايمة المحلية — لسه مفيش مفتاح AI',
+    demoNote: 'لسه مفيش AI: انت اللي بتختار الطبق من القايمة',
     backToPhoto: 'ارجع للصورة',
     barcodeTitle: 'الباركود لسه مش في النسخة دي',
     barcodeText: 'التاب موجود عشان يبقى فيه مكان للباركود بعدين. دلوقتي صوّر الطبق من تاب "أكل".',
@@ -253,7 +254,7 @@ const I18N = {
     sourceNote: 'متوسطات للطبخ البيتي، مش قياسات معمل. عدّلها من foods.js.',
     oilNote: 'اختيار الزيت بيغيّر الدهون والسعرات بحوالي {kcal} سعرة في 100 جم.',
     mealBreakfast: 'فطار', mealLunch: 'غداء', mealDinner: 'عشا', mealSnack: 'سناك',
-    altTitle: 'توقعات تانية', altsHint: 'الديمو بيختار طبق واحد. غيّره لو غلط.',
+    altTitle: 'توقعات تانية', altsHint: 'اختار الطبق. ولو مش صح غيّره.',
     deleteMeal: 'امسح الوجبة دي', startOver: 'ابدأ من جديد', more: 'خيارات',
     goalTitle: 'هدفك', targetTitle: 'الهدف اليومي',
     kcalUnit: 'سعرة', today: 'النهاردة',
@@ -334,6 +335,120 @@ const I18N = {
 });
 
 
+/* ------------------------------------- food list, picker and the camera --
+   Same guard: these never replace a key that already exists.
+   ------------------------------------------------------------------------- */
+(function (add) {
+  ['en', 'ar'].forEach((L) => {
+    Object.keys(add[L]).forEach((k) => { if (!(k in I18N[L])) I18N[L][k] = add[L][k]; });
+  });
+})({
+  en: {
+    pickTitle: 'Which dish is this?',
+    pickSub: 'The app cannot see the photo yet, so you pick the dish and the numbers follow.',
+    pickOr: 'Quick picks',
+    pickSearch: 'Search the list or add a food',
+    addFood: 'Add a food',
+    addFoodSub: 'Name it and give the calories for one plate. It stays on your phone.',
+    foodNameAr: 'Name in Arabic',
+    foodNameEn: 'Name in English (optional)',
+    foodKcal: 'Calories in one plate',
+    foodGrams: 'Plate weight in grams',
+    foodMacros: 'Protein, carbs and fat are optional',
+    editFood: 'Edit this food',
+    deleteFood: 'Delete',
+    foodAdded: 'Added to your list',
+    foodDeleted: 'Deleted',
+    needName: 'Give it a name first',
+    needKcal: 'Add the calories for one plate',
+    customTag: 'mine',
+    save: 'Save'
+  },
+  ar: {
+    pickTitle: 'ايه الطبق ده؟',
+    pickSub: 'التطبيق لسه مش شايف الصورة، فانت اللي بتختار الطبق وإحنا نحسب.',
+    pickOr: 'اختيارات سريعة',
+    pickSearch: 'دوّر في القايمة أو ضيف أكل',
+    addFood: 'ضيف أكل',
+    addFoodSub: 'اكتب اسمه والسعرات بتاعة الصحن. هيفضل محفوظ على الموبايل.',
+    foodNameAr: 'الاسم بالعربي',
+    foodNameEn: 'الاسم بالإنجليزي (اختياري)',
+    foodKcal: 'سعرات الصحن',
+    foodGrams: 'وزن الصحن بالجرام',
+    foodMacros: 'البروتين والكارب والدهون اختياري',
+    editFood: 'عدّل الأكل ده',
+    deleteFood: 'امسح',
+    foodAdded: 'اتضاف للقايمة',
+    foodDeleted: 'اتمسح',
+    needName: 'اكتبله اسم الأول',
+    needKcal: 'اكتب سعرات الصحن',
+    customTag: 'بتاعي',
+    save: 'احفظ'
+  }
+});
+
+/* ------------------------------------------- photo recognition (v7) --
+   Same guard again. These keys only ever fill gaps.
+   ------------------------------------------------------------------------- */
+(function (add) {
+  ['en', 'ar'].forEach((L) => {
+    Object.keys(add[L]).forEach((k) => { if (!(k in I18N[L])) I18N[L][k] = add[L][k]; });
+  });
+})({
+  en: {
+    aiOn: 'On', aiOff: 'Off',
+    aiSheetTitle: 'Photo recognition',
+    aiSheetSub: 'Kalvyn sends the photo to Google Gemini, and Gemini names the dish. Your key stays inside this browser on this phone. It is never saved in the code.',
+    aiKeyLabel: 'Your Gemini key',
+    aiKeyPh: 'Paste the key here',
+    aiKeyHelp: 'Get one free at',
+    aiKeyWarn: 'Anyone holding this phone can read this key. Keep it to yourself.',
+    aiKeySave: 'Save the key', aiKeyClear: 'Remove the key',
+    aiSaved: 'Saved. The next photo names the dish by itself.',
+    aiCleared: 'Key removed. You pick the dish again.',
+    aiKeyShort: 'That key looks too short.',
+    aiOffNote: 'No key saved, so you pick the dish yourself.',
+    camAiHint: 'The AI names the dish from the photo',
+    unsureTitle: 'Not sure about this one',
+    unsureSub: 'The photo was not clear enough to confirm the dish. Closest guesses:',
+    failedTitle: 'Could not read the plate',
+    failedSub: 'Pick the dish yourself and the numbers follow.',
+    altSwitch: 'Switch to this',
+    errKey: 'The key was refused. Check it in Settings.',
+    errQuota: 'Too many photos for now. Try again in a minute.',
+    errNetwork: 'No connection. Pick the dish yourself.',
+    errTimeout: 'The AI took too long. Pick the dish yourself.',
+    errServer: 'The AI did not answer. Pick the dish yourself.',
+    errBad: 'The AI answer did not make sense. Pick the dish yourself.'
+  },
+  ar: {
+    aiOn: 'شغّال', aiOff: 'مقفول',
+    aiSheetTitle: 'التعرّف على الصورة',
+    aiSheetSub: 'كالفن بيبعت الصورة لجوجل Gemini وهو اللي يقولك اسم الطبق. المفتاح بيتحفظ جوه المتصفح على الموبايل ده بس، ومش بيتحفظ في الكود.',
+    aiKeyLabel: 'مفتاح Gemini بتاعك',
+    aiKeyPh: 'الصق المفتاح هنا',
+    aiKeyHelp: 'هاته ببلاش من',
+    aiKeyWarn: 'أي حد شايل الموبايل ده يقدر يشوف المفتاح. خليه معاك.',
+    aiKeySave: 'احفظ المفتاح', aiKeyClear: 'امسح المفتاح',
+    aiSaved: 'اتحفظ. أول صورة جاية هتقولك الطبق لوحده.',
+    aiCleared: 'المفتاح اتمسح. هتختار الطبق بنفسك تاني.',
+    aiKeyShort: 'المفتاح ده شكله ناقص.',
+    aiOffNote: 'مفيش مفتاح محفوظ، فانت اللي هتختار الطبق.',
+    camAiHint: 'الـ AI بيقولك الطبق من الصورة',
+    unsureTitle: 'مش متأكد من الطبق ده',
+    unsureSub: 'الصورة مش واضحة كفاية أتأكد منها. أقرب احتمالات:',
+    failedTitle: 'مقدرتش أقرا الطبق',
+    failedSub: 'اختار الطبق بنفسك والسعرات هتتحسب.',
+    altSwitch: 'غيّر لهذا',
+    errKey: 'المفتاح مرفوض. راجعه من الإعدادات.',
+    errQuota: 'صور كتير في وقت قصير. جرّب تاني بعد دقيقة.',
+    errNetwork: 'مفيش نت. اختار الطبق بنفسك.',
+    errTimeout: 'الـ AI اتأخر. اختار الطبق بنفسك.',
+    errServer: 'الـ AI مردّش. اختار الطبق بنفسك.',
+    errBad: 'رد الـ AI مش مفهوم. اختار الطبق بنفسك.'
+  }
+});
+
 /* --------------------------------------------------------------- helpers -- */
 
 const $ = (id) => document.getElementById(id);
@@ -412,6 +527,7 @@ function loadState() {
   if (!s || typeof s !== 'object') s = {};
   s.settings = Object.assign({}, DEFAULT_SETTINGS, s.settings || {});
   s.days = s.days || {};
+  s.custom = Array.isArray(s.custom) ? s.custom : [];
   return s;
 }
 
@@ -423,7 +539,26 @@ function save() {
   }
 }
 
-const getFood = (id) => (window.FOODS || []).find((f) => f.id === id) || null;
+/* The list he can pick from: the built-in dishes plus anything he added himself. */
+function allFoods() {
+  return (window.FOODS || []).concat(state.custom || []);
+}
+
+const getFood = (id) => allFoods().find((f) => f.id === id) || null;
+
+/* Arabic search should not care about hamza, taa marbuta, alef maqsura or diacritics. */
+function normText(v) {
+  return String(v == null ? '' : v)
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0670\u0640\u200c-\u200f]/g, '')
+    .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/\u0624/g, '\u0648')
+    .replace(/\u0626/g, '\u064A')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 function foodName(food, fallback) {
   if (!food) return fallback || '';
@@ -623,6 +758,7 @@ function setCamTab(tab) {
   $('camControls').hidden = !food;
   $('camHint').hidden = !food;
   $('camDemo').hidden = !food;
+  if (food) $('camDemo').textContent = t(recognitionReady() ? 'camAiHint' : 'demoNote');
   $('camPlaceholder').hidden = food;
   $('viewfinder').hidden = !food;
   if (!food) {
@@ -741,47 +877,95 @@ async function handlePhoto(dataUrl) {
   $('camShot').src = dataUrl;
   $('camShot').hidden = false;
   $('camEmpty').hidden = true;
-  $('camAnalyzing').hidden = false;
-  animateProgress();
 
-  let res = null;
-  try {
-    res = await recognizePlate(dataUrl, window.FOODS || []);
-  } catch (e) {
-    res = null;
-  }
-
-  finishProgress();
-  await new Promise((r) => setTimeout(r, 250));
-  $('camAnalyzing').hidden = true;
-  ui.busy = false;
-
-  if (!res) {
-    toast(t('noResults'));
-    openDishPicker({ image: dataUrl });
-    return;
-  }
-
-  const food = getFood(res.foodId);
-  if (!food) {
-    openDishPicker({ image: dataUrl });
-    return;
-  }
-
+  const forced = new URLSearchParams(location.search).get('dish');
   const hero = (await downscale(dataUrl, 1100, 0.85)) || dataUrl;
   const thumb = (await downscale(dataUrl, 220, 0.7)) || null;
+
+  /* ---- a key is saved: the model names the dish, nobody asks him --------- */
+  if (recognitionReady()) {
+    $('camAnalyzing').hidden = false;
+    animateProgress();
+
+    let res = null;
+    let err = null;
+    try {
+      const small = (await downscale(dataUrl, 1024, 0.85)) || dataUrl;
+      res = await recognizePlate(small, allFoods());
+    } catch (e) {
+      err = e;
+    }
+
+    finishProgress();
+    await new Promise((r) => setTimeout(r, 220));
+    $('camAnalyzing').hidden = true;
+    ui.busy = false;
+
+    // 1. the model named a dish: that is the answer, straight away
+    if (res && res.foodId) {
+      const picked = getFood(res.foodId);
+      if (picked) {
+        openResult({
+          foodId: picked.id,
+          grams: picked.portions.plate || 200,
+          oil: 'little',
+          name: foodName(picked),
+          confidence: typeof res.confidence === 'number' ? res.confidence : null,
+          ai: true,
+          image: hero,
+          thumb: thumb,
+          alternatives: res.alternatives || []
+        });
+        return;
+      }
+    }
+
+    // 2. the model said it cannot tell: say so, and put its guesses one tap away
+    if (res && res.unsure) {
+      openResult({
+        foodId: null, oil: 'little', ai: true, pickReason: 'unsure',
+        image: hero, thumb: thumb,
+        alternatives: res.alternatives || []
+      });
+      return;
+    }
+
+    // 3. the call failed: the photo stays, he picks the dish, nothing breaks
+    toast(t(errorKey(err)));
+    openResult({ foodId: null, oil: 'little', ai: true, pickReason: 'failed', image: hero, thumb: thumb });
+    return;
+  }
+
+  /* ---- no key: exactly the v6 flow, he picks the dish ------------------- */
+  ui.busy = false;
+  const food = forced ? getFood(forced) : null;
+  if (!food) {
+    openResult({ foodId: null, image: hero, thumb: thumb, demo: true, oil: 'little', pickReason: 'nokey' });
+    return;
+  }
 
   openResult({
     foodId: food.id,
     grams: food.portions.plate || 200,
     oil: 'little',
     name: foodName(food),
-    confidence: res.confidence || 0.8,
-    demo: !!res.demo,
+    confidence: null,
+    demo: true,
     image: hero,
     thumb: thumb,
-    alternatives: res.alternatives || []
+    alternatives: []
   });
+}
+
+/* Which sentence he reads when the call fails. */
+function errorKey(e) {
+  const c = e && e.code;
+  if (c === 'key') return 'errKey';
+  if (c === 'quota') return 'errQuota';
+  if (c === 'network') return 'errNetwork';
+  if (c === 'timeout') return 'errTimeout';
+  if (c === 'server' || c === 'model') return 'errServer';
+  return 'errBad';
 }
 
 /* ---------------------------------------------------------------- result -- */
@@ -798,11 +982,13 @@ function renderResult() {
   const r = ui.result;
   if (!r) return;
   const food = getFood(r.foodId);
-  if (!food) return;
 
   const img = $('resultImg');
   if (r.image) { img.src = r.image; img.style.visibility = 'visible'; }
   else { img.removeAttribute('src'); img.style.visibility = 'hidden'; }
+
+  if (!food) { renderPickState(); return; }
+  setResultMode(false);
 
   $('dishName').textContent = r.name || foodName(food);
   $('dishNameInput').hidden = true;
@@ -810,17 +996,71 @@ function renderResult() {
   $('btnEditName').hidden = false;
   $('btnEditName').textContent = t('editName');
 
-  $('matchPct').textContent = r.demo
-    ? t('sampleMatch')
-    : t('match', { n: Math.round((r.confidence || 0.8) * 100) });
-  $('matchBadge').hidden = !!r.manual;
+  // A percentage exists only when the model sent one. No number, no badge.
+  const hasConf = typeof r.confidence === 'number';
+  $('matchPct').textContent = r.demo ? t('sampleMatch') : (hasConf ? t('match', { n: Math.round(r.confidence * 100) }) : '');
+  $('matchBadge').hidden = !!r.manual || (!r.demo && !hasConf);
   $('demoPill').hidden = !r.demo || !!r.manual;
+
+  // In AI mode the name is the answer, and tapping it is the correction.
+  $('dishName').classList.toggle('is-tappable', !!r.ai);
+  $('dishName').setAttribute('aria-label', r.ai ? t('changeDish') : '');
   $('btnLogLabel').textContent = t(r.entryId ? 'saveChanges' : 'logMeal');
   $('btnDetails').textContent = t('details');
 
   renderChips(food);
   els('#oilSeg button').forEach((b) => b.classList.toggle('is-active', b.dataset.oil === r.oil));
   recalc();
+  icons();
+}
+
+/* The photo is up but no dish is chosen yet: no number, no claim. */
+function setResultMode(picking) {
+  $('pickBlock').hidden = !picking;
+  $('metricGrid').hidden = picking;
+  $('portionCard').hidden = picking;
+  $('cookedQ').hidden = picking;
+  $('oilSeg').hidden = picking;
+  $('resultActions').hidden = picking;
+  $('btnEditName').hidden = picking;
+  $('btnChangeDish').hidden = picking;
+}
+
+const PICK_SUGGESTIONS = ['ful', 'tamia', 'koshari', 'molokhia', 'mahshi-cabbage', 'chicken-grill', 'rice', 'hawawshi'];
+
+function renderPickChips() {
+  const r = ui.result || {};
+  const guessed = (r.alternatives || []).map((a) => getFood(a.foodId)).filter(Boolean);
+  const list = guessed.length ? guessed : PICK_SUGGESTIONS.map((id) => getFood(id)).filter(Boolean);
+  $('pickChips').innerHTML = list.map((f) => {
+    const kcal = calcFood(f, f.portions.plate || 200, 'little').kcal;
+    return '<button class="pick-chip" data-pick="' + f.id + '">' +
+      '<span>' + esc(foodName(f)) + '</span>' +
+      '<small>' + fmt(kcal) + ' ' + t('kcalUnit') + '</small></button>';
+  }).join('');
+}
+
+function renderPickState() {
+  const r = ui.result || {};
+  const reason = r.pickReason || 'nokey';
+  const guessed = (r.alternatives || []).length > 0;
+
+  setResultMode(true);
+  $('matchBadge').hidden = true;
+  $('demoPill').hidden = reason !== 'nokey';
+  $('dishName').classList.remove('is-tappable');
+  $('dishName').textContent = t(reason === 'unsure' ? 'unsureTitle' : reason === 'failed' ? 'failedTitle' : 'pickTitle');
+  $('dishNameInput').hidden = true;
+  $('dishName').hidden = false;
+  $('pickSub').textContent = t(reason === 'unsure' ? 'unsureSub' : reason === 'failed' ? 'failedSub' : 'pickSub');
+  $('pickOrLabel').textContent = t(guessed ? 'altTitle' : 'pickOr');
+  $('pickSearchLabel').textContent = t('pickSearch');
+  $('mKcal').textContent = '\u2014';
+  $('mProtein').textContent = '\u2014';
+  $('mCarbs').textContent = '\u2014';
+  $('mFat').textContent = '\u2014';
+  $('gramsVal').textContent = '\u2014';
+  renderPickChips();
   icons();
 }
 
@@ -1151,6 +1391,10 @@ function renderSettings() {
   $('valCarbs').textContent = fmt(s.carbs) + ' ' + t('gramsShort');
   $('valFat').textContent = fmt(s.fat) + ' ' + t('gramsShort');
   $('valGoal').textContent = t({ lose: 'goalLose', maintain: 'goalMaintain', build: 'goalBuild' }[s.goal] || 'goalBuild');
+
+  const ai = recognitionReady();
+  $('valAi').textContent = t(ai ? 'aiOn' : 'aiOff');
+  $('valAi').classList.toggle('is-lime', ai);
 }
 
 /* ----------------------------------------------------------------- diary -- */
@@ -1188,67 +1432,224 @@ function renderDiary() {
 /* ---------------------------------------------------------------- sheets -- */
 
 function openDishPicker(opts) {
+  opts = opts || {};
+
+  // The model's other guesses live here, not on the result: tucked away, one tap
+  // from the dish name, and only while the answer is still the model's.
+  const alts = (ui.result && Array.isArray(ui.result.alternatives)) ? ui.result.alternatives : [];
+  const altRows = alts
+    .map((a) => ({ food: getFood(a.foodId), conf: a.confidence }))
+    .filter((x) => x.food);
+  const altHtml = altRows.length ? (
+    '<p class="alt-title">' + t('altTitle') + '</p>' +
+    '<div class="alt-chips">' + altRows.map((x) => {
+      const kcal = calcFood(x.food, x.food.portions.plate || 200, 'little').kcal;
+      const pct = typeof x.conf === 'number' ? ' \u00b7 ' + Math.round(x.conf * 100) + '%' : '';
+      return '<button class="alt-chip" data-alt="' + x.food.id + '">' +
+        '<span>' + esc(foodName(x.food)) + '</span>' +
+        '<small>' + fmt(kcal) + ' ' + t('kcalUnit') + pct + '</small></button>';
+    }).join('') + '</div>'
+  ) : '';
+
   openSheet(
     '<h2>' + t('searchDish') + '</h2>' +
     '<p class="sub">' + t('altsHint') + '</p>' +
+    altHtml +
     '<div class="sheet-search"><i data-lucide="search"></i>' +
     '<input id="dishQuery" type="search" autocomplete="off" placeholder="' + esc(t('searchDish')) + '"></div>' +
-    '<div id="dishResults"></div>'
+    '<div id="dishResults"></div>' +
+    '<div class="sheet-actions"><button class="btn-ghost" id="dishAdd"><i data-lucide="plus"></i><span>' + t('addFood') + '</span></button></div>'
   );
+
+  els('#sheet [data-alt]').forEach((b) => b.addEventListener('click', () => {
+    const food = getFood(b.dataset.alt);
+    if (!food) return;
+    closeSheet();
+    chooseFood(food, { forChange: true });
+  }));
 
   const input = $('dishQuery');
   const results = $('dishResults');
 
   const draw = (q) => {
-    const query = q.trim().toLowerCase();
-    const foods = (window.FOODS || []).filter((f) => {
+    const query = normText(q);
+    const foods = allFoods().filter((f) => {
       if (!query) return true;
-      return (f.en + ' ' + f.ar + ' ' + f.id).toLowerCase().includes(query);
-    }).slice(0, 60);
+      const hay = normText(f.ar + ' ' + f.en + ' ' + f.id);
+      if (hay.indexOf(query) >= 0) return true;
+      return hay.split(' ').some((w) => w.indexOf(query) === 0);
+    }).slice(0, 80);
 
     if (!foods.length) {
-      results.innerHTML = '<p class="sub" style="padding:12px 4px">' + t('noResults') + '</p>';
+      results.innerHTML = '<p class="sub" style="padding:12px 4px">' + t('noResults') + '</p>' +
+        '<button class="row" data-addnew><i data-lucide="plus"></i><span>' + t('addFood') + '</span></button>';
+      icons();
       return;
     }
+
     results.innerHTML = foods.map((f) => {
-      const kcal = calcFood(f, f.portions.plate || 200, 'little').kcal;
-      return '<button class="dish-option" data-dish="' + f.id + '">' +
-        '<span><span class="dish-option-name">' + esc(foodName(f)) + '</span>' +
-        '<span class="dish-option-meta">' + esc(state.settings.lang === 'ar' ? f.en : f.ar) + ' · <span dir="ltr">' + fmt(f.portions.plate || 200) + ' ' + t('gramsShort') + '</span></span></span>' +
+      const grams = (f.portions && f.portions.plate) || 200;
+      const kcal = calcFood(f, grams, 'little').kcal;
+      const other = state.settings.lang === 'ar' ? (f.en || '') : (f.ar || '');
+      const otherTxt = (other && other !== foodName(f)) ? esc(other) + ' \u00b7 ' : '';
+      const row = '<button class="dish-option" data-dish="' + f.id + '">' +
+        '<span><span class="dish-option-name">' + esc(foodName(f)) +
+          (f.custom ? ' <em class="mine">' + t('customTag') + '</em>' : '') + '</span>' +
+        '<span class="dish-option-meta">' + otherTxt +
+          '<span dir="ltr">' + fmt(grams) + ' ' + t('gramsShort') + '</span></span></span>' +
         '<span class="dish-option-kcal">' + fmt(kcal) + '</span>' +
         '</button>';
+      if (!f.custom) return row;
+      return '<div class="dish-row">' + row +
+        '<button class="dish-del" data-del="' + f.id + '" aria-label="' + esc(t('deleteFood')) + '">' +
+        '<i data-lucide="trash-2"></i></button></div>';
     }).join('');
+    icons();
   };
 
   draw('');
   input.addEventListener('input', () => draw(input.value));
   setTimeout(() => input.focus(), 120);
 
+  $('dishAdd').addEventListener('click', () => openFoodForm(null, opts));
+
   results.addEventListener('click', (ev) => {
+    const del = ev.target.closest('[data-del]');
+    if (del) { deleteFood(del.dataset.del); draw(input.value); return; }
+    const addNew = ev.target.closest('[data-addnew]');
+    if (addNew) { openFoodForm(null, opts); return; }
     const btn = ev.target.closest('[data-dish]');
     if (!btn) return;
     const food = getFood(btn.dataset.dish);
     if (!food) return;
     closeSheet();
+    chooseFood(food, opts);
+  });
+}
 
-    if (opts.forChange && ui.result) {
-      ui.result.foodId = food.id;
-      ui.result.name = foodName(food);
-      ui.result.manual = true;
-      ui.result.grams = food.portions.plate || 200;
-      renderResult();
+/* Picking a dish, whether from the photo screen, a correction, or the log. */
+function chooseFood(food, opts) {
+  opts = opts || {};
+  const r = ui.result;
+
+  if (r && (opts.forChange || opts.fromPick || r.image)) {
+    // keep the photo, the grams and the oil he already set, swap only the dish
+    r.foodId = food.id;
+    r.name = foodName(food);
+    r.manual = true;
+    r.confidence = null;      // his pick, not the model's: no percentage
+    r.alternatives = [];      // the other guesses are stale once he chooses
+    if (!r.grams) r.grams = food.portions.plate || 200;
+    renderResult();
+    return;
+  }
+
+  openResult({
+    foodId: food.id,
+    grams: food.portions.plate || 200,
+    oil: 'little',
+    name: foodName(food),
+    confidence: 0.8,
+    manual: true,
+    image: opts.image || null,
+    thumb: opts.thumb || null
+  });
+}
+
+function deleteFood(id) {
+  const at = (state.custom || []).findIndex((f) => f.id === id);
+  if (at < 0) return;
+  state.custom.splice(at, 1);
+  save();
+  toast(t('foodDeleted'));
+}
+
+/* His own food: a name, the calories for one plate, the weight of that plate.
+   Stored per 100 g so it behaves exactly like the built-in dishes. */
+function openFoodForm(existing, opts) {
+  const f = existing || null;
+  const per = f ? f.per100 : { kcal: '', p: '', c: '', f: '' };
+  const grams = f ? ((f.portions && f.portions.plate) || 100) : 100;
+
+  openSheet(
+    '<h2>' + t(f ? 'editFood' : 'addFood') + '</h2>' +
+    '<p class="sub">' + t('addFoodSub') + '</p>' +
+    '<div class="food-form">' +
+      '<label class="ff"><span>' + t('foodNameAr') + '</span>' +
+        '<input id="ffAr" type="text" dir="auto" maxlength="60" value="' + esc(f ? (f.ar || '') : '') + '"></label>' +
+      '<label class="ff"><span>' + t('foodNameEn') + '</span>' +
+        '<input id="ffEn" type="text" dir="auto" maxlength="60" value="' + esc(f ? (f.en || '') : '') + '"></label>' +
+      '<div class="ff2">' +
+        '<label class="ff"><span>' + t('foodKcal') + '</span>' +
+          '<input id="ffKcal" type="number" inputmode="decimal" min="0" step="1" value="' + esc(per.kcal) + '"></label>' +
+        '<label class="ff"><span>' + t('foodGrams') + '</span>' +
+          '<input id="ffGrams" type="number" inputmode="numeric" min="1" step="1" value="' + esc(grams) + '"></label>' +
+      '</div>' +
+      '<p class="ff-note">' + t('foodMacros') + '</p>' +
+      '<div class="ff3">' +
+        '<label class="ff"><span>' + t('protein') + '</span>' +
+          '<input id="ffP" type="number" inputmode="decimal" min="0" step="0.1" value="' + esc(per.p) + '"></label>' +
+        '<label class="ff"><span>' + t('carbs') + '</span>' +
+          '<input id="ffC" type="number" inputmode="decimal" min="0" step="0.1" value="' + esc(per.c) + '"></label>' +
+        '<label class="ff"><span>' + t('fat') + '</span>' +
+          '<input id="ffF" type="number" inputmode="decimal" min="0" step="0.1" value="' + esc(per.f) + '"></label>' +
+      '</div>' +
+    '</div>' +
+    (f ? '<div class="sheet-actions"><button class="btn-ghost" id="ffDelete">' + t('deleteFood') + '</button></div>' : '') +
+    '<div class="sheet-actions">' +
+      '<button class="btn-ghost" id="ffCancel">' + t('cancel') + '</button>' +
+      '<button class="btn-primary" id="ffSave">' + t('save') + '</button>' +
+    '</div>'
+  );
+
+  $('ffCancel').addEventListener('click', closeSheet);
+  if (f) {
+    $('ffDelete').addEventListener('click', () => {
+      deleteFood(f.id);
+      closeSheet();
+      if (ui.result && ui.result.foodId === f.id) { ui.result.foodId = null; renderResult(); }
+    });
+  }
+
+  $('ffSave').addEventListener('click', () => {
+    const ar = $('ffAr').value.trim();
+    const en = $('ffEn').value.trim();
+    const kcal = Number($('ffKcal').value);
+    const g = Number($('ffGrams').value) || 100;
+    if (!ar && !en) { toast(t('needName')); return; }
+    if (!(kcal > 0)) { toast(t('needKcal')); return; }
+
+    const round = (n) => Math.round(n * 10) / 10;
+    const per100 = {
+      kcal: round((kcal / g) * 100),
+      p: round(((Number($('ffP').value) || 0) / g) * 100),
+      c: round(((Number($('ffC').value) || 0) / g) * 100),
+      f: round(((Number($('ffF').value) || 0) / g) * 100)
+    };
+
+    let food = f;
+    if (food) {
+      food.ar = ar || en;
+      food.en = en || ar;
+      food.per100 = per100;
+      food.portions = { plate: g };
     } else {
-      openResult({
-        foodId: food.id,
-        grams: food.portions.plate || 200,
-        oil: 'little',
-        name: foodName(food),
-        confidence: 0.8,
-        manual: true,
-        image: opts.image || null,
-        thumb: null
-      });
+      food = {
+        id: 'c-' + uid(),
+        en: en || ar,
+        ar: ar || en,
+        cuisine: 'custom',
+        custom: true,
+        per100: per100,
+        portions: { plate: g }
+      };
+      state.custom.push(food);
     }
+    save();
+    closeSheet();
+    toast(t('foodAdded'));
+    if (opts && opts.onSaved) opts.onSaved(food);
+    else if (ui.result) chooseFood(food, { fromPick: true });
   });
 }
 
@@ -1487,7 +1888,7 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   els('[data-i18n]').forEach((n) => { n.textContent = t(n.dataset.i18n); });
-  $('camDemo').textContent = t('demoNote');
+  $('camDemo').textContent = t(recognitionReady() ? 'camAiHint' : 'demoNote');
   showView(ui.view);
   renderHome();
 }
@@ -1540,9 +1941,57 @@ function seedDemo() {
 
 /* ----------------------------------------------------------------- events -- */
 
+/* The key screen: paste it, save it, or take it back out. */
+function openAiSheet() {
+  const on = recognitionReady();
+  openSheet(
+    '<h2>' + t('aiSheetTitle') + '</h2>' +
+    '<p class="sub">' + t('aiSheetSub') + '</p>' +
+    '<label class="field-label" for="aiKey">' + t('aiKeyLabel') + '</label>' +
+    '<input class="field-input" id="aiKey" type="password" dir="ltr" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="' + esc(t('aiKeyPh')) + '" value="' + esc(geminiKey()) + '">' +
+    '<p class="field-help">' + t('aiKeyHelp') + ' <a class="field-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></p>' +
+    '<p class="field-help">' + t('aiKeyWarn') + '</p>' +
+    '<div class="sheet-actions">' +
+      '<button class="btn-primary" id="aiSave">' + t('aiKeySave') + '</button>' +
+      (on ? '<button class="btn-ghost" id="aiClear">' + t('aiKeyClear') + '</button>' : '') +
+    '</div>' +
+    (on ? '' : '<p class="field-help">' + t('aiOffNote') + '</p>')
+  );
+
+  const saveKey = () => {
+    const v = String($('aiKey').value || '').replace(/\s+/g, '');
+    if (v && v.length < 20) { toast(t('aiKeyShort')); return; }
+    state.settings.geminiKey = v;
+    save();
+    closeSheet();
+    renderSettings();
+    toast(t(v ? 'aiSaved' : 'aiCleared'));
+  };
+
+  $('aiSave').addEventListener('click', saveKey);
+  $('aiKey').addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') { ev.preventDefault(); saveKey(); }
+  });
+
+  const clear = $('aiClear');
+  if (clear) clear.addEventListener('click', () => {
+    state.settings.geminiKey = '';
+    save();
+    closeSheet();
+    renderSettings();
+    toast(t('aiCleared'));
+  });
+}
+
 function bindEvents() {
+  $('rowAi').addEventListener('click', openAiSheet);
   $('btnProfile').addEventListener('click', () => navigate('profile'));
   $('view-onboarding').addEventListener('click', onObClick);
+  $('pickChips').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-pick]');
+    if (b) { const f = getFood(b.dataset.pick); if (f) chooseFood(f, { fromPick: true }); }
+  });
+  $('btnPickSearch').addEventListener('click', () => openDishPicker({ forChange: true }));
   $('view-onboarding').addEventListener('input', onObInput);
   $('view-profile').addEventListener('click', onPfClick);
   $('btnAdd').addEventListener('click', () => { setCamTab('food'); navigate('camera'); });
@@ -1599,6 +2048,12 @@ function bindEvents() {
     ui.result.oil = btn.dataset.oil;
     els('#oilSeg button').forEach((b) => b.classList.toggle('is-active', b === btn));
     recalc();
+  });
+
+  // Tapping the dish name in AI mode is the correction: pick another dish and
+  // the calories follow. Grams and oil stay where he put them.
+  $('dishName').addEventListener('click', () => {
+    if (ui.result && ui.result.ai) openDishPicker({ forChange: true });
   });
 
   $('btnEditName').addEventListener('click', () => {
