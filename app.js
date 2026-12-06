@@ -992,8 +992,9 @@ async function handlePhoto(dataUrl) {
 
     // 3. the call failed: the photo stays, he picks the dish, nothing breaks.
     // The status, when there is one, rides along so the next failure can be read.
-    toast(t(errorKey(err)) + (err && err.status ? ' (' + err.status + ')' : ''));
-    openResult({ foodId: null, oil: 'little', ai: true, pickReason: 'failed', image: hero, thumb: thumb });
+    const code = err && err.status >= 400 ? ' (' + err.status + ')' : '';
+    toast(t(errorKey(err)) + code, 5000);
+    openResult({ foodId: null, oil: 'little', ai: true, pickReason: 'failed', image: hero, thumb: thumb, diag: diagLine(err) });
     return;
   }
 
@@ -1016,6 +1017,20 @@ async function handlePhoto(dataUrl) {
     thumb: thumb,
     alternatives: []
   });
+}
+
+/* One small line under the heading when a call fails: the model, the status and
+   the first part of the API's own words, so the next failure can be read
+   instead of guessed at. Empty when there is nothing useful to say. */
+function diagLine(e) {
+  if (!e) return '';
+  const d = e.diag || {};
+  const bits = [];
+  if (d.model) bits.push(d.model);
+  if (d.status) bits.push('HTTP ' + d.status);
+  else if (e.code) bits.push(e.code);
+  if (d.body) bits.push(String(d.body).replace(/\s+/g, ' ').slice(0, 120));
+  return bits.join(' \u00b7 ');
 }
 
 /* Which sentence he reads when the call fails. */
@@ -1117,6 +1132,10 @@ function renderPickState() {
   $('pickSub').textContent = t(reason === 'unsure' ? 'unsureSub' : reason === 'failed' ? 'failedSub' : 'pickSub');
   $('pickOrLabel').textContent = t(guessed ? 'altTitle' : 'pickOr');
   $('pickSearchLabel').textContent = t('pickSearch');
+
+  const diag = reason === 'failed' ? String(r.diag || '') : '';
+  const diagEl = $('pickDiag');
+  if (diagEl) { diagEl.textContent = diag; diagEl.hidden = !diag; }
   $('mKcal').textContent = '\u2014';
   $('mProtein').textContent = '\u2014';
   $('mCarbs').textContent = '\u2014';
