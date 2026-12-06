@@ -10,7 +10,7 @@ const RING_LEN = 2 * Math.PI * 104;
 const VIEWS = ['home', 'camera', 'result', 'progress', 'settings', 'diary', 'profile', 'onboarding'];
 
 const DEFAULT_SETTINGS = {
-  lang: 'en',
+  lang: 'ar',     // his audience is Egyptian, and the model answers in Arabic
   theme: 'auto',   // auto | light | night
   kcal: 2000,
   protein: 150,
@@ -136,6 +136,9 @@ const I18N = {
     labelText: 'Reading a label needs the same AI step as the plate photo. For now, log the dish from the Food tab.',
     match: '{n}% match',
     demoPill: 'DEMO',
+    estPill: 'ESTIMATE',
+    gramsEst: 'estimated',
+    aiEstimateNote: 'These numbers are the model\'s estimate for this dish, not from the food list.',
     sampleMatch: 'Sample match',
     editName: 'Edit name',
     calories: 'Calories',
@@ -212,6 +215,9 @@ const I18N = {
     labelText: 'قراءة الملصق محتاجة نفس خطوة الـ AI بتاعة الصورة. دلوقتي سجّل الطبق من تاب "أكل".',
     match: 'تطابق {n}%',
     demoPill: 'ديمو',
+    estPill: 'تقدير',
+    gramsEst: 'تقدير',
+    aiEstimateNote: 'الأرقام دي تقدير الموديل للطبق، مش من قايمة الأكل. عدّل الجرامات لو شايفها بعيدة.',
     sampleMatch: 'تطابق تجريبي',
     editName: 'تعديل الاسم',
     calories: 'سعرات',
@@ -532,6 +538,7 @@ function loadState() {
   s.settings = Object.assign({}, DEFAULT_SETTINGS, s.settings || {});
   s.days = s.days || {};
   s.custom = Array.isArray(s.custom) ? s.custom : [];
+  s.ai = Array.isArray(s.ai) ? s.ai : [];
   return s;
 }
 
@@ -545,7 +552,7 @@ function save() {
 
 /* The list he can pick from: the built-in dishes plus anything he added himself. */
 function allFoods() {
-  return (window.FOODS || []).concat(state.custom || []);
+  return (window.FOODS || []).concat(state.custom || [], state.ai || []);
 }
 
 const getFood = (id) => allFoods().find((f) => f.id === id) || null;
@@ -848,7 +855,7 @@ function readFile(file) {
    case), nothing is sent and nothing broken is shown.
    ------------------------------------------------------------------------- */
 
-const PHOTO = { maxEdge: 1280, quality: 0.82, minBytes: 1500 };
+const PHOTO = { maxEdge: 768, quality: 0.8, minBytes: 1500 };
 
 function loadImage(src) {
   return new Promise((resolve) => {
@@ -950,7 +957,7 @@ async function handlePhoto(dataUrl) {
     let res = null;
     let err = null;
     try {
-      res = await recognizePlate(hero, allFoods());
+      res = await recognizePlate(hero);
     } catch (e) {
       err = e;
     }
@@ -962,30 +969,31 @@ async function handlePhoto(dataUrl) {
     ui.busy = false;
 
     // 1. the model named a dish: that is the answer, straight away
-    if (res && res.foodId) {
-      const picked = getFood(res.foodId);
-      if (picked) {
-        openResult({
-          foodId: picked.id,
-          grams: picked.portions.plate || 200,
-          oil: 'little',
-          name: foodName(picked),
-          confidence: typeof res.confidence === 'number' ? res.confidence : null,
-          ai: true,
-          image: hero,
-          thumb: thumb,
-          alternatives: res.alternatives || []
-        });
-        return;
-      }
+    if (res && res.dish) {
+      const inList = matchFood(res.dish);          // the list's numbers win
+      const food = inList || makeAiFood(res);      // otherwise the model's own
+      openResult({
+        foodId: food.id,
+        grams: res.portionGrams || food.portions.plate || 200,
+        oil: 'little',                             // the model's per-100 g already counts the fat
+        name: foodName(food),
+        confidence: typeof res.confidence === 'number' ? res.confidence : null,
+        ai: true,
+        estimate: !inList,                         // the numbers are the model's
+        estGrams: !!res.portionGrams,               // the weight is always its guess
+        image: hero,
+        thumb: thumb,
+        alternatives: altIds(res.alternatives)
+      });
+      return;
     }
 
-    // 2. the model said it cannot tell: say so, and put its guesses one tap away
+    // 2. the model saw food but cannot name it: its guesses go one tap away
     if (res && res.unsure) {
       openResult({
         foodId: null, oil: 'little', ai: true, pickReason: 'unsure',
         image: hero, thumb: thumb,
-        alternatives: res.alternatives || []
+        alternatives: altIds(res.alternatives)
       });
       return;
     }
@@ -1019,6 +1027,50 @@ async function handlePhoto(dataUrl) {
   });
 }
 
+/* The dish list is the numbers we trust. If the model's name is a dish we
+   already have, its per-100 g values are used and nothing is called an
+   estimate. Matching ignores hamza, taa marbuta and diacritics, the same way
+   search does, and accepts a longer name that contains a listed one
+   ("سمك بلطي مشوي على الفحم" -> "سمك بلطي مشوي"). */
+function matchFood(name) {
+  const q = normText(name);
+  if (!q) return null;
+  const foods = window.FOODS || [];
+  const exact = foods.find((f) => normText(f.ar) === q || normText(f.en) === q);
+  if (exact) return exact;
+  let best = null;
+  foods.forEach((f) => {
+    const n = normText(f.ar);
+    if (n.length >= 5 && q.indexOf(n) >= 0 && (!best || n.length > normText(best.ar).length)) best = f;
+  });
+  return best;
+}
+
+/* A dish the list does not have: the model's name, the model's numbers, kept
+   on the phone so an entry logged from it still opens later. */
+function makeAiFood(res) {
+  const grams = Math.round(clamp(res.portionGrams || 250, 20, 1500));
+  const food = {
+    id: 'ai-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    en: res.dish, ar: res.dish, cuisine: 'custom', ai: true,
+    per100: { kcal: res.per100.kcal, p: res.per100.p, c: res.per100.c, f: res.per100.f },
+    portions: { plate: grams, half: Math.max(20, Math.round(grams / 2)) }
+  };
+  state.ai = Array.isArray(state.ai) ? state.ai : [];
+  state.ai.unshift(food);
+  state.ai = state.ai.slice(0, 30);
+  save();
+  return food;
+}
+
+/* The model's other guesses, kept only where they are a dish he can tap. */
+function altIds(list) {
+  return (list || []).map((a) => {
+    const f = matchFood(a && a.dish);
+    return f ? { foodId: f.id, confidence: a.confidence } : null;
+  }).filter(Boolean);
+}
+
 /* One small line under the heading when a call fails: the model, the status and
    the first part of the API's own words, so the next failure can be read
    instead of guessed at. Empty when there is nothing useful to say. */
@@ -1029,7 +1081,7 @@ function diagLine(e) {
   if (d.model) bits.push(d.model);
   if (d.status) bits.push('HTTP ' + d.status);
   else if (e.code) bits.push(e.code);
-  if (d.body) bits.push(String(d.body).replace(/\s+/g, ' ').slice(0, 120));
+  if (d.body) bits.push(String(d.body).replace(/\s+/g, ' ').slice(0, 200));
   return bits.join(' \u00b7 ');
 }
 
@@ -1085,6 +1137,14 @@ function renderResult() {
   $('btnLogLabel').textContent = t(r.entryId ? 'saveChanges' : 'logMeal');
   $('btnDetails').textContent = t('details');
 
+  // Which numbers are ours and which are the model's. Two separate things: the
+  // dish's per-100 g values, and the weight of the portion in the frame.
+  const est = !!r.estimate;
+  $('estPill').hidden = !est || !!r.manual;
+  $('gramsEst').hidden = !r.estGrams || !!r.manual;
+  $('cookedQ').hidden = est;      // an estimate already counts the fat it saw
+  $('oilSeg').hidden = est;
+
   renderChips(food);
   els('#oilSeg button').forEach((b) => b.classList.toggle('is-active', b.dataset.oil === r.oil));
   recalc();
@@ -1125,6 +1185,8 @@ function renderPickState() {
   setResultMode(true);
   $('matchBadge').hidden = true;
   $('demoPill').hidden = reason !== 'nokey';
+  $('estPill').hidden = true;
+  $('gramsEst').hidden = true;
   $('dishName').classList.remove('is-tappable');
   $('dishName').textContent = t(reason === 'unsure' ? 'unsureTitle' : reason === 'failed' ? 'failedTitle' : 'pickTitle');
   $('dishNameInput').hidden = true;
@@ -1555,6 +1617,7 @@ function openDishPicker(opts) {
   const draw = (q) => {
     const query = normText(q);
     const foods = allFoods().filter((f) => {
+      if (f.ai) return false;   // the model's own dishes stay out of the list
       if (!query) return true;
       const hay = normText(f.ar + ' ' + f.en + ' ' + f.id);
       if (hay.indexOf(query) >= 0) return true;
@@ -1620,6 +1683,9 @@ function chooseFood(food, opts) {
     r.manual = true;
     r.confidence = null;      // his pick, not the model's: no percentage
     r.alternatives = [];      // the other guesses are stale once he chooses
+    if (r.estimate) r.oil = 'little';   // the list's values assume a little oil
+    r.estimate = false;       // a listed dish, with the list's numbers
+    r.estGrams = false;       // and the weight is the one on screen
     if (!r.grams) r.grams = food.portions.plate || 200;
     renderResult();
     return;
@@ -1758,7 +1824,9 @@ function openDetails() {
       '<dt style="color:var(--muted);grid-column:1/-1;margin-top:10px">' + t('portionWeights') + '</dt>' +
       portions +
     '</div>' +
-    '<p class="sub" style="margin-top:16px">' + t('oilNote', { kcal: 36 }) + ' ' + t('sourceNote') + '</p>' +
+    '<p class="sub" style="margin-top:16px">' +
+      (r.estimate ? t('aiEstimateNote') : t('oilNote', { kcal: 36 }) + ' ' + t('sourceNote')) +
+    '</p>' +
     '<div class="sheet-actions"><button class="btn-ghost" data-close>' + t('cancel') + '</button></div>'
   );
 
