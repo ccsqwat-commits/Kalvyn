@@ -210,6 +210,16 @@ window.FOODS = [
     portions: { plate: 250, half: 125, spoon: 40 }
   },
   {
+    id: 'taro', en: 'Taro in greens (qolqas)', ar: 'قلقاس بالسلق', cuisine: 'egypt',
+    per100: { kcal: 130, p: 2.5, c: 24, f: 3.2 },
+    portions: { plate: 300, half: 150, spoon: 40 }
+  },
+  {
+    id: 'khebeiza', en: 'Mallow stew (khebeiza)', ar: 'خبيزة', cuisine: 'egypt',
+    per100: { kcal: 85, p: 3.5, c: 5, f: 5.5 },
+    portions: { plate: 250, half: 125, spoon: 40 }
+  },
+  {
     id: 'fasolia', en: 'White bean stew', ar: 'فاصوليا بيضاء', cuisine: 'egypt',
     per100: { kcal: 120, p: 6, c: 15, f: 4 },
     portions: { plate: 250, half: 125, spoon: 40 }
@@ -494,6 +504,26 @@ window.FOODS = [
     portions: { plate: 250, half: 125 }
   },
   {
+    id: 'batata-sweet-roast', en: 'Roast sweet potato', ar: 'بطاطا حلوة مشوية', cuisine: 'egypt',
+    per100: { kcal: 90, p: 2, c: 21, f: 0.2 },
+    portions: { plate: 250, half: 125 }, photo: true
+  },
+  {
+    id: 'batata-sweet-boil', en: 'Boiled sweet potato', ar: 'بطاطا حلوة مسلوقة', cuisine: 'egypt',
+    per100: { kcal: 76, p: 1.4, c: 18, f: 0.1 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'batata-sweet-fry', en: 'Fried sweet potato', ar: 'بطاطا حلوة مقلية', cuisine: 'egypt',
+    per100: { kcal: 245, p: 2.5, c: 32, f: 11 },
+    portions: { plate: 150, half: 75 }
+  },
+  {
+    id: 'batatas-boil', en: 'Boiled potatoes', ar: 'بطاطس مسلوقة', cuisine: 'egypt',
+    per100: { kcal: 87, p: 2, c: 20, f: 0.1 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
     id: 'ful-oil', en: 'Ful in hot oil', ar: 'فول بالزيت الحار', cuisine: 'egypt',
     per100: { kcal: 150, p: 7, c: 14, f: 7 },
     portions: { plate: 300, half: 150, spoon: 30 }
@@ -506,6 +536,11 @@ window.FOODS = [
   {
     id: 'bory-fish', en: 'Grilled bory fish', ar: 'سمك بوري مشوي', cuisine: 'egypt',
     per100: { kcal: 165, p: 20, c: 0, f: 9 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'tilapia', en: 'Grilled tilapia', ar: 'سمك بلطي مشوي', cuisine: 'egypt',
+    per100: { kcal: 128, p: 26, c: 0, f: 2.7 },
     portions: { plate: 250, half: 125 }
   },
   {
