@@ -37,8 +37,11 @@
 </div>
 <script>
 /* Intro gate. Plays once per session, always on Night, never blocks the app:
-   no pointer events, a hard 2.2s removal, and the overlay fades itself out in CSS
-   even if this script never runs. Reduced motion skips it entirely. */
+   no pointer events, a hard 3.5s removal, and the overlay fades itself out in CSS
+   even if this script never runs. Reduced motion skips it entirely. The mark,
+   the word and the tagline land on the same beats as before; only the hold after
+   them is longer, so the finished logo sits there for a second and a half before
+   it leaves. */
 (function () {
   var el = document.getElementById('splash');
   if (!el) return;
@@ -47,7 +50,7 @@
   try { skip = skip || sessionStorage.getItem('kalvyn.intro') === '1'; } catch (e) {}
   if (skip) { el.parentNode.removeChild(el); return; }
   try { sessionStorage.setItem('kalvyn.intro', '1'); } catch (e) {}
-  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2200);
+  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3500);
 })();
 </script>
 
