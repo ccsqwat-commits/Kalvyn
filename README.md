@@ -137,7 +137,7 @@ daily targets (tap any of them to change it by hand) and the data actions.
 | `index.html` | the screens |
 | `styles.css` | all the design |
 | `app.js` | the logic: the plan maths, the log, totals, progress, language, theme, settings |
-| `foods.js` | the food database — 106 dishes, per 100 g and real portion weights |
+| `foods.js` | the food database — 113 dishes, per 100 g and real portion weights |
 | `recognize.js` | the photo recognition: one function that asks Gemini with his own key, and returns nothing when no key is saved |
 
 ## Put it on GitHub Pages
@@ -158,43 +158,77 @@ Same way you already host your other site. On the phone: Chrome menu → **Add t
 - Onboarding on the first open: five questions, then real targets computed from them. The answers are saved, so Profile and Settings read the same numbers.
 - Profile: the person, the goal, the plan and the training split in one page. Settings sits behind the gear in its header: English or Arabic (Egyptian, RTL), theme (Auto / Light / Night), the daily targets (editable by hand), and erasing data.
 - Everything is saved in `localStorage` under `kalorie.v1`. Closing the browser does not lose the day.
-- The food list: 106 dishes (73 Egyptian, plus Gulf, Levantine and a few basics) with per-100 g values and portion weights. Search ignores hamza, taa marbuta, alef maqsura and diacritics, so مسقعه finds مسقعة and كشرى finds كشري.
+- The food list: 113 dishes (80 Egyptian, plus Gulf, Levantine and a few basics) with per-100 g values and portion weights. Search ignores hamza, taa marbuta, alef maqsura and diacritics, so مسقعه finds مسقعة and كشرى finds كشري.
 - His own food: from any dish search, **ضيف أكل** takes a name, the calories for one plate and the weight of that plate, and keeps it on the phone. His foods show in the list with a small "mine" tag, and can be deleted from the same row.
-- Photo recognition (v7): with a Gemini key saved, the photo comes back named. The dish and its calories appear straight away with the model's own confidence, and the other guesses sit one tap away for a correction.
+- Photo recognition: with a Gemini key saved, the photo comes back named, weighed and counted. The model names the dish in Egyptian Arabic, estimates how much is on the plate, and the calories follow. The other guesses sit one tap away for a correction.
 
 ## Photo recognition (v7)
 
 The app can name the dish from the photo by itself. It needs one thing: a free Gemini API key, kept
 on the phone and pasted in **Settings → التعرّف على الصورة**.
 
-**How it works.** `recognize.js` shrinks the photo to 1024 px and posts it to
+**How it works.** `app.js` decodes the photo once, resizes it to a 768 px long edge as a JPEG, and
+`recognize.js` posts that same image to
 
 ```
 POST https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent
 x-goog-api-key: <his key>
 ```
 
-with the whole dish list inside the prompt, asking for JSON only:
+asking for JSON only:
 
 ```json
-{ "foodId": "koshari", "confidence": 0.87,
-  "alternatives": [{ "foodId": "rice", "confidence": 0.41 }] }
+{ "dish": "كشري", "kcal100": 165, "protein100": 5.5, "carbs100": 31, "fat100": 1.8,
+  "portionGrams": 400, "confidence": 0.87,
+  "alternatives": [{ "dish": "مكرونة بالصوص", "confidence": 0.05 }] }
 ```
 
-The model can only answer with an id from `foods.js`; anything else is thrown away. The app shows
-that dish and its calories immediately, with the model's own number on the badge. No question, no
-picker.
+No dish list goes out. The model is free to name anything it sees, so nothing limits what he can
+photograph, and the request stays small (a 30 KB image and one short prompt). The name comes back in
+Egyptian Arabic, with the weight of what is in the frame and the calories that follow from it.
+
+**The list is the source of trust, not a cage.** After the answer arrives, `app.js` matches the name
+against `foods.js`, ignoring hamza, taa marbuta and diacritics the way search does. If it matches, the
+dish's per-100 g values come from the list, and nothing on screen calls them an estimate. If it does
+not match, the model's own numbers are used and the screen says **تقدير** next to the name, with one
+line under the metrics: "الأرقام دي تقدير الموديل للطبق، مش من قايمة الأكل". The weight of the portion
+is always the model's estimate, so the grams card carries a quiet **تقدير** under the number. Two
+different claims, marked separately, because they are not the same kind of number.
+
+**The weight.** The prompt earns the number instead of guessing it: name the vessel first (plate,
+bowl, tagine, foil tray, hand) because that sets the scale, use whatever else is in frame as a ruler
+(a baladi loaf, cutlery, a can), judge how full the vessel is and how high the food sits, think in
+Egyptian portions (a plate of كشري is about 400 g, a plate of رز about 250 g), weigh what is left if
+part of the plate is eaten, and give one number, never a range. The grams control opens on that
+number, so the + and - start from the plate in the photo instead of a fixed 400 g.
+
+**Which model.** `gemini-flash-latest` first: the portion is the number that decides the day, and
+scale from a single photo is the hard part, so it gets the stronger general model rather than the
+lite one. `gemini-3.8-flash` is next, then `gemini-3.5-flash-lite` as the fast fallback, then
+`gemini-3.6-flash`. Each gets its own slice of time (20 s, 14 s, 10 s, 8 s) inside a 36 s ceiling, so
+a slow model is abandoned instead of eating the whole wait. The body carries the image, the prompt,
+`temperature: 0.1`, `maxOutputTokens: 900`, and `thinkingConfig.thinkingLevel: 'low'` inside
+`generationConfig` (where the API documents it); if a model refuses that field, the same request is
+sent once more without it.
 
 **Where the key lives.** In `localStorage` on his phone, at `settings.geminiKey`. Never in this repo,
 never in a file, never sent anywhere but Google. Anyone holding the phone can read it out of the
 browser's storage, so the Settings sheet says so plainly.
 
-**Model names.** `gemini-flash-latest` first (it follows the current flash model), then
-`gemini-3.8-flash`, then `gemini-3.6-flash`. A missing name, or one that refuses the request, moves
-to the next. If all three fail the app says why and falls back to the list.
+**Model names and time.** `gemini-3.5-flash-lite` first, because a dish pick wants the fastest
+multimodal model there is, then `gemini-flash-latest`, `gemini-3.8-flash`, `gemini-3.6-flash`. Each
+one gets its own short slice of time (15 s, then 12 s) inside a 50 s ceiling, so a slow model is
+abandoned instead of eating the whole wait. The body carries no thinking setting and no JSON mode:
+just the image, a short prompt and `maxOutputTokens: 1200`. If every model fails, the screen says why
+and falls back to the list.
+
+**When it fails, it says why.** Under the failure sentence there is one small grey line, and it only
+appears when something goes wrong: the model that was answering, what came back (a status, a timeout,
+an empty answer), the first 120 characters of the reply, and how long each model was given before it
+was dropped. A screenshot of that line is enough to tell which part broke.
 
 **When it is unsure.** If the photo does not clearly show a dish, the model answers with an empty
-`foodId` and a low confidence. The app then says "مش متأكد من الطبق ده" and shows its two closest
+`dish` and a low confidence. The app then says "مش متأكد من الطبق ده" and shows its two closest
 guesses as chips. It never invents a percentage: no number from the model, no badge on the screen.
 
 **Correcting it.** Tap the dish name, or the **غيّر الطبق** chip on the photo. The change sheet opens
@@ -205,8 +239,14 @@ and recalculates the calories, and the grams and the oil stay where he put them.
 screen says which of the two modes it is in, so nothing pretends.
 
 **When the call fails** (refused key, no connection, quota, a model that does not answer, an answer
-that is not JSON) the photo stays, one short sentence says what happened, and the dish list opens
-under it. Nothing breaks and nothing is guessed.
+that is not JSON) the photo stays, one short sentence says what happened, with the HTTP status when
+there is one, and the dish list opens under it. Nothing breaks and nothing is guessed. The whole
+chain is given 36 seconds, and the overlay says "بقرا الطبق..." and then "لسه بقرا، النت بطيء شوية..." so a
+slow connection never looks like a dead screen.
+
+**When the photo itself cannot be read** (a HEIC file from the system camera is the usual case) the
+browser cannot decode it, so nothing is sent and nothing broken is shown: one message asks him to
+shoot with the red button inside the app, or to set the phone camera to JPEG.
 
 ### Sharing it with other people: the Worker
 
