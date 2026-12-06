@@ -124,7 +124,7 @@ const I18N = {
     noMealsSub: 'Tap + and photograph your first plate',
     navHome: 'Home', navDiary: 'Diary', navProgress: 'Progress', navProfile: 'Profile',
     food: 'Food', barcode: 'Barcode', label: 'Label',
-    analyzing: 'Analyzing...',
+    analyzing: 'Reading the plate...',
     camHint: 'Shoot from above, whole plate in frame',
     camEmpty: 'Camera preview is off',
     camEmptySub: 'Tap the red button to open your camera',
@@ -200,7 +200,7 @@ const I18N = {
     noMealsSub: 'دوس + وصوّر أول طبق',
     navHome: 'الرئيسية', navDiary: 'اليوميات', navProgress: 'التقدم', navProfile: 'حسابي',
     food: 'أكل', barcode: 'باركود', label: 'ملصق',
-    analyzing: 'بيحلل...',
+    analyzing: 'بقرا الطبق...',
     camHint: 'صوّر من فوق والطبق كله في الكادر',
     camEmpty: 'الكاميرا لسه مقفولة',
     camEmptySub: 'دوس الزرار الأحمر وهيفتح كاميرا الموبايل',
@@ -419,7 +419,9 @@ const I18N = {
     errNetwork: 'No connection. Pick the dish yourself.',
     errTimeout: 'The AI took too long. Pick the dish yourself.',
     errServer: 'The AI did not answer. Pick the dish yourself.',
-    errBad: 'The AI answer did not make sense. Pick the dish yourself.'
+    errBad: 'The AI answer did not make sense. Pick the dish yourself.',
+    readingSlow: 'Still reading, the connection is slow...',
+    photoUnreadable: 'This photo cannot be opened by the browser. Shoot it with the red button inside the app, or set the phone camera to JPEG.'
   },
   ar: {
     aiOn: 'شغّال', aiOff: 'مقفول',
@@ -445,7 +447,9 @@ const I18N = {
     errNetwork: 'مفيش نت. اختار الطبق بنفسك.',
     errTimeout: 'الـ AI اتأخر. اختار الطبق بنفسك.',
     errServer: 'الـ AI مردّش. اختار الطبق بنفسك.',
-    errBad: 'رد الـ AI مش مفهوم. اختار الطبق بنفسك.'
+    errBad: 'رد الـ AI مش مفهوم. اختار الطبق بنفسك.',
+    readingSlow: 'لسه بقرا، النت بطيء شوية...',
+    photoUnreadable: 'الصورة دي المتصفح مش قادر يفتحها. صوّر بالزرار الأحمر من جوه التطبيق، أو غيّر صيغة كاميرا الموبايل لـ JPEG.'
   }
 });
 
@@ -602,12 +606,12 @@ function calcFood(food, grams, oil) {
 /* ----------------------------------------------------------------- toast -- */
 
 let toastTimer = null;
-function toast(msg) {
+function toast(msg, ms) {
   const n = $('toast');
   n.textContent = msg;
   n.classList.add('is-on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => n.classList.remove('is-on'), 2400);
+  toastTimer = setTimeout(() => n.classList.remove('is-on'), ms || 2400);
 }
 
 /* ----------------------------------------------------------------- sheet -- */
@@ -835,20 +839,58 @@ function readFile(file) {
   });
 }
 
-function downscale(dataUrl, max, quality) {
+/* ------------------------------------------------------------- the photo --
+   One decode, one resize, and everything after it uses that same image: the
+   preview, the payload for the model, and the little thumbnail saved with the
+   meal. A phone camera photo is 12 megapixels and several megabytes; sent as it
+   is, the upload alone can outlast any timeout on mobile data. And when the
+   browser cannot read the file at all (HEIC from the system camera is the usual
+   case), nothing is sent and nothing broken is shown.
+   ------------------------------------------------------------------------- */
+
+const PHOTO = { maxEdge: 1280, quality: 0.82, minBytes: 1500 };
+
+function loadImage(src) {
   return new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, max / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(img.width * scale));
-      canvas.height = Math.max(1, Math.round(img.height * scale));
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL('image/jpeg', quality));
-    };
+    img.onload = () => resolve(img.width && img.height ? img : null);
     img.onerror = () => resolve(null);
-    img.src = dataUrl;
+    img.src = src;
   });
+}
+
+/* Draw the image into a canvas at a sane size and hand back a real JPEG data
+   URL, or null. A canvas that failed to allocate returns "data:," which is
+   truthy and useless, so the shape is checked rather than trusted. */
+function toJpeg(img, maxEdge, quality) {
+  const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
+  const w = Math.max(1, Math.round(img.width * scale));
+  const h = Math.max(1, Math.round(img.height * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  let out = '';
+  try {
+    ctx.drawImage(img, 0, 0, w, h);
+    out = canvas.toDataURL('image/jpeg', quality);
+  } catch (e) {
+    out = '';
+  }
+  canvas.width = 0;
+  canvas.height = 0;
+  if (!out || out.indexOf('data:image/jpeg;base64,') !== 0 || out.length < PHOTO.minBytes) return null;
+  return out;
+}
+
+async function preparePhoto(dataUrl) {
+  const img = await loadImage(dataUrl);
+  if (!img) return null;
+  const photo = toJpeg(img, PHOTO.maxEdge, PHOTO.quality);
+  if (!photo) return null;
+  const thumb = toJpeg(img, 240, 0.7);
+  return { photo: photo, thumb: thumb || null, bytes: Math.round(photo.length * 0.75) };
 }
 
 let progressTimer = null;
@@ -869,33 +911,51 @@ function finishProgress() {
   $('camProgressBar').style.width = '100%';
 }
 
+function setAnalyzingLabel(key) {
+  const row = $('camAnalyzing');
+  const span = row && row.querySelector('.cam-analyzing-row span');
+  if (span) span.textContent = t(key);
+}
+
 async function handlePhoto(dataUrl) {
   if (ui.busy) return;
   ui.busy = true;
 
   stopPreview();
-  $('camShot').src = dataUrl;
+
+  const prepared = await preparePhoto(dataUrl);
+  if (!prepared) {
+    ui.busy = false;
+    $('camAnalyzing').hidden = true;
+    toast(t('photoUnreadable'), 7000);
+    return;
+  }
+
+  $('camShot').src = prepared.photo;
   $('camShot').hidden = false;
   $('camEmpty').hidden = true;
 
   const forced = new URLSearchParams(location.search).get('dish');
-  const hero = (await downscale(dataUrl, 1100, 0.85)) || dataUrl;
-  const thumb = (await downscale(dataUrl, 220, 0.7)) || null;
+  const hero = prepared.photo;
+  const thumb = prepared.thumb;
 
   /* ---- a key is saved: the model names the dish, nobody asks him --------- */
   if (recognitionReady()) {
     $('camAnalyzing').hidden = false;
+    setAnalyzingLabel('analyzing');
     animateProgress();
+    // A vision call on mobile data is not instant. Say so instead of sitting silent.
+    const slow = setTimeout(() => setAnalyzingLabel('readingSlow'), 9000);
 
     let res = null;
     let err = null;
     try {
-      const small = (await downscale(dataUrl, 1024, 0.85)) || dataUrl;
-      res = await recognizePlate(small, allFoods());
+      res = await recognizePlate(hero, allFoods());
     } catch (e) {
       err = e;
     }
 
+    clearTimeout(slow);
     finishProgress();
     await new Promise((r) => setTimeout(r, 220));
     $('camAnalyzing').hidden = true;
@@ -930,8 +990,9 @@ async function handlePhoto(dataUrl) {
       return;
     }
 
-    // 3. the call failed: the photo stays, he picks the dish, nothing breaks
-    toast(t(errorKey(err)));
+    // 3. the call failed: the photo stays, he picks the dish, nothing breaks.
+    // The status, when there is one, rides along so the next failure can be read.
+    toast(t(errorKey(err)) + (err && err.status ? ' (' + err.status + ')' : ''));
     openResult({ foodId: null, oil: 'little', ai: true, pickReason: 'failed', image: hero, thumb: thumb });
     return;
   }
@@ -984,7 +1045,8 @@ function renderResult() {
   const food = getFood(r.foodId);
 
   const img = $('resultImg');
-  if (r.image) { img.src = r.image; img.style.visibility = 'visible'; }
+  const valid = typeof r.image === 'string' && r.image.indexOf('data:image/') === 0;
+  if (valid) { img.src = r.image; img.style.visibility = 'visible'; }
   else { img.removeAttribute('src'); img.style.visibility = 'hidden'; }
 
   if (!food) { renderPickState(); return; }
