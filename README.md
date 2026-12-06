@@ -167,11 +167,11 @@ Same way you already host your other site. On the phone: Chrome menu → **Add t
 The app can name the dish from the photo by itself. It needs one thing: a free Gemini API key, kept
 on the phone and pasted in **Settings → التعرّف على الصورة**.
 
-**How it works.** `app.js` decodes the photo once, resizes it to a 768 px long edge as a JPEG, and
+**How it works.** `app.js` decodes the photo once, resizes it to a 512 px long edge as a JPEG, and
 `recognize.js` posts that same image to
 
 ```
-POST https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent
+POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
 x-goog-api-key: <his key>
 ```
 
@@ -190,10 +190,12 @@ Egyptian Arabic, with the weight of what is in the frame and the calories that f
 **The list is the source of trust, not a cage.** After the answer arrives, `app.js` matches the name
 against `foods.js`, ignoring hamza, taa marbuta and diacritics the way search does. If it matches, the
 dish's per-100 g values come from the list, and nothing on screen calls them an estimate. If it does
-not match, the model's own numbers are used and the screen says **تقدير** next to the name, with one
-line under the metrics: "الأرقام دي تقدير الموديل للطبق، مش من قايمة الأكل". The weight of the portion
-is always the model's estimate, so the grams card carries a quiet **تقدير** under the number. Two
-different claims, marked separately, because they are not the same kind of number.
+not match, the model's own numbers are used and the screen says **تقدير** next to the name, with the
+sentence "الأرقام دي تقدير الموديل للطبق، مش من قايمة الأكل" in the details sheet. The weight of the
+portion is always the model's estimate, so the grams card carries a quiet **تقدير** under the number.
+Two different claims, marked separately, because they are not the same kind of number. The result
+screen stays one clean column: the log bar is fixed over it, so the content carries a bottom padding
+equal to the bar plus a margin, and on a 390x844 phone the oil row ends 16 px above the bar.
 
 **The weight.** The prompt earns the number instead of guessing it: name the vessel first (plate,
 bowl, tagine, foil tray, hand) because that sets the scale, use whatever else is in frame as a ruler
@@ -202,25 +204,24 @@ Egyptian portions (a plate of كشري is about 400 g, a plate of رز about 250
 part of the plate is eaten, and give one number, never a range. The grams control opens on that
 number, so the + and - start from the plate in the photo instead of a fixed 400 g.
 
-**Which model.** `gemini-flash-latest` first: the portion is the number that decides the day, and
-scale from a single photo is the hard part, so it gets the stronger general model rather than the
-lite one. `gemini-3.8-flash` is next, then `gemini-3.5-flash-lite` as the fast fallback, then
-`gemini-3.6-flash`. Each gets its own slice of time (20 s, 14 s, 10 s, 8 s) inside a 36 s ceiling, so
-a slow model is abandoned instead of eating the whole wait. The body carries the image, the prompt,
-`temperature: 0.1`, `maxOutputTokens: 900`, and `thinkingConfig.thinkingLevel: 'low'` inside
-`generationConfig` (where the API documents it); if a model refuses that field, the same request is
-sent once more without it.
+**Which model.** `gemini-3.5-flash-lite` opens: naming a dish wants the lowest latency there is, and
+a wrong dish in three seconds beats a right one in twenty. One heavier model sits behind it as a
+second chance, not as the opener: `gemini-3.8-flash`, then `gemini-flash-latest`, then
+`gemini-3.6-flash`. Slices are 9 s, 8 s, 8 s, 6 s inside a 32 s ceiling. The call is the plain
+non-streaming `:generateContent`, so there is no open stream to wait on, and the payload is a 512 px
+JPEG, about 17 KB with the prompt.
 
-**Where the key lives.** In `localStorage` on his phone, at `settings.geminiKey`. Never in this repo,
-never in a file, never sent anywhere but Google. Anyone holding the phone can read it out of the
-browser's storage, so the Settings sheet says so plainly.
+**No thinking field.** The body carries the image, the prompt, `temperature: 0.1` and
+`maxOutputTokens: 900`, and nothing else. A thinking switch was there and is gone: the field name for
+this call could not be confirmed against the current API docs, and a switch that is quietly ignored
+looks exactly like one that works. Instead `usageMetadata` is read on every answer, and the tokens
+spent on thinking are shown as a fact: the details sheet prints `model · tokens in+out · thoughts n`,
+and the failure line prints the same numbers. If thoughts are large, the model is reasoning and that
+is the clock; if they are zero, the slowness is the network or the model itself.
 
-**Model names and time.** `gemini-3.5-flash-lite` first, because a dish pick wants the fastest
-multimodal model there is, then `gemini-flash-latest`, `gemini-3.8-flash`, `gemini-3.6-flash`. Each
-one gets its own short slice of time (15 s, then 12 s) inside a 50 s ceiling, so a slow model is
-abandoned instead of eating the whole wait. The body carries no thinking setting and no JSON mode:
-just the image, a short prompt and `maxOutputTokens: 1200`. If every model fails, the screen says why
-and falls back to the list.
+**A busy Google is not a broken app.** A 500, 502, 503, 504 or 529 means the model is overloaded,
+which is temporary, so the chain moves to the next model instead of giving up. If every model is busy
+the screen says "جوجل مشغولة دلوقتي، جرّب بعد شوية." instead of showing a raw status.
 
 **When it fails, it says why.** Under the failure sentence there is one small grey line, and it only
 appears when something goes wrong: the model that was answering, what came back (a status, a timeout,
@@ -241,7 +242,7 @@ screen says which of the two modes it is in, so nothing pretends.
 **When the call fails** (refused key, no connection, quota, a model that does not answer, an answer
 that is not JSON) the photo stays, one short sentence says what happened, with the HTTP status when
 there is one, and the dish list opens under it. Nothing breaks and nothing is guessed. The whole
-chain is given 36 seconds, and the overlay says "بقرا الطبق..." and then "لسه بقرا، النت بطيء شوية..." so a
+chain is given 32 seconds, and the overlay says "بقرا الطبق..." and then "لسه بقرا، النت بطيء شوية..." so a
 slow connection never looks like a dead screen.
 
 **When the photo itself cannot be read** (a HEIC file from the system camera is the usual case) the
