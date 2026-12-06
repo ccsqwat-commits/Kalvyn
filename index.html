@@ -182,6 +182,7 @@
       <div class="hero-badges">
         <span class="match-badge" id="matchBadge"><i data-lucide="sparkles"></i><span id="matchPct">Sample match</span></span>
         <span class="demo-pill" id="demoPill" data-i18n="demoPill">DEMO</span>
+        <span class="est-pill" id="estPill" data-i18n="estPill" hidden>ESTIMATE</span>
         <button class="change-chip" id="btnChangeDish">
           <i data-lucide="search"></i><span data-i18n="changeDish">Change dish</span>
         </button>
@@ -197,6 +198,7 @@
 
       <div class="pick-block" id="pickBlock" hidden>
         <p class="pick-sub" id="pickSub"></p>
+        <p class="pick-diag" id="pickDiag" hidden></p>
         <p class="pick-or" id="pickOrLabel"></p>
         <div class="pick-chips" id="pickChips"></div>
         <button class="pick-search" id="btnPickSearch">
@@ -241,6 +243,7 @@
           <div class="grams"><span id="gramsVal">350</span><span class="unit" data-i18n="gramsShort">g</span></div>
           <button id="gPlus" aria-label="More"><i data-lucide="plus"></i></button>
         </div>
+        <span class="est-word" id="gramsEst" data-i18n="gramsEst" hidden>estimated</span>
         <div class="chips" id="portionChips"></div>
       </div>
 
