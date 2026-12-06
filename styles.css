@@ -168,7 +168,7 @@ img { display: block; max-width: 100%; }
   display: grid;
   place-items: center;
   pointer-events: none;
-  animation: splash-out 370ms cubic-bezier(0.45, 0, 0.55, 1) 1380ms forwards;
+  animation: splash-out 370ms cubic-bezier(0.45, 0, 0.55, 1) 2750ms forwards;
 }
 
 @keyframes splash-out {
@@ -1596,6 +1596,52 @@ html[lang="ar"] .prog-avg { letter-spacing: 0; }
 .sheet-actions { display: flex; gap: 10px; margin-top: 18px; }
 .sheet-actions .btn-ghost { height: 50px; }
 .sheet-actions .btn-primary { height: 50px; font-size: 15.5px; }
+
+/* The two ways into a meal: photograph it, or find it in the list. */
+.entry-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.entry-card + .entry-card { margin-top: 12px; }
+
+.entry-card.is-primary { background: var(--night); border-color: var(--night); color: var(--bone); }
+.entry-card:active { transform: translateY(1px); }
+
+.entry-ico {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: rgba(255, 91, 58, 0.13);
+  color: var(--ember);
+}
+
+.entry-card.is-primary .entry-ico { background: var(--ember); color: #fff; }
+.entry-ico svg { width: 22px; height: 22px; }
+
+.entry-text strong { display: block; font-size: 16.5px; font-weight: 700; letter-spacing: -0.01em; }
+.entry-text small { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.entry-card.is-primary .entry-text small { color: rgba(245, 241, 232, 0.66); }
+
+.entry-go { margin-inline-start: auto; flex: none; color: var(--muted-2); }
+.entry-card.is-primary .entry-go { color: rgba(245, 241, 232, 0.6); }
+.entry-go svg { width: 20px; height: 20px; }
 
 .sheet-search {
   display: flex;
