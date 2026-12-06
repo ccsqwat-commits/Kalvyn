@@ -2116,3 +2116,140 @@ white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; paddin
 /* the name keeps its own direction (dir="auto" in the markup), so a Latin name
    reads left to right, but it still sits against the avatar on the Arabic page */
 html[dir="rtl"] .view--profile .pf-id .nm { text-align: right; }
+
+/* --------------------------------------------------------------------------
+   The photo with no dish chosen yet, his own foods, and the small form
+   -------------------------------------------------------------------------- */
+
+.pick-block { margin: 2px 0 6px; }
+
+.pick-sub { margin: 0 0 16px; font-size: 14.5px; line-height: 1.45; color: var(--muted); }
+
+.pick-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.pick-chip {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+  padding: 14px; border-radius: 16px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--text); font: inherit;
+  font-size: 15px; font-weight: 600; text-align: start; cursor: pointer;
+  -webkit-appearance: none; appearance: none; }
+
+.pick-chip small { font-size: 12px; font-weight: 500; color: var(--muted-2); }
+
+.pick-chip:active { background: var(--press); }
+
+.pick-or {
+  margin: 20px 0 8px; font-size: 12.5px; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted-2); }
+
+.pick-search {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 15px 16px;
+  border-radius: 16px; border: 1px dashed var(--line-2); background: none; color: var(--text);
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  -webkit-appearance: none; appearance: none; }
+
+.pick-search svg { width: 18px; height: 18px; color: var(--muted-2); flex: none; }
+
+.pick-search:active { background: var(--press); }
+
+.dish-row { display: flex; align-items: center; gap: 6px; }
+
+.dish-row .dish-option { flex: 1; min-width: 0; }
+
+.dish-del {
+  flex: none; width: 42px; height: 42px; display: grid; place-items: center;
+  border-radius: 12px; border: 1px solid var(--line); background: none; color: var(--ember);
+  cursor: pointer; -webkit-appearance: none; appearance: none; }
+
+.dish-del svg { width: 17px; height: 17px; }
+
+.mine {
+  font-style: normal; font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--ember); margin-inline-start: 6px; }
+
+.food-form { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+
+.ff { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.ff span { font-size: 12.5px; font-weight: 600; color: var(--muted-2); }
+
+.ff input {
+  width: 100%; box-sizing: border-box; height: 48px; padding: 0 14px;
+  border-radius: 14px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--text); font: inherit; font-size: 16px; font-weight: 600;
+  -webkit-appearance: none; appearance: none; }
+
+.ff input:focus { outline: none; border-color: var(--ember); }
+
+.ff2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.ff3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+.ff-note { margin: 0; font-size: 12.5px; color: var(--muted-2); }
+
+
+/* ===================== v7: the AI key and its answer ===================== */
+
+.field-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
+.field-input {
+  width: 100%;
+  height: 50px;
+  padding: 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  font-size: 15px;
+  font-family: "Outfit", ui-monospace, monospace;
+  letter-spacing: 0.02em;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.field-input:focus { border-color: var(--ember); }
+
+.field-help {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* The model's other guesses, inside the change sheet: tucked away, one tap. */
+.alt-title { margin: 2px 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+
+.alt-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+
+.alt-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  text-align: start;
+  cursor: pointer;
+}
+
+.alt-chip span { font-size: 14px; font-weight: 600; }
+.alt-chip small { font-size: 11.5px; color: var(--muted); }
+.alt-chip:active { background: var(--press); }
+
+/* In AI mode the dish name is the correction: it looks tappable. */
+.dish-name.is-tappable {
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--line-2);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 8px;
+}
+
+.field-link { color: var(--ember); font-weight: 600; text-decoration: none; }
+.field-link:active { text-decoration: underline; }
