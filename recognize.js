@@ -21,15 +21,19 @@
    so.
 
    It throws an Error with .code = 'key' | 'quota' | 'network' | 'server' |
-   'timeout' | 'bad' | 'empty', and .diag = { model, status, body } so the
-   screen can say what actually happened instead of a shrug.
+   'busy' | 'timeout' | 'bad' | 'empty', and .diag = { model, status, body,
+   trail } so the screen can say what actually happened instead of a shrug.
+   A 500, 502, 503, 504 or 529 means Google is overloaded, which is temporary:
+   those move on to the next model, and if every model is busy the error is
+   'busy' so the screen can say so in his own words.
 
    The body is deliberately plain: contents, an image, a short prompt, and a
-   small output cap. No JSON mode, no safety settings, nothing a model could
-   refuse. Thinking is held down inside generationConfig, which is where the
-   API documents it, and if a model refuses that field the same request is
-   sent once more without it. Each model gets its own short slice of time, so
-   one slow model is abandoned instead of eating the whole wait.
+   small output cap. No JSON mode, no safety settings, no thinking field,
+   nothing a model could refuse or quietly ignore. The call is the plain
+   non-streaming `:generateContent`, so there is no open stream to wait on.
+   Each model gets its own short slice of time, so one slow model is abandoned
+   instead of eating the whole wait, and `usageMetadata` comes back with every
+   answer so the tokens spent on thinking are visible instead of guessed at.
 
    The key comes from Settings and is kept in localStorage on this phone. It is
    never written into a file, so the repo stays clean. Nothing here invents a
@@ -38,14 +42,19 @@
 
 const RECOGNITION = {
   // Fastest first. Each entry gets its own abort window in milliseconds.
+  // The lite model opens, because naming a dish wants the lowest latency there
+  // is, and a wrong dish in three seconds beats a right one in twenty. One
+  // heavier model sits behind it as a second chance, not as the opener.
   models: [
-    { id: 'gemini-flash-latest', ms: 20000 },
-    { id: 'gemini-3.8-flash', ms: 14000 },
-    { id: 'gemini-3.5-flash-lite', ms: 10000 },
-    { id: 'gemini-3.6-flash', ms: 8000 }
+    { id: 'gemini-3.5-flash-lite', ms: 9000 },
+    { id: 'gemini-3.8-flash', ms: 8000 },
+    { id: 'gemini-flash-latest', ms: 8000 },
+    { id: 'gemini-3.6-flash', ms: 6000 }
   ],
+  // A busy Google is not a broken app: try the next model instead of giving up.
+  transient: [500, 502, 503, 504, 529],
   api: 'https://generativelanguage.googleapis.com/v1beta/models/',
-  deadlineMs: 36000,      // hard ceiling for the whole chain
+  deadlineMs: 32000,      // hard ceiling for the whole chain
   maxOutputTokens: 900,   // a name, six numbers and two guesses: room to spare
   maxAlternatives: 2
 };
@@ -87,23 +96,17 @@ function buildPrompt() {
   ].join('\n');
 }
 
-/* Two bodies for the same request: the plain one, and one that asks for little
-   thinking. If a model refuses the second, the first is what it gets. */
-function buildBodies(mime, data) {
-  const contents = [{ role: 'user', parts: [{ text: buildPrompt() }, { inlineData: { mimeType: mime, data: data } }] }];
-  const plain = {
-    contents: contents,
+/* One body, and nothing in it that could be ignored in silence: the image, the
+   prompt, a low temperature and a small output cap. There is no thinking field,
+   because the field name for this call could not be confirmed against the
+   current API docs, and a switch that is quietly ignored is worse than none.
+   `usageMetadata` comes back on every answer, so the next run says whether the
+   model is thinking on its own. */
+function buildBody(mime, data) {
+  return {
+    contents: [{ role: 'user', parts: [{ text: buildPrompt() }, { inlineData: { mimeType: mime, data: data } }] }],
     generationConfig: { temperature: 0.1, maxOutputTokens: RECOGNITION.maxOutputTokens }
   };
-  const quiet = {
-    contents: contents,
-    generationConfig: {
-      temperature: 0.1,
-      maxOutputTokens: RECOGNITION.maxOutputTokens,
-      thinkingConfig: { thinkingLevel: 'low' }
-    }
-  };
-  return { quiet: quiet, plain: plain };
 }
 
 /* --------------------------------------------------------------- helpers -- */
@@ -166,6 +169,9 @@ async function callModel(model, key, body, signal) {
   const diag = { model: model, status: res.status, body: detail };
 
   if (res.status === 404) throw fail('model', 'model not found: ' + model, 404, diag);
+  if (RECOGNITION.transient.indexOf(res.status) >= 0) {
+    throw fail('busy', 'the model is busy', res.status, diag);
+  }
   if (res.status === 429) throw fail('quota', 'too many requests', 429, diag);
   if (res.status === 400 || res.status === 401 || res.status === 403) {
     if (/API key|api_key|credential|permission|PERMISSION|UNAUTHENTICATED/i.test(detail)) {
@@ -174,18 +180,6 @@ async function callModel(model, key, body, signal) {
     throw fail('bad', 'the request was refused', res.status, diag);
   }
   throw fail('server', 'the model answered ' + res.status, res.status, diag);
-}
-
-/* One model, one slice of time. The second body is only used when the model
-   says it does not know the thinking field; the clock never restarts. */
-async function askOne(plan, key, bodies, signal) {
-  try {
-    return await callModel(plan.id, key, bodies.quiet, signal);
-  } catch (e) {
-    const refusedThinking = e.code === 'bad' && /thinking/i.test((e.diag && e.diag.body) || '');
-    if (!refusedThinking) throw e;
-    return await callModel(plan.id, key, bodies.plain, signal);
-  }
 }
 
 /* ---------------------------------------------------------------- main -- */
@@ -197,7 +191,7 @@ async function recognizePlate(imageDataUrl) {
   const m = String(imageDataUrl || '').match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i);
   if (!m) throw fail('bad', 'no image to send', 0, { body: 'the image was not a data URL' });
 
-  const bodies = buildBodies(m[1], m[2]);
+  const body = buildBody(m[1], m[2]);
   const started = Date.now();
   const trail = [];          // every model tried, and what it cost
   let last = null;
@@ -212,7 +206,14 @@ async function recognizePlate(imageDataUrl) {
     const t0 = Date.now();
 
     try {
-      const out = await askOne(plan, key, bodies, controller.signal);
+      const out = await callModel(plan.id, key, body, controller.signal);
+      const usage = out.data.usageMetadata || {};
+      const meta = {
+        in: usage.promptTokenCount || 0,
+        out: usage.candidatesTokenCount || 0,
+        thoughts: usage.thoughtsTokenCount || 0,
+        total: usage.totalTokenCount || 0
+      };
       const cand = (out.data.candidates && out.data.candidates[0]) || null;
       const parts = (cand && cand.content && cand.content.parts) || [];
       const text = parts.map((p) => p.text || '').join('');
@@ -223,7 +224,8 @@ async function recognizePlate(imageDataUrl) {
         trail.push(out.model + ' empty/' + finish);
         last = fail('empty', 'no JSON in the answer', 200, {
           model: out.model,
-          body: (text ? text.slice(0, 120) : '(empty answer)') + ' finish=' + finish
+          body: (text ? text.slice(0, 120) : '(empty answer)') + ' finish=' + finish,
+          usage: meta
         });
         continue;
       }
@@ -242,14 +244,15 @@ async function recognizePlate(imageDataUrl) {
 
       // It looked and could not name it: that is an answer, not a failure.
       // The app says so and puts the list in front of him.
-      if (!dish) return { unsure: true, model: out.model, alternatives: alternatives };
+      if (!dish) return { unsure: true, model: out.model, alternatives: alternatives, meta: meta };
 
       // A name with no numbers behind it is no use: the next model tries.
       if (kcal === null || protein === null || carbs === null || fat === null) {
         trail.push(out.model + ' no-numbers');
         last = fail('empty', 'no usable dish in the answer', 200, {
           model: out.model,
-          body: (text || '(empty answer)').replace(/\s+/g, ' ').slice(0, 120)
+          body: (text || '(empty answer)').replace(/\s+/g, ' ').slice(0, 120),
+          usage: meta
         });
         continue;
       }
@@ -269,7 +272,8 @@ async function recognizePlate(imageDataUrl) {
         portionGrams: portion,
         confidence: confidence,
         alternatives: alternatives,
-        model: out.model
+        model: out.model,
+        meta: meta
       };
 
     } catch (e) {
@@ -292,7 +296,7 @@ async function recognizePlate(imageDataUrl) {
         });
         continue;
       }
-      if (e.code === 'model' || e.code === 'bad' || e.code === 'empty') {
+      if (e.code === 'model' || e.code === 'bad' || e.code === 'empty' || e.code === 'busy') {
         trail.push(plan.id + ' ' + (e.status || e.code));
         last = e;
         continue;
@@ -303,7 +307,8 @@ async function recognizePlate(imageDataUrl) {
     }
   }
 
-  // Everything that was tried, in one short line the screen can show.
-  if (last && last.diag && trail.length > 1) last.diag.body = trail.join(' \u00b7 ');
+  // Everything that was tried, kept beside the API's own words rather than
+  // instead of them, so the next failure answers "which model, and why".
+  if (last && last.diag && trail.length) last.diag.trail = trail.join(' \u00b7 ');
   throw last || fail('empty', 'no model answered', 0, {});
 }
