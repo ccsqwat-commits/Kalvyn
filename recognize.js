@@ -1,141 +1,200 @@
 /* ==========================================================================
-   Kalorie — photo recognition
+   Kalvyn — photo recognition
    --------------------------------------------------------------------------
-   The app calls ONE function:  recognizePlate(imageDataUrl, foods)
+   One function is called from app.js:   await recognizePlate(imageDataUrl, foods)
 
    It returns:
-     {
-       foodId: 'ful-egg',
-       confidence: 0.92,                  // 0..1
-       alternatives: [{ foodId, confidence }, ...],
-       demo: true                          // true = no AI was used
-     }
+     null                                   no key saved: nothing to ask, the app
+                                            shows the dish list and he picks
+     { foodId, confidence, alternatives }    the model named a dish from the list
+     { unsure: true, alternatives }          the model says it cannot tell
 
-   ==========================================================================
-   >>> THIS IS THE ONLY PLACE A REAL AI CALL GOES. <<<
-   ==========================================================================
-   Right now the app runs in DEMO mode: it picks a plausible dish from the
-   local list in foods.js. No network request is made, and every screen that
-   shows a result also shows a DEMO pill, so it never pretends to be real.
+   It throws an Error with .code = 'key' | 'quota' | 'network' | 'server' |
+   'timeout' | 'bad' when the call fails. The app then falls back to the list.
 
-   When you have a key, do NOT paste it into this file if the repo is public:
-   anyone can read it. Put a tiny proxy in front (a free Cloudflare Worker is
-   enough) that holds the key and returns JSON like the shape above, then:
-
-       RECOGNITION.mode = 'live';
-       RECOGNITION.endpoint = 'https://your-worker.workers.dev/recognize';
-
-   Nothing else in the app changes.
+   The key comes from Settings and is kept in localStorage on this phone. It is
+   never written into a file, so the repo stays clean. Nothing here invents a
+   number: a confidence exists only if the model sent one.
    ========================================================================== */
 
 const RECOGNITION = {
-  mode: 'demo',        // 'demo' | 'live'
-  endpoint: '',        // your proxy URL when mode is 'live'
-  timeoutMs: 20000
+  models: ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.6-flash'],
+  api: 'https://generativelanguage.googleapis.com/v1beta/models/',
+  timeoutMs: 30000,
+  maxAlternatives: 2
 };
 
-/* ------------------------------------------------------------------ demo -- */
-
-function hashString(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
+/* The key he pasted in Settings, or an empty string. */
+function geminiKey() {
+  const k = (state && state.settings && state.settings.geminiKey) || '';
+  return String(k).replace(/\s+/g, '');
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function recognitionReady() {
+  return geminiKey().length >= 20;
+}
 
-async function recognizeDemo(imageDataUrl, foods) {
-  // A photo always lands on the same dish, so the demo feels consistent.
-  const sample = imageDataUrl.slice(0, 4096) + '|' + imageDataUrl.length;
+/* --------------------------------------------------------------- prompt -- */
 
-  // ?dish=koshari in the URL forces a dish — handy for trying the flow.
-  const forced = new URLSearchParams(location.search).get('dish');
-  if (forced && foods.some((f) => f.id === forced)) {
-    await sleep(1400);
-    return {
-      foodId: forced,
-      confidence: 0.96,
-      alternatives: pickAlternatives(foods, forced, 2, 0.42),
-      demo: true
-    };
+function dishLines(foods) {
+  return foods.map((f) => f.id + ' | ' + (f.ar || '') + ' | ' + (f.en || '')).join('\n');
+}
+
+function buildPrompt(foods) {
+  return [
+    'You are looking at one photo of food, taken on a phone by an Egyptian user.',
+    'Name the dish in the photo using ONLY the dish list below.',
+    '',
+    'Rules:',
+    '1. Pick the single best match from the list. Use its exact id.',
+    '2. confidence is your own honest probability from 0 to 1 that the dish is what you named.',
+    '3. If the photo does not clearly show a dish from the list, or you cannot tell,',
+    '   set foodId to "" and confidence to a number below 0.4. Do not guess to be helpful.',
+    '4. alternatives: up to 2 other ids from the list that could be it, most likely first,',
+    '   each with its own confidence. Leave the array empty if nothing else fits.',
+    '',
+    'Answer with JSON only, no text around it, in this exact shape:',
+    '{"foodId":"<id>","confidence":0.0,"alternatives":[{"foodId":"<id>","confidence":0.0}]}',
+    '',
+    'DISH LIST (id | Arabic | English):',
+    dishLines(foods)
+  ].join('\n');
+}
+
+/* --------------------------------------------------------------- helpers -- */
+
+function readJson(text) {
+  let s = String(text || '').trim();
+  s = s.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  const a = s.indexOf('{');
+  const b = s.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
+}
+
+function conf(v) {
+  const n = Number(v);
+  if (!isFinite(n) || n < 0) return null;
+  const x = n > 1 ? n / 100 : n;
+  return Math.round(clamp(x, 0, 1) * 100) / 100;
+}
+
+function pickId(value, foods) {
+  if (!value) return null;
+  const q = String(value).trim().toLowerCase();
+  const hit = foods.find((f) =>
+    String(f.id).toLowerCase() === q ||
+    String(f.en || '').toLowerCase() === q ||
+    String(f.ar || '').trim() === String(value).trim()
+  );
+  return hit ? hit.id : null;
+}
+
+function fail(code, message) {
+  const e = new Error(message || code);
+  e.code = code;
+  return e;
+}
+
+/* ----------------------------------------------------------------- call -- */
+
+async function callModel(model, key, body, signal) {
+  const res = await fetch(RECOGNITION.api + model + ':generateContent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify(body),
+    signal: signal
+  });
+
+  if (res.ok) return res.json();
+
+  let detail = '';
+  try { detail = (await res.text() || '').slice(0, 400); } catch (e) { detail = ''; }
+
+  if (res.status === 404) throw fail('model', 'model not found: ' + model);
+  if (res.status === 429) throw fail('quota', 'too many requests');
+  if (res.status === 400 || res.status === 401 || res.status === 403) {
+    if (/API key|api_key|credential|permission|PERMISSION|UNAUTHENTICATED/i.test(detail)) {
+      throw fail('key', 'the key was refused');
+    }
+    throw fail('bad', 'the request was refused');
   }
+  throw fail('server', 'the model answered ' + res.status);
+}
 
-  const candidates = foods.filter((f) => f.photo);
-  const h = hashString(sample);
-  const chosen = candidates[h % candidates.length];
+/* ---------------------------------------------------------------- main -- */
 
-  await sleep(1200 + (h % 600));
+async function recognizePlate(imageDataUrl, foods) {
+  const key = geminiKey();
+  if (!key) return null;
 
-  return {
-    foodId: chosen.id,
-    confidence: 0.86 + (h % 9) / 100,
-    alternatives: pickAlternatives(candidates, chosen.id, 2, 0.38),
-    demo: true
+  const list = Array.isArray(foods) ? foods : [];
+  if (!list.length) return null;
+
+  const m = String(imageDataUrl || '').match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i);
+  if (!m) throw fail('bad', 'no image to send');
+
+  const body = {
+    contents: [{
+      role: 'user',
+      parts: [
+        { text: buildPrompt(list) },
+        { inlineData: { mimeType: m[1], data: m[2] } }
+      ]
+    }],
+    generationConfig: { temperature: 0.1, responseMimeType: 'application/json', maxOutputTokens: 400 },
+    safetySettings: []
   };
-}
 
-function pickAlternatives(list, excludeId, count, base) {
-  const out = [];
-  const rest = list.filter((f) => f.id !== excludeId);
-  if (!rest.length) return out;
-  const start = hashString(excludeId) % rest.length;
-  for (let i = 0; i < count && i < rest.length; i++) {
-    out.push({
-      foodId: rest[(start + i) % rest.length].id,
-      confidence: Math.max(0.05, base - i * 0.07)
-    });
-  }
-  return out;
-}
-
-/* ------------------------------------------------------------------ live -- */
-
-async function recognizeLive(imageDataUrl, foods) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), RECOGNITION.timeoutMs);
 
+  let data = null;
+  let last = null;
   try {
-    const res = await fetch(RECOGNITION.endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image: imageDataUrl, language: document.documentElement.lang }),
-      signal: controller.signal
-    });
-    if (!res.ok) throw new Error('Recognition failed (' + res.status + ')');
-    const data = await res.json();
-
-    // The proxy may answer with a dish name instead of an id.
-    let foodId = data.foodId || null;
-    if (!foodId && data.name) {
-      const q = String(data.name).toLowerCase();
-      const match = foods.find(
-        (f) => f.id === q || f.en.toLowerCase() === q || f.ar === data.name
-      );
-      foodId = match ? match.id : null;
+    for (const model of RECOGNITION.models) {
+      try {
+        data = await callModel(model, key, body, controller.signal);
+        last = null;
+        break;
+      } catch (e) {
+        last = e;
+        // A model that is missing or does not take this request is worth a retry
+        // on the next name. A refused key or a full quota is not.
+        if (e.code !== 'model' && e.code !== 'bad') throw e;
+      }
     }
-    if (!foodId || !foods.some((f) => f.id === foodId)) {
-      throw new Error('The model did not return a dish from the list');
-    }
-
-    return {
-      foodId,
-      confidence: typeof data.confidence === 'number' ? data.confidence : 0.8,
-      alternatives: Array.isArray(data.alternatives) ? data.alternatives : [],
-      demo: false
-    };
+    if (!data && last) throw last;
+  } catch (e) {
+    if (e.name === 'AbortError') throw fail('timeout', 'the model took too long');
+    if (e instanceof TypeError) throw fail('network', 'no connection');
+    throw e;
   } finally {
     clearTimeout(timer);
   }
-}
 
-/* ------------------------------------------------------------------ main -- */
+  const cand = (data.candidates && data.candidates[0]) || null;
+  const parts = (cand && cand.content && cand.content.parts) || [];
+  const text = parts.map((p) => p.text || '').join('');
+  const json = readJson(text);
+  if (!json) throw fail('bad', 'the model did not answer with JSON');
 
-async function recognizePlate(imageDataUrl, foods) {
-  if (RECOGNITION.mode === 'live' && RECOGNITION.endpoint) {
-    return recognizeLive(imageDataUrl, foods);
-  }
-  return recognizeDemo(imageDataUrl, foods);
+  const foodId = pickId(json.foodId, list);
+  const confidence = conf(json.confidence);
+
+  const alternatives = (Array.isArray(json.alternatives) ? json.alternatives : [])
+    .map((a) => {
+      const id = pickId(a && (a.foodId || a.id || a.name_ar || a.name), list);
+      return id ? { foodId: id, confidence: conf(a.confidence) } : null;
+    })
+    .filter((a) => a && a.foodId !== foodId)
+    .slice(0, RECOGNITION.maxAlternatives);
+
+  if (!foodId) return { unsure: true, alternatives: alternatives };
+
+  return {
+    foodId: foodId,
+    confidence: confidence,
+    alternatives: alternatives
+  };
 }
