@@ -112,10 +112,18 @@ const I18N = {
   en: {
     tagline: 'Know what you eat.',
     addMeal: 'Add meal',
+    addMealTitle: 'Add a meal',
+    addMealSub: 'Photograph it, or find it in the list.',
+    entryPhoto: 'Photograph the dish',
+    entryPhotoSub: 'The camera opens straight away',
+    entryList: 'Search the food list',
+    entryListSub: '{n} dishes, or add your own',
     greetingMorning: 'Good morning, Captain',
     greetingAfternoon: 'Good afternoon, Captain',
     greetingEvening: 'Good evening, Captain',
     kcalLeft: 'kcal left today',
+    kcalEaten: 'kcal eaten today',
+    ofTargetOver: 'of {n} · {d} over',
     kcalOver: 'kcal over today',
     ofTarget: 'of {n}',
     protein: 'Protein', carbs: 'Carbs', fat: 'Fat',
@@ -191,11 +199,19 @@ const I18N = {
   ar: {
     tagline: 'اعرف بتاكل إيه',
     addMeal: 'ضيف وجبة',
+    addMealTitle: 'ضيف وجبة',
+    addMealSub: 'صوّر الطبق، أو دوّر عليه في القايمة.',
+    entryPhoto: 'صوّر الطبق',
+    entryPhotoSub: 'الكاميرا تفتح على طول',
+    entryList: 'دوّر في قايمة الأكل',
+    entryListSub: '{n} طبق، أو ضيف أكل من عندك',
     greetingMorning: 'صباح الخير يا كابتن',
     greetingAfternoon: 'مساء الخير يا كابتن',
     greetingEvening: 'مساء الخير يا كابتن',
     kcalLeft: 'سعرة فاضلة النهاردة',
     kcalOver: 'سعرة زيادة النهاردة',
+    kcalEaten: 'سعرة اتاكلت النهاردة',
+    ofTargetOver: 'من {n} · زيادة {d}',
     ofTarget: 'من {n}',
     protein: 'بروتين', carbs: 'كارب', fat: 'دهون',
     todaysMeals: 'أكل النهاردة',
@@ -683,14 +699,19 @@ function renderHome() {
 
   const key = dayKey();
   const tot = totalsFor(key);
-  const left = s.kcal - tot.kcal;
 
-  $('kcalLeft').textContent = fmt(Math.abs(Math.round(left)));
-  $('kcalLeftLabel').textContent = t(left >= 0 ? 'kcalLeft' : 'kcalOver');
-  $('kcalTarget').textContent = t('ofTarget', { n: fmt(s.kcal) });
+  // The ring fills as he eats: empty at the start of the day, full at the goal.
+  // The number inside is what he has eaten, and the goal sits under it.
+  const eaten = Math.max(0, Math.round(tot.kcal));
+  const over = eaten > s.kcal;
 
-  const over = left < 0;
-  const frac = over ? 1 : clamp(left / s.kcal, 0, 1);
+  $('kcalLeft').textContent = fmt(eaten);
+  $('kcalLeftLabel').textContent = t('kcalEaten');
+  $('kcalTarget').textContent = over
+    ? t('ofTargetOver', { n: fmt(s.kcal), d: fmt(eaten - s.kcal) })
+    : t('ofTarget', { n: fmt(s.kcal) });
+
+  const frac = over ? 1 : clamp(eaten / s.kcal, 0, 1);
   const ring = $('ringFill');
   ring.style.strokeDasharray = RING_LEN;
   ring.style.strokeDashoffset = RING_LEN * (1 - frac);
@@ -1581,6 +1602,42 @@ function renderDiary() {
 
 /* ---------------------------------------------------------------- sheets -- */
 
+/* Tapping + asks which way he wants to add a meal instead of opening the camera
+   by itself: photograph it, or find it in the list. Two cards, the camera dark
+   on top, because the two paths are two different places and not two settings. */
+function openAddSheet() {
+  const count = fmt((window.FOODS || []).length + (state.custom || []).length);
+  const sheet = openSheet(
+    '<h2>' + t('addMealTitle') + '</h2>' +
+    '<p class="sub">' + t('addMealSub') + '</p>' +
+    '<button class="entry-card is-primary" data-entry="photo">' +
+      '<span class="entry-ico"><i data-lucide="camera"></i></span>' +
+      '<span class="entry-text"><strong>' + t('entryPhoto') + '</strong>' +
+      '<small>' + t('entryPhotoSub') + '</small></span>' +
+      '<span class="entry-go"><i data-lucide="chevron-left"></i></span>' +
+    '</button>' +
+    '<button class="entry-card" data-entry="list">' +
+      '<span class="entry-ico"><i data-lucide="search"></i></span>' +
+      '<span class="entry-text"><strong>' + t('entryList') + '</strong>' +
+      '<small>' + t('entryListSub', { n: count }) + '</small></span>' +
+      '<span class="entry-go"><i data-lucide="chevron-left"></i></span>' +
+    '</button>'
+  );
+
+  sheet.addEventListener('click', (ev) => {
+    const card = ev.target.closest('[data-entry]');
+    if (!card) return;
+    closeSheet();
+    if (card.dataset.entry === 'photo') {
+      setCamTab('food');
+      navigate('camera');
+    } else {
+      ui.result = null;          // a fresh add, not a correction of the last one
+      openDishPicker({});
+    }
+  });
+}
+
 function openDishPicker(opts) {
   opts = opts || {};
 
@@ -2152,9 +2209,9 @@ function bindEvents() {
   $('btnPickSearch').addEventListener('click', () => openDishPicker({ forChange: true }));
   $('view-onboarding').addEventListener('input', onObInput);
   $('view-profile').addEventListener('click', onPfClick);
-  $('btnAdd').addEventListener('click', () => { setCamTab('food'); navigate('camera'); });
-  $('btnDiaryAdd').addEventListener('click', () => { setCamTab('food'); navigate('camera'); });
-  $('btnAddMealHome').addEventListener('click', () => { setCamTab('food'); navigate('camera'); });
+  $('btnAdd').addEventListener('click', openAddSheet);
+  $('btnDiaryAdd').addEventListener('click', openAddSheet);
+  $('btnAddMealHome').addEventListener('click', openAddSheet);
   $('btnSettingsTop').addEventListener('click', () => navigate('settings'));
   $('btnSettingsBack').addEventListener('click', () => navigate('profile'));
 
