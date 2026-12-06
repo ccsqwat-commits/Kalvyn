@@ -1011,9 +1011,9 @@ body[data-view="result"] .tabbar { display: none; }
 
 .result-hero {
   position: relative;
-  height: 32dvh;
-  min-height: 236px;
-  max-height: 310px;
+  height: 29dvh;
+  min-height: 226px;
+  max-height: 280px;
   background: var(--night);
   flex: none;
 }
@@ -1078,6 +1078,27 @@ body[data-view="result"] .tabbar { display: none; }
 .change-chip svg { width: 14px; height: 14px; }
 .change-chip:active { background: #e8302f; }
 
+.est-pill {
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(255, 91, 58, 0.14);
+  border: 1px solid rgba(255, 91, 58, 0.4);
+  color: var(--ember);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.est-word {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--muted-2);
+  text-align: center;
+}
+
 .demo-pill {
   padding: 6px 9px;
   border-radius: 8px;
@@ -1089,14 +1110,16 @@ body[data-view="result"] .tabbar { display: none; }
   line-height: 1;
 }
 
-.result-body { padding: 4px var(--pad) 0; }
+/* The log bar is fixed over this view, so the content ends above it instead of
+   running underneath: the padding is the bar plus a margin. */
+.result-body { padding: 4px var(--pad) calc(102px + var(--safe-bottom)); }
 
 .result-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  margin: 8px 0 16px;
+  margin: 6px 0 12px;
 }
 
 .dish-name {
@@ -1186,7 +1209,7 @@ html[lang="ar"] .dish-name { letter-spacing: 0; font-weight: 800; }
 
 .portion-card {
   margin-top: 10px;
-  padding: 12px 13px 14px;
+  padding: 11px 13px 13px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -1255,7 +1278,7 @@ html[lang="ar"] .dish-name { letter-spacing: 0; font-weight: 800; }
 }
 
 .q-label {
-  margin: 15px 2px 9px;
+  margin: 10px 2px 8px;
   font-size: 14.5px;
   color: var(--muted);
   font-weight: 500;
