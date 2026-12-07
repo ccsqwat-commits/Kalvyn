@@ -991,6 +991,30 @@ window.FOODS = [
     photo: true
   },
   {
+    id: "fried-chicken-thigh", en: "Fried chicken thigh", ar: "ورك فراخ مقلي", cuisine: "egypt",
+    per100: { kcal: 220, p: 17.5, c: 6, f: 14 },
+    piece: 115,
+    counts: [1,2,3],
+    pieceName: "وركة", pieceName2: "وركتين", pieceNameN: "ورك",
+    photo: true
+  },
+  {
+    id: "fried-chicken-wing", en: "Fried chicken wing", ar: "جناح فراخ مقلي", cuisine: "egypt",
+    per100: { kcal: 237, p: 19, c: 6.5, f: 15 },
+    piece: 75,
+    counts: [1,2,3],
+    pieceName: "جناح", pieceName2: "جناحين", pieceNameN: "أجنحة",
+    photo: true
+  },
+  {
+    id: "fried-chicken-drumstick", en: "Fried chicken drumstick", ar: "دبوس فراخ مقلي", cuisine: "egypt",
+    per100: { kcal: 211, p: 18.4, c: 6, f: 12.6 },
+    piece: 85,
+    counts: [1,2,3],
+    pieceName: "دبوسة", pieceName2: "دباستين", pieceNameN: "دبابيس",
+    photo: true
+  },
+  {
     id: "nuggets", en: "Chicken nuggets", ar: "ناجتس", cuisine: "egypt",
     per100: { kcal: 318, p: 22.4, c: 12.7, f: 19.2 },
     piece: 18,
@@ -1395,6 +1419,24 @@ window.FOODS = [
    Images are served from Wikimedia's CDN; nothing is bundled with the app.
    Full credits: Settings > Credits. */
 
+/* ------------------------------------------------------------ dish photos --
+   A dish photo can also live in the repo as a file: one file per dish, uploaded
+   once. This map says which file belongs to which dish, and every screen that
+   draws a dish photo reads it. An empty value means there is no file yet: the
+   app falls back to the photo built into this file, then to the letter tile, so
+   an empty value and a file that is not there both stay harmless. */
+var PHOTO_DIR = '';   // the folder in the repo; '' when the files sit at the root
+window.DISH_PHOTOS = {
+  gizzards: 'file_000000007a608210a4936753c2a3bfa4.png',
+  butter: 'file_00000000fc688210ac6c82b6865aea39.png',
+  belleela: 'file_00000000c0ec81f4b052d61395787544.png',
+  'hummus-sham': 'file_00000000a3f48210b631026ccb1f10bb.png',
+  carob: 'file_00000000f74c81f4b1938a92e2282100.png',
+  licorice: 'file_00000000ee64821080e1d62621725675.png',
+  arugula: 'file_000000004d1481f4b101ad16517fc7fd.png',
+  'potato-meat': 'file_0000000011e88210bf1c8253d06eafa5.png'
+};
+
 window.DISH_IMAGES = {
   apple: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Whole_apple_and_bitten_apple.jpg/250px-Whole_apple_and_bitten_apple.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Whole_apple_and_bitten_apple.jpg/960px-Whole_apple_and_bitten_apple.jpg', credit: 'صورة: Lucíola Correia · CC BY 2.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Whole_apple_and_bitten_apple.jpg' },
   apricot: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Apricots.jpg/250px-Apricots.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Apricots.jpg/960px-Apricots.jpg', credit: 'صورة: Fir0002 · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Apricots.jpg' },
@@ -1556,6 +1598,9 @@ window.DISH_IMAGES = {
   "burger": { thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Big_Mac_hamburger.jpg/250px-Big_Mac_hamburger.jpg", hero: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Big_Mac_hamburger.jpg/960px-Big_Mac_hamburger.jpg", credit: "صورة: Evan-Amos · CC0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Big_Mac_hamburger.jpg" },
   "pizza-slice": { thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Two_pizza_slices.jpg/250px-Two_pizza_slices.jpg", hero: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Two_pizza_slices.jpg/960px-Two_pizza_slices.jpg", credit: "صورة: Douglas Perkins · CC0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Two_pizza_slices.jpg" },
   "fried-chicken": { thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Fried-Chicken-Set.jpg/250px-Fried-Chicken-Set.jpg", hero: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Fried-Chicken-Set.jpg/960px-Fried-Chicken-Set.jpg", credit: "صورة: Evan-Amos · CC0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Fried-Chicken-Set.jpg" },
+  "fried-chicken-thigh": { thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Fried-Chicken-Set.jpg/250px-Fried-Chicken-Set.jpg", hero: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Fried-Chicken-Set.jpg/960px-Fried-Chicken-Set.jpg", credit: "صورة: Evan-Amos · CC0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Fried-Chicken-Set.jpg" },
+  "fried-chicken-wing": { thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Fried-Chicken-Set.jpg/250px-Fried-Chicken-Set.jpg", hero: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Fried-Chicken-Set.jpg/960px-Fried-Chicken-Set.jpg", credit: "صورة: Evan-Amos · CC0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Fried-Chicken-Set.jpg" },
+  "fried-chicken-drumstick": { thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Fried-Chicken-Set.jpg/250px-Fried-Chicken-Set.jpg", hero: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Fried-Chicken-Set.jpg/960px-Fried-Chicken-Set.jpg", credit: "صورة: Evan-Amos · CC0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Fried-Chicken-Set.jpg" },
   "nuggets": { thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Chicken_nuggets_on_a_plate.jpg/250px-Chicken_nuggets_on_a_plate.jpg", hero: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Chicken_nuggets_on_a_plate.jpg/960px-Chicken_nuggets_on_a_plate.jpg", credit: "صورة: Jiafei Slay Queen · CC0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Chicken_nuggets_on_a_plate.jpg" },
   "hotdog": { thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Hot_dog_01.jpg/250px-Hot_dog_01.jpg", hero: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Hot_dog_01.jpg/960px-Hot_dog_01.jpg", credit: "صورة: stu_spivack · CC BY-SA 2.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Hot_dog_01.jpg" },
   "pasta-mince": { thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Home-made_pasta_bolognese.jpg/250px-Home-made_pasta_bolognese.jpg", hero: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Home-made_pasta_bolognese.jpg/960px-Home-made_pasta_bolognese.jpg", credit: "صورة: JIP · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Home-made_pasta_bolognese.jpg" },
@@ -1648,6 +1693,9 @@ window.DISH_ALIASES = {
   "feteer": "فطير مشلتت",
   "fino": "خبز فينو خبز ابيض",
   "fried-chicken": "فرايد تشيكن دجاج مقلي بروستد",
+  "fried-chicken-thigh": "ورك فراخ ورك فراخ مقلي وركة ورك دجاج مقلي فخدة",
+  "fried-chicken-wing": "جناح فراخ جناح فراخ مقلي أجنحة اجنحة دجاج مقلي",
+  "fried-chicken-drumstick": "دبوس فراخ دبوس فراخ مقلي دبوسة دبابيس ساق فراخ",
   "fries": "بطاطس مقلية بطاطس مقليه",
   "ful-egg": "بيض بالفول فول ببيض",
   "ful-sandwich": "ساندويتش سندوتش فول بالعيش",
@@ -2693,17 +2741,60 @@ const CUISINE_LABEL = {
 
 function dishImage(id) { return DISH_IMAGES[id] || null; }
 
+/* The file for a dish, when the map names one. Empty string when it does not. */
+function dishPhoto(id) {
+  var m = window.DISH_PHOTOS || {};
+  var f = id ? m[id] : '';
+  return f ? PHOTO_DIR + f : '';
+}
+/* What to put in src: the file first, the photo built into this file second. */
+function dishPhotoSrc(id) {
+  return dishPhoto(id) || (DISH_IMAGES[id] && DISH_IMAGES[id].thumb) || '';
+}
+
+/* One row of a chat answer: the dish file when the map names one, the built-in
+   photo when it does not, nothing at all when neither exists. */
+function chatPartImg(p) {
+  var file = dishPhoto(p.foodId);
+  var src = file || p.thumb;
+  if (!src) return '';
+  var fb = (file && p.thumb) ? ' data-fb="' + esc(p.thumb) + '"' : '';
+  return '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async"' + fb + '>';
+}
+
+/* A file that is not there must never leave a broken image on the screen. The
+   fallback is the photo built into this file, then the letter tile, then
+   nothing. Image errors do not bubble, so this listens on the way down. */
+document.addEventListener('error', function (ev) {
+  var img = ev.target;
+  if (!img || img.tagName !== 'IMG') return;
+  var fb = img.getAttribute('data-fb');
+  if (fb) { img.removeAttribute('data-fb'); img.src = fb; return; }
+  var letter = img.getAttribute('data-tile');
+  if (letter !== null && img.parentNode && String(img.parentNode.className).indexOf('dish-thumb') >= 0) {
+    var span = img.parentNode;
+    span.className = 'dish-thumb is-empty is-' + (img.getAttribute('data-tile-c') || 'basic');
+    span.innerHTML = '<span>' + esc(letter) + '</span>';
+    return;
+  }
+  img.style.display = 'none';
+  if (img.id === 'resultImg') img.style.visibility = 'hidden';
+}, true);
+
 function cuisineLabel(c) {
   const l = CUISINE_LABEL[c] || CUISINE_LABEL.basic;
   return state.settings.lang === 'ar' ? l.ar : l.en;
 }
 
 function dishThumbHtml(f) {
-  const im = dishImage(f.id);
-  if (im) {
-    return '<span class="dish-thumb"><img src="' + esc(im.thumb) + '" alt="" width="46" height="46" loading="lazy"></span>';
-  }
+  const src = dishPhotoSrc(f.id);
   const initial = (foodName(f) || '?').trim().charAt(0);
+  if (src) {
+    const im = dishImage(f.id);
+    const fb = (dishPhoto(f.id) && im) ? ' data-fb="' + esc(im.thumb) + '"' : '';
+    return '<span class="dish-thumb"><img src="' + esc(src) + '" alt="" width="46" height="46" loading="lazy" decoding="async"' +
+      fb + ' data-tile="' + esc(initial) + '" data-tile-c="' + esc(f.cuisine || 'basic') + '"></span>';
+  }
   return '<span class="dish-thumb is-empty is-' + esc(f.cuisine || 'basic') + '"><span>' + esc(initial) + '</span></span>';
 }
 
@@ -2886,8 +2977,13 @@ function mealThumbHtml(e) {
   if (e.thumb) return '<img class="meal-thumb" src="' + e.thumb + '" alt="">';
   // No photo of his own plate: use the dish photo from the list, so a logged
   // meal looks like the dish he picked instead of a coloured letter tile.
+  const file = dishPhoto(e.foodId);
   const dish = dishImage(e.foodId);
-  if (dish) return '<img class="meal-thumb" src="' + esc(dish.thumb) + '" alt="" loading="lazy">';
+  const src = file || (dish ? dish.thumb : '');
+  if (src) {
+    const fb = (file && dish) ? ' data-fb="' + esc(dish.thumb) + '"' : '';
+    return '<img class="meal-thumb" src="' + esc(src) + '" alt="" loading="lazy" decoding="async"' + fb + '>';
+  }
   const kind = dominantMacro(getFood(e.foodId));
   const icon = { protein: 'beef', carbs: 'wheat', fat: 'droplet', mixed: 'utensils' }[kind];
   return '<span class="meal-thumb is-' + kind + '"><i data-lucide="' + icon + '"></i></span>';
@@ -3672,7 +3768,15 @@ function renderResult() {
   const img = $('resultImg');
   const valid = typeof r.image === 'string' && r.image.indexOf('data:image/') === 0;
   const photo = valid ? null : dishImage(r.foodId);
+  const file = valid ? '' : dishPhoto(r.foodId);
+  img.removeAttribute('data-fb');
+  img.style.display = '';
   if (valid) { img.src = r.image; img.style.visibility = 'visible'; }
+  else if (file) {
+    img.src = file;
+    if (photo) img.setAttribute('data-fb', photo.hero);
+    img.style.visibility = 'visible';
+  }
   else if (photo) { img.src = photo.hero; img.style.visibility = 'visible'; }
   else { img.removeAttribute('src'); img.style.visibility = 'hidden'; }
 
@@ -6153,7 +6257,7 @@ function chatReplyHtml(res, isLast) {
   const tot = chatTotals(res);
   const rows = parts.map((p, i) => {
     const sub = amountText(p);
-    const img = p.thumb ? '<img src="' + esc(p.thumb) + '" alt="">' : '';
+    const img = chatPartImg(p);
     const open = isLast && chatOpen === i;
     const tag = p.foodId ? '' : '<span class="chat-tag">' + esc(t('chatEst')) + '</span>';
     return '<div class="chat-item">' + img +
@@ -6356,7 +6460,7 @@ function chatResItemsNode(r) {
   const parts = r.parts || [];
   const rows = parts.map((p) => {
     const sub = amountText(p);
-    const img = p.thumb ? '<img src="' + esc(p.thumb) + '" alt="">' : '';
+    const img = chatPartImg(p);
     return '<div class="chat-item">' + img +
       '<div class="chat-item-main"><b>' + esc(p.dish) + '</b>' +
       '<div class="chat-item-sub"><span>' + esc(sub) + '</span></div></div>' +
@@ -6401,7 +6505,7 @@ init();
    -------------------------------------------------------------------------- */
 function creditsCountValue() {
   if (typeof DISH_IMAGES === 'undefined' || !DISH_IMAGES) return 0;
-  return allFoods().filter((f) => DISH_IMAGES[f.id]).length;
+  return allFoods().filter((f) => DISH_IMAGES[f.id] || dishPhoto(f.id)).length;
 }
 
 function updateCreditsCount() {
@@ -6413,9 +6517,9 @@ function renderCredits() {
   const box = $('creditsList');
   if (!box) return;
   const rows = allFoods()
-    .filter((f) => DISH_IMAGES[f.id])
+    .filter((f) => DISH_IMAGES[f.id] || dishPhoto(f.id))
     .map((f) => {
-      const im = DISH_IMAGES[f.id];
+      const im = DISH_IMAGES[f.id] || { own: true };
       const lic = im.credit ? im.credit.replace(/^صورة:\s*/, '') : (im.own ? (state.settings.lang === 'ar' ? 'صورة خاصة' : 'Own photo') : 'CC0 / public domain');
       return '<a class="credit-row" href="' + esc(im.creditUrl || '#') + '" target="_blank" rel="noopener">' +
         '<span class="credit-name">' + esc(foodName(f)) + '</span>' +
@@ -6606,7 +6710,7 @@ var PLATE_AI = (function () {
     '',
     'THE EGYPTIAN KITCHEN: THE NAMES TO USE',
     'The app keeps its own numbers for every dish named below. When the food in the photo is one of them, use that exact name: a name the app does not know cannot be given its own numbers, and has to fall back to your estimate of it.',
-    'Breakfast and street: فول مدمس، فول بالبيض، فول بالزيت الحار، طعمية، كشري، بصارة، حواوشي، فطير مشلتت، ساندوتش فول، ساندوتش طعمية، ساندوتش كبدة، ساندوتش سجق، ساندوتش شاورما، شاورما فراخ، شاورما لحمة، برجر، بيتزا (شريحة)، بروستد، ناجتس، هوت دوج، حمص الشام، ترمس، بليلة.',
+    'Breakfast and street: فول مدمس، فول بالبيض، فول بالزيت الحار، طعمية، كشري، بصارة، حواوشي، فطير مشلتت، ساندوتش فول، ساندوتش طعمية، ساندوتش كبدة، ساندوتش سجق، ساندوتش شاورما، شاورما فراخ، شاورما لحمة، برجر، بيتزا (شريحة)، بروستد، ورك فراخ مقلي، جناح فراخ مقلي، دبوس فراخ مقلي، ناجتس، هوت دوج، حمص الشام، ترمس، بليلة.',
     'Home cooking: ملوخية، بامية، قلقاس بالسلق، خبيزة، سبانخ، فاصوليا بيضاء، بازلا بالجزر، فاصوليا خضراء، مسقعة، بتنجان مقلي، كوسة محشي، محشي ورق عنب، محشي كرومب، محشي فلفل، محشي باذنجان، بط محشي، رقاق باللحمة، مكرونة بشاميل، مكرونة بالصوص، مكرونة باللحمة المفرومة، شوربة عدس، لسان عصفور، شوربة فراخ، شوربة خضار، فتة، أرز معمر، رز أبيض، رز بالشعرية، رز صيادية، بطاطس بالفرن، بطاطس محمرة، بطاطس مسلوقة، بطاطس باللحمة، فراخ بالبطاطس، فراخ مشوية، صدور فراخ مشوية، حمام محشي، ممبار، كوارع، كبدة إسكندراني، كبدة بلدي، كبدة فراخ، قوانص، سجق إسكندراني، كفتة، كباب، ريش غنم، ستيك، طاجن دجاج، فراخ بانيه.',
     'Fish: سمك مقلي، سمك مشوي، سمك بوري مشوي، سمك بلطي مشوي، سردين، رنجة، فسيخ، جمبري، كاليماري، تونة.',
     'Eggs, dairy and bread: بيض مقلي، بيض مسلوق، أومليت، عجة بالخضار، جبنة دمياطي، جبنة بيضاء، جبنة رومي، جبنة قريش، زبادي، لبنة، حلوم مشوي، قشطة، زبدة، سمنة، لبن كامل، لبن رايب، لبن شوكولاتة، عيش بلدي، عيش فينو، عيش سن، توست، بسطرمة.',
@@ -7213,7 +7317,7 @@ var PLATE_AI = (function () {
       '',
       '0. type: what his message is. "meal" when he tells you what he ate. "fix" when he is changing the meal you gave him a moment ago. "talk" for anything else he says to you, whether it is about food or not. When a correction does not say what to change, answer talk with one short line asking him what he wants changed.',
       '1. Split what he wrote into the parts he actually named: the bread, the egg, the tea. Every part gets its own entry in components, with its own weight in grams and its own per-100 g numbers.',
-      '2. The weight comes from what he said and from the standard Egyptian portion for that food, never from a plate you cannot see. Sizes to check yourself against: a baladi loaf 90 g, a fino roll 60 g, a slice of toast 30 g, an egg 55 g, a boiled potato 120 g, a cup of tea or coffee 240 ml, a glass of juice 250 ml, a tablespoon of sugar 12 g, a tablespoon of oil 13.5 g, a spoon of honey 21 g, a piece of white cheese 30 g, a ful sandwich 200 g. If he said two, use two of them.',
+      '2. The weight comes from what he said and from the standard Egyptian portion for that food, never from a plate you cannot see. Sizes to check yourself against: a baladi loaf 90 g, a fino roll 60 g, a slice of toast 30 g, an egg 55 g, a fried chicken thigh 115 g, a fried chicken drumstick 85 g, a chicken wing 75 g, a boiled potato 120 g, a cup of tea or coffee 240 ml, a glass of juice 250 ml, a tablespoon of sugar 12 g, a tablespoon of oil 13.5 g, a spoon of honey 21 g, a piece of white cheese 30 g, a ful sandwich 200 g. If he said two, use two of them.',
       '2b. unit: "ml" for anything he drinks, "g" for anything he eats. The amount of a drink is its volume, never its weight: a cup of tea or coffee 240, a glass of juice 250, a can 330, a bottle 500. A drink is never grams.',
       '3. said: the words he used for that amount, exactly as he wrote them, in Arabic: "رغيفين", "كوباية", "معلقة". The app shows them beside the grams.',
       '4. If he named something the app does not know, a home dish or a brand, still give it numbers, and say in assumption that it is an estimate.',
@@ -7378,7 +7482,7 @@ var PLATE_AI = (function () {
     throw last || fail('empty', 'no model answered', 0, {});
   }
 
-  /* What he said, turned into the same shape a photo gives back  /* What he said, turned into the same shape a photo gives back, so the result
+  /* What he said, turned into the same shape a photo gives back, so the result
      screen, the diary and the totals never learn which way the meal arrived. */
   async function recognizeText(text, prev) {
     if (!ready()) return null;
