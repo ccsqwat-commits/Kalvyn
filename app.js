@@ -1937,6 +1937,7 @@ const I18N = {
     camTip5: 'Leave the food as it is, do not pile it up on itself',
     camTipsGo: 'Got it, open the camera',
     aiEstimateNote: 'These numbers are the model\'s estimate for this dish, not from the food list.',
+    aiNotListed: 'Not in the list, these numbers are the photo\'s estimate',
     sampleMatch: 'Sample match',
     editName: 'Edit name',
     calories: 'Calories',
@@ -2067,6 +2068,7 @@ const I18N = {
     camTip5: 'سيب الأكل زي ما هو، متكوّموش فوق بعضه',
     camTipsGo: 'تمام، افتح الكاميرا',
     aiEstimateNote: 'الأرقام دي تقدير الموديل للطبق، مش من قايمة الأكل. عدّل الجرامات لو شايفها بعيدة.',
+    aiNotListed: 'مش في القايمة، الأرقام تقدير من الصورة',
     sampleMatch: 'تطابق تجريبي',
     editName: 'تعديل الاسم',
     calories: 'سعرات',
@@ -3192,13 +3194,23 @@ function aiResult(res, hero, thumb) {
   // the sum of its parts, and its portion is grams only.
   const inList = res.mixed ? null : matchFood(res.dish);   // the list's numbers win
   const food = inList || makeAiFood(res);      // otherwise the model's own
+  // Is there a list dish behind these numbers at all? A dish the list does not
+  // know, or a plate whose every part fell back to the model, is the app
+  // guessing. It says so, and it does not wear the model's own percentage: the
+  // model saying it is sure is not evidence that it is right.
+  const parts = res.components || [];
+  const unlisted = res.mixed ? !parts.some((c) => c.fromList) : !inList;
+  const conf = typeof res.confidence === 'number' ? res.confidence : null;
   return {
     foodId: food.id,
     grams: res.portionGrams || defPortion(food),
     oil: 'little',                             // the model's per-100 g already counts the fat
     name: foodName(food),
-    confidence: typeof res.confidence === 'number' ? res.confidence : null,
+    confidence: unlisted && conf !== null ? Math.min(conf, 0.4) : conf,
     ai: true,
+    unlisted: unlisted,                        // nothing in the list stands behind these numbers
+    mixed: !!res.mixed,
+    modelPer100: res.per100 || null,           // what the model said, in case he renames it
     estimate: !inList,                         // the numbers are the model's
     estGrams: !!res.portionGrams,              // the weight is its read of the plate
     unitMode: res.portionGrams ? 'g' : undefined,   // the estimate is a weight, not a count of pieces
@@ -3233,7 +3245,7 @@ function openResult(opts) {
    of the card, and nothing else on the screen moves. */
 function aiEstimateLines() {
   let range = $('aiRange');
-  if (range) return { range: range, conf: $('aiConf'), assume: $('aiAssume'), warn: $('aiWarn') };
+  if (range) return { range: range, conf: $('aiConf'), assume: $('aiAssume'), warn: $('aiWarn'), note: $('aiNote') };
   const card = $('portionCard');
   const est = $('gramsEst');
   if (!card || !est) return null;
@@ -3248,7 +3260,10 @@ function aiEstimateLines() {
     '#aiConf b{font-size:14px;font-weight:800;color:var(--text);}' +
     '#aiConf.is-low b{color:var(--sun-ink);}' +
     '#aiWarn{margin-top:6px;text-align:center;font-size:11px;line-height:1.5;color:var(--sun-ink);}' +
-    '#aiAssume{margin-top:5px;text-align:center;font-size:11px;line-height:1.5;color:var(--muted-2);}';
+    '#aiAssume{margin-top:5px;text-align:center;font-size:11px;line-height:1.5;color:var(--muted-2);}' +
+    '#aiNote{margin-top:9px;text-align:center;}' +
+    '#aiNote span{display:inline-block;padding:6px 12px;border-radius:999px;border:1px dashed var(--line);' +
+      'font-size:11.5px;font-weight:700;line-height:1.5;color:var(--sun-ink);}';
   document.head.appendChild(style);
 
   const mk = (id) => { const p = document.createElement('p'); p.id = id; p.hidden = true; return p; };
@@ -3256,13 +3271,15 @@ function aiEstimateLines() {
   const conf = mk('aiConf');
   const warn = mk('aiWarn');
   const assume = mk('aiAssume');
+  const note = mk('aiNote');
   // under the number, in the order he reads it: the range, how sure it is, the
   // warning when there is one, then what it assumed
   est.parentNode.insertBefore(assume, est.nextSibling);
   est.parentNode.insertBefore(warn, est.nextSibling);
+  est.parentNode.insertBefore(note, est.nextSibling);
   est.parentNode.insertBefore(conf, est.nextSibling);
   est.parentNode.insertBefore(range, est.nextSibling);
-  return { range: range, conf: conf, assume: assume, warn: warn };
+  return { range: range, conf: conf, assume: assume, warn: warn, note: note };
 }
 
 /* How sure the app is of the number on screen, said the only way it can keep
@@ -3285,6 +3302,10 @@ function renderAiEstimate(r, food) {
   nodes.range.hidden = !show;
   nodes.conf.hidden = conf === null;
   nodes.assume.hidden = !show || !r.assumption;
+  // True whether or not the number has been touched: where the numbers came
+  // from does not stop being true when he moves the slider.
+  nodes.note.hidden = !r.unlisted;
+  if (r.unlisted) nodes.note.innerHTML = '<span>' + esc(t('aiNotListed')) + '</span>';
   // Wide range first, then a reason the model actually gave. A clear photo with
   // a tight range never gets told its photo is unclear.
   let warn = show && conf !== null && conf < 60 ? String(r.warnReason || '') : '';
@@ -4306,6 +4327,9 @@ function chooseFood(food, opts) {
     if (r.estimate) r.oil = 'little';   // the list's values assume a little oil
     r.estimate = false;       // a listed dish, with the list's numbers
     r.estGrams = false;       // and the weight is the one on screen
+    r.unlisted = false;       // the list stands behind these numbers now
+    r.mixed = false;
+    r.modelPer100 = null;     // the model's numbers were for the dish it named
     if (!r.grams) r.grams = defPortion(food);
     renderResult();
     return;
@@ -4321,6 +4345,43 @@ function chooseFood(food, opts) {
     image: opts.image || null,
     thumb: opts.thumb || null
   });
+}
+
+/* A name he typed is a correction, and a correction has to move the numbers.
+   A dish the list knows brings its own per-100 g values, its own portion chips
+   and its own name; a name the list does not know stops wearing the old dish's
+   numbers and says on screen that they are the photo's estimate. */
+function renameResult(value) {
+  const r = ui.result;
+  if (!r || !value) return;
+  const cur = getFood(r.foodId);
+  const food = matchFood(value);
+  r.customName = value;
+  r.name = value;
+  if (food && (!cur || food.id !== cur.id)) {
+    r.foodId = food.id;
+    r.estimate = false;
+    r.estGrams = false;
+    r.unlisted = false;
+    r.mixed = false;
+    r.confidence = null;        // his correction, not the model's percentage
+    r.alternatives = [];
+    r.assumption = '';
+    r.gramsLow = null;
+    r.gramsHigh = null;
+    r.warnReason = '';
+    if (!r.grams || r.grams <= 0) r.grams = defPortion(food);
+  } else if (!food && !r.mixed && r.modelPer100) {
+    // Nothing in the list by that name: the model's numbers for the food it
+    // saw, under his name, and the screen says they are the model's.
+    const f = makeAiFood({ dish: value, per100: r.modelPer100, portionGrams: r.grams || 250 });
+    r.foodId = f.id;
+    r.estimate = true;
+    r.unlisted = true;
+    r.assumption = '';
+    if (typeof r.confidence === 'number') r.confidence = Math.min(r.confidence, 0.4);
+  }
+  renderResult();
 }
 
 function deleteFood(id) {
@@ -4474,7 +4535,7 @@ function openDetails() {
       portions +
     '</div>' +
     '<p class="sub" style="margin-top:16px">' +
-      (r.estimate ? t('aiEstimateNote') : (hasOil(food) ? t('oilNote', { kcal: Math.round(OIL_KCAL_PER_G * food.oil), u: unitWord(food) }) + ' ' : '') + t('sourceNote')) +
+      (r.unlisted ? t('aiNotListed') : r.estimate ? t('aiEstimateNote') : (hasOil(food) ? t('oilNote', { kcal: Math.round(OIL_KCAL_PER_G * food.oil), u: unitWord(food) }) + ' ' : '') + t('sourceNote')) +
     '</p>' +
     '<div class="sheet-actions"><button class="btn-ghost" data-close>' + t('cancel') + '</button></div>'
   );
@@ -4900,14 +4961,11 @@ function bindEvents() {
     if (!ui.result) return;
     const input = $('dishNameInput');
     const value = input.value.trim();
-    if (value) {
-      ui.result.name = value;
-      ui.result.customName = value;
-      $('dishName').textContent = value;
-    }
     input.hidden = true;
     $('dishName').hidden = false;
     $('btnEditName').hidden = false;
+    // A new name is a correction, so everything behind it moves with it.
+    if (value) renameResult(value);
   };
   $('dishNameInput').addEventListener('blur', commitName);
   $('dishNameInput').addEventListener('keydown', (ev) => {
@@ -5604,6 +5662,36 @@ var PLATE_AI = (function () {
     '3. Count the fats and the cooking method. One tablespoon of oil is about 13.5 g, 120 kcal and 13.5 g of fat. One small cube of butter is 8-10 g and 57-72 kcal. Pan-fried, boiled and grilled are different foods under the same name.',
     '4. Use real Egyptian values, not generic ones: baladi bread, roumy and rodes cheese, areesh and cottage cheese, chicken and beef liver, ful medames, falafel, sahlab, mahshi, and the pastries.',
     '',
+    'THE EGYPTIAN KITCHEN: THE NAMES TO USE',
+    'The app keeps its own numbers for every dish named below. When the food in the photo is one of them, use that exact name: a name the app does not know cannot be given its own numbers, and has to fall back to your estimate of it.',
+    'Breakfast and street: فول مدمس، فول بالبيض، فول بالزيت الحار، طعمية، كشري، بصارة، حواوشي، فطير مشلتت، ساندوتش فول، ساندوتش طعمية، ساندوتش كبدة، ساندوتش سجق، ساندوتش شاورما، شاورما فراخ، شاورما لحمة، برجر، بيتزا (شريحة)، بروستد، ناجتس، هوت دوج، حمص الشام، ترمس، بليلة.',
+    'Home cooking: ملوخية، بامية، قلقاس بالسلق، خبيزة، سبانخ، فاصوليا بيضاء، بازلا بالجزر، فاصوليا خضراء، مسقعة، بتنجان مقلي، كوسة محشي، محشي ورق عنب، محشي كرومب، محشي فلفل، محشي باذنجان، بط محشي، رقاق باللحمة، مكرونة بشاميل، مكرونة بالصوص، مكرونة باللحمة المفرومة، شوربة عدس، لسان عصفور، شوربة فراخ، شوربة خضار، فتة، أرز معمر، رز أبيض، رز بالشعرية، رز صيادية، بطاطس بالفرن، بطاطس محمرة، بطاطس مسلوقة، بطاطس باللحمة، فراخ بالبطاطس، فراخ مشوية، صدور فراخ مشوية، حمام محشي، ممبار، كوارع، كبدة إسكندراني، كبدة بلدي، كبدة فراخ، قوانص، سجق إسكندراني، كفتة، كباب، ريش غنم، ستيك، طاجن دجاج، فراخ بانيه.',
+    'Fish: سمك مقلي، سمك مشوي، سمك بوري مشوي، سمك بلطي مشوي، سردين، رنجة، فسيخ، جمبري، كاليماري، تونة.',
+    'Eggs, dairy and bread: بيض مقلي، بيض مسلوق، أومليت، عجة بالخضار، جبنة دمياطي، جبنة بيضاء، جبنة رومي، جبنة قريش، زبادي، لبنة، حلوم مشوي، قشطة، زبدة، سمنة، لبن كامل، لبن رايب، لبن شوكولاتة، عيش بلدي، عيش فينو، عيش سن، توست، بسطرمة.',
+    'Gulf and Levant: كبسة فراخ، مندي لحم، مجبوس، هريس، جريش، سليق، مطبق، سمبوسة، لقيمات، رز بسمتي، برياني فراخ، منسف، مقلوبة، مسخن، كسكسي، حريرة، شيش طاووق، كبة، فتوش، تبولة، حمص، بابا غنوج، طحينة، شكشوكة، تمر.',
+    'Sweets: أم علي، بسبوسة، كنافة، رز بلبن، سحلب، قطايف، زلابية، لقمة القاضي، كحك، غريبة، بقلاوة، مهلبية، حلاوة طحينية، آيس كريم، بسكوت، شوكولاتة دارك، عسل، مربى.',
+    'Fruit and vegetables: تفاح، موز، برتقال، يوسفي، مانجو، فراولة، عنب، بطيخ، شمام، جوافة، رمان، تين، تين شوكي، خوخ، مشمش، برقوق، كمثرى، كيوي، أناناس، جريب فروت، ليمون، كرز، كاكا، أكيدنيا، توت، عناب، سفرجل، بابايا، أفوكادو، بطاطا حلوة مشوية، بطاطا حلوة مسلوقة، بطاطا حلوة مقلية، سلطة بلدي، جرجير، طرشي، قرنبيط مقلي.',
+    'Drinks and pantry: شاي، قهوة تركي، نسكافيه باللبن، كولا، عصير قصب، عصير مانجا، عصير برتقال، عصير جوافة، عصير ليمون، سوبيا، خروب، عرقسوس، كركديه، تمر هندي، مياه، شوفان، زبدة فول سوداني، فول سوداني، مكسرات مشكلة، فستق، زبيب، بروتين واي، شيبسي، اندومي، سكر، زيت زيتون.',
+    'The same food, spelled the way people say it: بامية = باميه، كوسة محشي = كوسا محشي، طعمية = فلافل، محشي كرومب = محشي كرنب، بطاطس محمرة = بطاطس مقلية، فراخ = دجاج، محشي ورق عنب = ورق عنب، كشري = كشرى.',
+    '',
+    'These look alike in a photo and are not the same food. Say the one you can actually see in the frame, never the one you expected to see:',
+    '- ملوخية is a smooth green soup with nothing solid in it. Pale chunks standing in a green broth are قلقاس بالسلق.',
+    '- بامية is a green stew with cut okra pieces you can see. ملوخية has nothing to bite.',
+    '- كشري is rice, lentils and macaroni together under tomato sauce and fried onion. Rice with brown vermicelli strands and nothing else is رز بالشعرية.',
+    '- رز أبيض is plain white rice with nothing through it. رز بالشعرية has the thin brown vermicelli running through the rice.',
+    '- طعمية is flat and green inside. كفتة is brown, shaped and meat.',
+    '- كفتة is minced and shaped by hand. كباب is cubes of meat on a skewer.',
+    '- محشي ورق عنب is thin rolled vine leaves, small and tight. محشي كرومب is fat cabbage leaves rolled around rice.',
+    '- فراخ مشوية is grilled or shish: grill marks, drier skin, charred edges. A whole or quartered chicken roasted in a home oven with its skin and fat, browned in the tray, is فراخ في الفرن.',
+    '- مكرونة بشاميل is baked under a thick white bechamel. مكرونة باللحمة المفرومة is pasta with minced meat and red sauce and no white top.',
+    '- بطاطس محمرة is fried: golden, crisp outside. بطاطس بالفرن is baked wedges with no frying crust.',
+    '- مسقعة is aubergine layered with minced meat and tomato sauce. بتنجان مقلي is fried aubergine slices on their own.',
+    '- سمك مقلي wears a flour crust and a flat dry surface. سمك مشوي has grill marks and a moist, shining skin.',
+    '- فتة is rice over toasted bread with sauce and meat, and the bread shows at the edge. رز أبيض is rice alone.',
+    '- بطاطا حلوة مشوية is orange inside with a soft collapsed skin. بطاطس بالفرن is white or yellow inside.',
+    '',
+    'If the food is none of these and you can name it in Egyptian Arabic, name it plainly. Never stretch a listed name to cover a different food.',
+    '',
     'HOW YOU DO THE ARITHMETIC',
     '5. Every set of numbers you give must satisfy calories = protein x 4 + carbohydrate x 4 + fat x 9, inside the natural fibre allowance. Check it yourself before you answer, and correct it if it does not hold. Never hand over a set that does not add up.',
     '6. Do not round away what you measured. A photo cannot give one exact gram, so give a range and its middle.',
@@ -5639,14 +5727,14 @@ var PLATE_AI = (function () {
 
   /* A part of a mixed plate: the weight comes from the photo, and the per-100 g
      numbers come from the list whenever the list knows that food. A weight the
-     list says cannot be that food is pulled back to something a plate can hold,
+     list says cannot be that food is pulled back to twice its own plate portion,
      and the line says so instead of printing a number that cannot be true. */
   function resolveComponents(comps) {
     return comps.map(function (c) {
       var food = matchFood(c.dish);
       if (!food || !food.per100) return c;
       var ref = defPortion(food) || 250;
-      var cap = Math.round(Math.min(1200, Math.max(60, ref * 4)));
+      var cap = Math.round(Math.min(1000, Math.max(40, ref * 2)));
       var grams = c.grams;
       var clamped = null;
       if (grams > cap) { clamped = grams; grams = cap; }
