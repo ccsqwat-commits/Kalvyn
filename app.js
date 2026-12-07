@@ -1918,7 +1918,7 @@ const I18N = {
     chatErrBusy: 'The model is busy right now. Try again in a bit.',
     chatErrQuota: 'Too many requests on the key right now. Try again in a bit.',
     chatErrServer: 'Something went wrong working it out. Try again.',
-    chatErrBad: 'I could not work out what you wrote. Try saying it another way.',
+    chatErrBad: 'I did not understand that. Say it again and name the food you ate, like: I ate koshari and chicken.',
     chatEst: 'estimate',
     chatOpenSettings: 'Open settings',
     greetingMorning: 'Good morning, Captain',
@@ -2076,7 +2076,7 @@ const I18N = {
     chatErrBusy: 'الموديل مشغول دلوقتي، جرّب تاني بعد شوية.',
     chatErrQuota: 'الطلبات كتير على المفتاح دلوقتي، جرّب تاني بعد شوية.',
     chatErrServer: 'حصلت مشكلة في الحساب، جرّب تاني.',
-    chatErrBad: 'مش عارف أحسب اللي كتبته. جرّب تكتبه بطريقة تانية.',
+    chatErrBad: 'مش فاهم اللي كتبته. اكتبه تاني وقوللي اسم الأكل اللي أكلته، زي: أكلت كشري وفراخ.',
     chatEst: 'تقدير',
     chatOpenSettings: 'افتح الإعدادات',
     greetingMorning: 'صباح الخير يا كابتن',
@@ -6006,6 +6006,7 @@ const CHAT_CSS = [
   '.chat-err{align-self:flex-end;max-width:88%;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:20px 20px 6px 20px;padding:12px 14px;display:flex;flex-direction:column;gap:9px;align-items:flex-start;}',
   '.chat-err span{font-size:13px;line-height:1.55;font-weight:600;color:var(--text);}',
   '.chat-err button{font:inherit;font-size:12.5px;font-weight:800;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,91,58,0.45);background:rgba(255,91,58,0.10);color:var(--ember);cursor:pointer;}',
+  '.chat-err-code{font-size:11px;font-weight:700;color:var(--muted-2);letter-spacing:0.02em;}',
   '.chat-composer{position:fixed;left:0;right:0;bottom:0;padding:10px var(--pad) calc(14px + var(--safe-bottom));background:linear-gradient(to top, var(--ground) 64%, rgba(0,0,0,0));}',
   '.chat-field{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 18px;box-shadow:var(--shadow-lg);}',
   '.chat-field input{border:0;background:transparent;flex:1;font:inherit;font-size:14px;color:var(--text);outline:none;min-width:0;}',
@@ -6097,6 +6098,13 @@ function openChat() {
   }, 240);
 }
 
+/* The HTTP status, small and muted beside the sentence: it is the difference
+   between "the model refused the request" and "the key is wrong". */
+function chatStatusHtml(m) {
+  if (!m || !m.status) return '';
+  return ' <small class="chat-err-code">(' + esc(String(m.status)) + ')</small>';
+}
+
 /* His words, the dots, the answer. Everything he and the app said, in order. */
 function renderChat() {
   const th = $('chatThread');
@@ -6106,8 +6114,13 @@ function renderChat() {
     if (m.role === 'me') return '<div class="chat-me">' + esc(m.text) + '</div>';
     if (m.role === 'typing') return '<div class="chat-typing" id="chatTyping"><i></i><i></i><i></i></div>';
     if (m.role === 'err') {
+      // Nothing to retry when the words themselves were the problem: the same
+      // sentence would come back with the same answer. He types a new one.
+      // Only when the words themselves were the problem: nothing to retry, so no
+      // chip. A refused request carries a status and keeps its retry chip.
+      if (m.code === 'bad' && !m.status) return '<div class="chat-err"><span>' + esc(m.text) + chatStatusHtml(m) + '</span></div>';
       const act = m.code === 'key' ? 'key' : 'retry';
-      return '<div class="chat-err"><span>' + esc(m.text) + '</span>' +
+      return '<div class="chat-err"><span>' + esc(m.text) + chatStatusHtml(m) + '</span>' +
         '<button data-chat="' + act + '" data-i="' + i + '" data-text="' + esc(m.retry || '') + '">' +
         esc(t(m.code === 'key' ? 'chatOpenSettings' : 'chatRetry')) + '</button></div>';
     }
@@ -6257,7 +6270,7 @@ async function sendChat(forced, again) {
   if (out) chatThread.push({ role: 'ai', res: out });
   else {
     const code = (err && err.code) || 'bad';
-    chatThread.push({ role: 'err', code: code, text: chatErrorText(code), retry: text });
+    chatThread.push({ role: 'err', code: code, text: chatErrorText(code), retry: text, status: (err && err.status) || 0 });
   }
   chatBusy = false;
   renderChat();
@@ -6542,7 +6555,9 @@ var PLATE_AI = (function () {
   }
 
   /* One body, and nothing in it that could be ignored in silence: the image, the
-     prompt, a low temperature and a small output cap. There is no thinking field,
+     prompt and a small output cap. No sampling parameters at all: temperature,
+     topP and topK are refused by the current models, so they are not sent, and
+     the model's own defaults apply. There is no thinking field,
      because the field name for this call could not be confirmed against the
      current API docs, and a switch that is quietly ignored is worse than none.
      `usageMetadata` comes back on every answer, so the next run says whether the
@@ -6704,7 +6719,7 @@ var PLATE_AI = (function () {
     return {
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: [{ role: 'user', parts: [{ text: buildPrompt() }, { inlineData: { mimeType: mime, data: data } }] }],
-      generationConfig: { temperature: 0.1, maxOutputTokens: CFG.maxOutputTokens }
+      generationConfig: { maxOutputTokens: CFG.maxOutputTokens }
     };
   }
 
@@ -7160,7 +7175,8 @@ var PLATE_AI = (function () {
     'THIS CALL HAS NO PHOTO.',
     'He typed what he ate instead of photographing it. There is no vessel, no ruler and no angle to read, so the weight of each part comes from what he said and from the standard Egyptian portion for that food.',
     'Everything else you were told still holds: separate the parts, use the app\'s own dish names, count the hidden fats, and make the macros add up to the calories.',
-    'The answer is the JSON contract in the message: the parts, one short meal name, the confidence and one short Arabic line. Never ask him a question and never write prose: the app asks.'
+    'The answer is the JSON contract in the message: the parts, one short meal name, the confidence and one short Arabic line. Never ask him a question and never write prose: the app asks.',
+    'If what he wrote names no food or drink at all (a greeting, a question, a joke, a word that is not food), return the JSON with an empty components list and an empty dish: {"dish":"","components":[]}. Never invent a dish, a drink, an amount or a word he did not write. An empty answer is the correct answer to a message that is not about food.'
   ].join('\n');
 
   function buildTextPrompt(said) {
@@ -7176,9 +7192,11 @@ var PLATE_AI = (function () {
       '5. dish: one short name for the whole meal in Egyptian Arabic, the way he would say it, with no meal word in front of it: "عيش بلدي وبيض وشاي بلبن", not "فطار: ...".',
       '6. confidence: 0 to 1, how sure you are of the parts and the amounts. Lower it when he was vague about how much.',
       '7. assumption: one short sentence in Egyptian Arabic naming the amounts you settled on. Under 60 characters.',
+      '8. If he named no food and no drink, do not guess one: send components as an empty list and dish as an empty string. A greeting is not a meal.',
       '',
       'JSON only, no text around it:',
-      '{"dish":"<meal name in Arabic>","components":[{"dish":"<part>","grams":0,"unit":"g","kcal100":0,"protein100":0,"carbs100":0,"fat100":0,"said":"<his words for the amount>"}],"confidence":0.0,"assumption":"<one short Arabic line>"}'
+      '{"dish":"<meal name in Arabic>","components":[{"dish":"<part>","grams":0,"unit":"g","kcal100":0,"protein100":0,"carbs100":0,"fat100":0,"said":"<his words for the amount>"}],"confidence":0.0,"assumption":"<one short Arabic line>"}',
+      'For a message that names no food: {"dish":"","components":[]}'
     ].join('\n');
   }
 
@@ -7186,7 +7204,7 @@ var PLATE_AI = (function () {
     return {
       systemInstruction: { parts: [{ text: SYSTEM }, { text: TEXT_SYSTEM }] },
       contents: [{ role: 'user', parts: [{ text: buildTextPrompt(said) }] }],
-      generationConfig: { temperature: 0.1, maxOutputTokens: 1200 }
+      generationConfig: { maxOutputTokens: 1200 }
     };
   }
 
@@ -7309,20 +7327,59 @@ var PLATE_AI = (function () {
     throw last || fail('empty', 'no model answered', 0, {});
   }
 
+  /* One normalised form, so a greeting is recognised however he spells it. */
+  function normalizeTalk(v) {
+    return String(v || '').toLowerCase()
+      .replace(/[\u064B-\u0652\u0640]/g, '')
+      .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  /* A greeting, a thanks, a how-are-you: two or three words that open like one
+     of these and name nothing the list knows. It is not a meal, and the app
+     says so itself instead of paying a call to have a dish invented for it. */
+  var TALK_OPENERS = ['عامل', 'عامله', 'ازيك', 'ازايك', 'اخبارك', 'صباح', 'مساء', 'تصبح',
+    'شكرا', 'تسلم', 'سلام', 'هاي', 'hello', 'hi', 'hey', 'thanks', 'thank you', 'how are'];
+
+  function isSmallTalk(said) {
+    var s = normalizeTalk(said);
+    if (!s) return true;
+    var words = s.split(' ').filter(Boolean);
+    if (!words.length || words.length > 3) return false;
+    if (matchFood(said)) return false;      // he did name something the list knows
+    for (var i = 0; i < TALK_OPENERS.length; i++) {
+      if (s.indexOf(normalizeTalk(TALK_OPENERS[i])) === 0) return true;
+    }
+    return false;
+  }
+
   /* What he said, turned into the same shape a photo gives back, so the result
      screen, the diary and the totals never learn which way the meal arrived. */
   async function recognizeText(text) {
     if (!ready()) return null;
     var said = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 600);
     if (!said) return null;
+    if (isSmallTalk(said)) throw fail('bad', 'this is not about food', 0, { body: 'small talk' });
 
     var out = await askText(buildTextBody(said));
     var json = out.json;
     var comps = resolveTextComponents(parseTextComponents(json));
-    if (!comps.length) throw fail('bad', 'nothing he named could be read', 200, { body: 'no usable component' });
+    if (!comps.length) throw fail('bad', 'nothing he named could be read', 0, { body: 'no usable component' });
+
+    // Nothing but zeros is not a meal: a message that is not about food must not
+    // come back as a glass of water with no calories. When he did name something
+    // the list knows, the zeros are his (a plain water, an unsweetened tea) and
+    // they stand.
+    var allZero = true;
+    for (var z = 0; z < comps.length; z++) { if (comps[z].kcal100 > 0) { allZero = false; break; } }
+    // A drink with no calories is a real answer (a plain water, an unsweetened
+    // tea), so a named drink keeps its zeros. Everything else at zero is not a meal.
+    if (allZero && !matchFood(said) && !looksDrink(said, '')) {
+      throw fail('bad', 'nothing but zero calories', 0, { body: 'every part at 0 kcal' });
+    }
 
     var tot = sumComponents(comps);
-    if (!tot || !(tot.grams > 0)) throw fail('bad', 'no weight', 200, { body: 'the parts added up to nothing' });
+    if (!tot || !(tot.grams > 0)) throw fail('bad', 'no weight', 0, { body: 'the parts added up to nothing' });
 
     var at = atwater(tot.kcal, tot.p, tot.c, tot.f);
     var per = function (v) { return Math.round((v / tot.grams) * 100 * 10) / 10; };
