@@ -588,7 +588,7 @@ window.FOODS = [
     portions: { plate: 250, half: 125, spoon: 30 },
   },
   {
-    id: 'shakshuka', en: 'Shakshuka', ar: 'شكشوكة', cuisine: 'gulf',
+    id: 'shakshuka', en: 'Shakshuka', ar: 'شكشوكة', cuisine: 'egypt',
     per100: { kcal: 105, p: 5, c: 6, f: 6.5 },
     oil: 5,
     portions: { plate: 250, half: 125 },
@@ -1295,6 +1295,31 @@ const I18N = {
     logged: 'Logged · {kcal} kcal', saved: 'Updated', deleted: 'Deleted',
     changeDish: 'Change dish', searchDish: 'Search a dish', noResults: 'No dish found',
     creditsTitle: 'Credits', creditsNote: 'Dish photos come from Wikimedia Commons or from the app owner. Commons photos are used under the licence written next to them.',
+    backupSave: 'Save a copy of your data', backupRestore: 'Restore from a copy',
+    backupSaveTitle: 'Save a copy of your data',
+    backupSaveSub: 'This is everything in the app: your days, your meals and your settings. Download the file and keep it somewhere safe, or copy the code below into a note. Either one is enough.',
+    backupSummary: '{d} days and {m} meals',
+    backupDownload: 'Download the file',
+    backupCodeHint: 'Or the code, if the file is hard to keep:',
+    backupCopy: 'Copy the code', backupCopied: 'Code copied', backupSaved: 'Saved',
+    backupDownloadFail: 'The file would not download. Use the code instead.',
+    backupClose: 'Done',
+    backupRestoreTitle: 'Restore your data',
+    backupRestoreSub: 'Pick the backup file you downloaded, or paste the code you saved.',
+    backupPickFile: 'Pick the backup file',
+    backupPasteLabel: 'Or paste the code here:',
+    backupCheck: 'Check this copy',
+    backupBadFile: 'That file is not a Kalvyn backup. Pick the file you downloaded from the app.',
+    backupBadCode: 'That is not a Kalvyn backup code, or it is incomplete. Copy the whole thing again.',
+    backupEmpty: 'That copy has no meals in it.',
+    backupOlder: 'Careful: this copy is older than what is on the app now ({d} days and {m} meals). Restoring takes you back to {last} and anything after that is lost.',
+    backupLastDay: 'Its last day is {d}',
+    backupConfirmQ: 'This puts your data back to how it was on {last}. Sure?',
+    backupRestoreBtn: 'Restore',
+    backupDoneTitle: 'Your data is back',
+    backupDoneSub: 'Everything came back the way it was when you saved the copy. Open the app to see it.',
+    backupDoneBtn: 'Open the app',
+
     cancel: 'Cancel', save: 'Save', reset: 'Erase',
     resetTodayQ: 'This clears every meal logged today. Sure?',
     resetAllQ: 'This clears every day, the dishes you added and your settings. Your AI key stays saved. Sure?',
@@ -1386,6 +1411,31 @@ const I18N = {
     logged: 'اتسجلت · {kcal} سعرة', saved: 'اتعدلت', deleted: 'اتمسحت',
     changeDish: 'غيّر الطبق', searchDish: 'دوّر على طبق', noResults: 'مفيش طبق بالاسم ده',
     creditsTitle: 'المصادر', creditsNote: 'صور الأطباق من ويكيميديا كومنز أو من صاحب التطبيق، وكل صورة من كومنز مكتوب ترخيصها جنبها.',
+    backupSave: 'احفظ نسخة من بياناتك', backupRestore: 'استرجع من نسخة',
+    backupSaveTitle: 'احفظ نسخة من بياناتك',
+    backupSaveSub: 'دي نسخة من كل حاجة في التطبيق: أيامك ووجباتك وإعداداتك. نزّل الملف واحفظه في مكان آمن، أو انسخ الكود اللي تحت وحطه في ملاحظة. أي واحد فيهم يكفي.',
+    backupSummary: '{d} يوم و {m} وجبة',
+    backupDownload: 'نزّل الملف',
+    backupCodeHint: 'أو الكود، لو الملف مش سهل تحفظه:',
+    backupCopy: 'انسخ الكود', backupCopied: 'الكود اتنسخ', backupSaved: 'النسخة اتحفظت',
+    backupDownloadFail: 'مقدرناش ننزّل الملف. استخدم الكود.',
+    backupClose: 'تمام',
+    backupRestoreTitle: 'استرجع بياناتك',
+    backupRestoreSub: 'اختار ملف النسخة اللي نزّلته، أو الصق الكود اللي حفظته.',
+    backupPickFile: 'اختار ملف النسخة',
+    backupPasteLabel: 'أو الصق الكود هنا:',
+    backupCheck: 'راجع النسخة',
+    backupBadFile: 'الملف ده مش نسخة من كالڤين. اختار الملف اللي نزّلته من التطبيق.',
+    backupBadCode: 'الكود ده مش كود نسخة من كالڤين، أو ناقص. انسخه كله من الأول للآخر.',
+    backupEmpty: 'النسخة دي مفيهاش وجبات.',
+    backupOlder: 'خد بالك: النسخة دي أقدم من بياناتك اللي على التطبيق دلوقتي ({d} يوم و {m} وجبة). لو رجّعتها هترجع لحالة {last} واللي بعد كده هيضيع.',
+    backupLastDay: 'آخر يوم فيها {d}',
+    backupConfirmQ: 'هنرجع بياناتك زي ما كانت في {last}؟',
+    backupRestoreBtn: 'استرجع',
+    backupDoneTitle: 'رجعت بياناتك',
+    backupDoneSub: 'كل حاجة رجعت زي ما كانت وقت ما حفظت النسخة. افتح التطبيق وهتلاقيه زي ما هو.',
+    backupDoneBtn: 'افتح التطبيق',
+
     cancel: 'إلغاء', save: 'احفظ', reset: 'امسح',
     resetTodayQ: 'هتمسح كل الوجبات المسجلة النهاردة. متأكد؟',
     resetAllQ: 'هتمسح كل الأيام والأطباق اللي ضفتها والإعدادات. مفتاح الذكاء الاصطناعي هيفضل محفوظ. متأكد؟',
@@ -2883,7 +2933,234 @@ function drawChart(labels, values, target) {
 
 /* -------------------------------------------------------------- settings -- */
 
+/* ------------------------------------------------------- backup / restore -- */
+
+/* Everything he logs lives in this browser only, so these two rows in Settings
+   are the only way to keep it when the browser clears its storage or the phone
+   changes: a file he can save anywhere, plus the same copy as a plain code he
+   can paste into a note. Restoring writes the whole state back and reloads, so
+   the app comes up exactly as it was the moment he saved it. */
+
+const BACKUP_TAG = 'kalvyn-backup';
+const BACKUP_PREFIX = 'KALVYN1.';
+const PREV_KEY = STORE_KEY + '.prev';
+const BK_TEXTAREA = 'width:100%;font:12px/1.45 ui-monospace,Menlo,monospace;padding:10px;border-radius:12px;border:1px solid rgba(0,0,0,.14);background:rgba(0,0,0,.03);color:inherit;direction:ltr;text-align:left;word-break:break-all;box-sizing:border-box';
+
+function b64enc(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function b64dec(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function backupPayload() {
+  return { app: BACKUP_TAG, version: 1, savedAt: new Date().toISOString(), data: state };
+}
+
+function backupCode() {
+  return BACKUP_PREFIX + b64enc(JSON.stringify(backupPayload()));
+}
+
+function mealsIn(days) {
+  let n = 0;
+  Object.keys(days || {}).forEach((k) => { if (Array.isArray(days[k])) n += days[k].length; });
+  return n;
+}
+
+function daysIn(days) {
+  return Object.keys(days || {}).filter((k) => Array.isArray(days[k]) && days[k].length).length;
+}
+
+function lastDayIn(days) {
+  const keys = Object.keys(days || {}).filter((k) => Array.isArray(days[k]) && days[k].length).sort();
+  return keys.length ? keys[keys.length - 1] : null;
+}
+
+function prettyDay(key) {
+  if (!key) return '';
+  const d = new Date(key + 'T12:00:00');
+  return isFinite(d.getTime()) ? fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' }) : key;
+}
+
+/* Reads a copy from a file's text or from a pasted code. Never throws: it
+   answers ok:false with the reason so the screen can say what is wrong. */
+function readBackup(raw, fromCode) {
+  let text = String(raw || '').trim();
+  if (!text) return { ok: false, reason: fromCode ? 'code' : 'file' };
+  if (text.indexOf(BACKUP_PREFIX) === 0) {
+    try { text = b64dec(text.slice(BACKUP_PREFIX.length).replace(/\s+/g, '')); }
+    catch (e) { return { ok: false, reason: 'code' }; }
+  }
+  let obj = null;
+  try { obj = JSON.parse(text); } catch (e) { return { ok: false, reason: fromCode ? 'code' : 'file' }; }
+  if (!obj || typeof obj !== 'object' || obj.app !== BACKUP_TAG || !obj.data || typeof obj.data !== 'object') {
+    return { ok: false, reason: fromCode ? 'code' : 'file' };
+  }
+  const days = obj.data.days;
+  if (!days || typeof days !== 'object' || Array.isArray(days)) return { ok: false, reason: 'empty' };
+  if (!mealsIn(days)) return { ok: false, reason: 'empty' };
+  return { ok: true, payload: obj };
+}
+
+function downloadBackup() {
+  const text = JSON.stringify(backupPayload(), null, 1);
+  const name = 'kalvyn-' + dayKey() + '.json';
+  try {
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
+    toast(t('backupSaved'));
+  } catch (e) {
+    toast(t('backupDownloadFail'));
+  }
+}
+
+function openBackupSave() {
+  const d = daysIn(state.days);
+  const m = mealsIn(state.days);
+  openSheet(
+    '<h2>' + t('backupSaveTitle') + '</h2>' +
+    '<p class="sub">' + t('backupSaveSub') + '</p>' +
+    '<p class="sub"><b>' + t('backupSummary', { d: fmt(d), m: fmt(m) }) + '</b></p>' +
+    '<div class="sheet-actions">' +
+      '<button class="btn-ghost" data-close>' + t('backupClose') + '</button>' +
+      '<button class="btn-primary" id="bkDownload">' + t('backupDownload') + '</button>' +
+    '</div>' +
+    '<p class="sub" style="margin-top:18px">' + t('backupCodeHint') + '</p>' +
+    '<textarea id="bkCodeOut" readonly rows="3" style="' + BK_TEXTAREA + '">' + esc(backupCode()) + '</textarea>' +
+    '<button class="btn-ghost" id="bkCopy" style="margin-top:10px;width:100%">' + t('backupCopy') + '</button>'
+  );
+  $('sheet').querySelector('[data-close]').addEventListener('click', closeSheet);
+  $('bkDownload').addEventListener('click', downloadBackup);
+  $('bkCopy').addEventListener('click', () => {
+    const ta = $('bkCodeOut');
+    const done = () => toast(t('backupCopied'));
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(ta.value).then(done, () => { ta.select(); document.execCommand('copy'); done(); });
+      } else {
+        ta.select();
+        document.execCommand('copy');
+        done();
+      }
+    } catch (e) { ta.select(); }
+  });
+}
+
+function reviewBackup() {
+  const ta = $('bkCodeIn');
+  const pasted = ta && ta.value.trim();
+  const res = readBackup(pasted || ui.bkFileText, !!pasted);
+  if (!res.ok) {
+    toast(t(res.reason === 'code' ? 'backupBadCode' : res.reason === 'empty' ? 'backupEmpty' : 'backupBadFile'));
+    return;
+  }
+  showRestoreConfirm(res.payload);
+}
+
+function showRestoreConfirm(payload) {
+  const bDays = daysIn(payload.data.days);
+  const bMeals = mealsIn(payload.data.days);
+  const cDays = daysIn(state.days);
+  const cMeals = mealsIn(state.days);
+  const bLast = lastDayIn(payload.data.days);
+  const cLast = lastDayIn(state.days);
+  const older = !!(bLast && cLast && bLast < cLast);
+  openSheet(
+    '<h2>' + t('backupRestoreTitle') + '</h2>' +
+    '<p class="sub"><b>' + t('backupSummary', { d: fmt(bDays), m: fmt(bMeals) }) + '</b></p>' +
+    '<p class="sub">' + t('backupLastDay', { d: prettyDay(bLast) }) + '</p>' +
+    (older ? '<p class="sub" style="color:var(--ember)">' + t('backupOlder', { d: fmt(cDays), m: fmt(cMeals), last: prettyDay(cLast) }) + '</p>' : '') +
+    '<p class="sub">' + t('backupConfirmQ', { last: prettyDay(bLast) }) + '</p>' +
+    '<div class="sheet-actions">' +
+      '<button class="btn-ghost" data-close>' + t('cancel') + '</button>' +
+      '<button class="btn-primary" id="bkDo" style="background:var(--ember)">' + t('backupRestoreBtn') + '</button>' +
+    '</div>'
+  );
+  $('sheet').querySelector('[data-close]').addEventListener('click', closeSheet);
+  $('bkDo').addEventListener('click', () => applyRestore(payload));
+}
+
+function applyRestore(payload) {
+  try { localStorage.setItem(PREV_KEY, JSON.stringify(state)); } catch (e) { /* no room, carry on */ }
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(payload.data));
+  } catch (e) {
+    toast(t('storageFull'));
+    return;
+  }
+  openSheet(
+    '<h2>' + t('backupDoneTitle') + '</h2>' +
+    '<p class="sub">' + t('backupDoneSub') + '</p>' +
+    '<div class="sheet-actions"><button class="btn-primary" id="bkReload">' + t('backupDoneBtn') + '</button></div>'
+  );
+  $('bkReload').addEventListener('click', () => { location.reload(); });
+}
+
+function openBackupRestore() {
+  ui.bkFileText = '';
+  openSheet(
+    '<h2>' + t('backupRestoreTitle') + '</h2>' +
+    '<p class="sub">' + t('backupRestoreSub') + '</p>' +
+    '<div class="sheet-actions">' +
+      '<button class="btn-ghost" data-close>' + t('cancel') + '</button>' +
+      '<button class="btn-primary" id="bkPick">' + t('backupPickFile') + '</button>' +
+    '</div>' +
+    '<input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" style="display:none">' +
+    '<p class="sub" style="margin-top:16px">' + t('backupPasteLabel') + '</p>' +
+    '<textarea id="bkCodeIn" rows="3" placeholder="KALVYN1..." style="' + BK_TEXTAREA + '"></textarea>' +
+    '<button class="btn-ghost" id="bkCheck" style="margin-top:10px;width:100%">' + t('backupCheck') + '</button>'
+  );
+  $('sheet').querySelector('[data-close]').addEventListener('click', closeSheet);
+  $('bkPick').addEventListener('click', () => $('bkFile').click());
+  $('bkFile').addEventListener('change', (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { ui.bkFileText = String(r.result || ''); reviewBackup(); };
+    r.onerror = () => toast(t('backupBadFile'));
+    r.readAsText(f);
+  });
+  $('bkCheck').addEventListener('click', reviewBackup);
+}
+
+/* The two rows live in Settings. index.html is not touched: the group is built
+   here and put in front of the footnote, then its labels follow the language. */
+function ensureBackupSection() {
+  const view = $('view-settings');
+  if (!view) return;
+  if (!$('kvBackupList')) {
+    const box = document.createElement('div');
+    box.className = 'list';
+    box.id = 'kvBackupList';
+    box.innerHTML =
+      '<button class="row" id="rowBackupSave"><i data-lucide="download"></i><span id="kvBackupSaveLabel"></span></button>' +
+      '<button class="row" id="rowBackupRestore"><i data-lucide="upload"></i><span id="kvBackupRestoreLabel"></span></button>';
+    const foot = view.querySelector('.footnote');
+    view.insertBefore(box, foot || null);
+    $('rowBackupSave').addEventListener('click', openBackupSave);
+    $('rowBackupRestore').addEventListener('click', openBackupRestore);
+    icons();
+  }
+  $('kvBackupSaveLabel').textContent = t('backupSave');
+  $('kvBackupRestoreLabel').textContent = t('backupRestore');
+}
+
 function renderSettings() {
+  ensureBackupSection();
   const s = state.settings;
 
   $('langEnState').textContent = 'English';
