@@ -103,12 +103,14 @@ window.FOODS = [
   {
     id: 'baladi', en: 'Baladi bread', ar: 'عيش بلدي', cuisine: 'egypt',
     per100: { kcal: 265, p: 9, c: 52, f: 1.5 },
-    portions: { loaf: 90, half: 45 }
+    portions: { loaf: 90, half: 45 },
+    halfName: 'نص رغيف',
   },
   {
     id: 'fino', en: 'Fino bread', ar: 'عيش فينو', cuisine: 'egypt',
     per100: { kcal: 285, p: 9, c: 54, f: 2.5 },
-    portions: { loaf: 60, half: 30 }
+    portions: { loaf: 60, half: 30 },
+    halfName: 'نص رغيف',
   },
   {
     id: 'feteer', en: 'Feteer meshaltet', ar: 'فطير مشلتت', cuisine: 'egypt',
@@ -173,7 +175,7 @@ window.FOODS = [
     id: 'mahshi-pepper', en: 'Stuffed peppers', ar: 'محشي فلفل', cuisine: 'egypt',
     per100: { kcal: 140, p: 5, c: 18, f: 5.5 },
     oil: 2.5,
-    portions: { plate: 300, half: 150 }
+    piece: 100, counts: [1, 2], pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
   },
   {
     id: 'salad', en: 'Baladi salad', ar: 'سلطة بلدي', cuisine: 'egypt',
@@ -215,13 +217,13 @@ window.FOODS = [
   {
     id: 'fish-fried', en: 'Fried fish', ar: 'سمك مقلي', cuisine: 'egypt',
     per100: { kcal: 230, p: 20, c: 8, f: 13 },
-    portions: { plate: 200, half: 100 },
+    piece: 200, counts: [1, 2], pieceName: 'سمكة', pieceName2: 'سمكتين', pieceNameN: 'سمكات',
     photo: true
   },
   {
     id: 'fish-grill', en: 'Grilled fish', ar: 'سمك مشوي', cuisine: 'egypt',
     per100: { kcal: 130, p: 22, c: 0, f: 4.5 },
-    portions: { plate: 200, half: 100 }
+    piece: 200, counts: [1, 2], pieceName: 'سمكة', pieceName2: 'سمكتين', pieceNameN: 'سمكات'
   },
   {
     id: 'sayadiya', en: 'Sayadiya rice', ar: 'رز صيادية', cuisine: 'egypt',
@@ -332,7 +334,8 @@ window.FOODS = [
     id: 'mahshi-cabbage', en: 'Stuffed cabbage (mahshi koromb)', ar: 'محشي كرومب', cuisine: 'egypt',
     per100: { kcal: 105, p: 4, c: 12, f: 4.5 },
     oil: 3,
-    portions: { plate: 300, half: 150, piece: 70 }
+    portions: { plate: 300, half: 150, piece: 70 },
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات',
   },
   {
     id: 'mahshi-eggplant', en: 'Stuffed aubergine', ar: 'محشي باذنجان', cuisine: 'egypt',
@@ -354,7 +357,7 @@ window.FOODS = [
   {
     id: 'hamam-mahshi', en: 'Stuffed pigeon', ar: 'حمام محشي', cuisine: 'egypt',
     per100: { kcal: 195, p: 17, c: 6, f: 11 },
-    portions: { plate: 250, half: 125 }
+    piece: 250, counts: [1, 2], pieceName: 'حمامة', pieceName2: 'حمامتين', pieceNameN: 'حمام'
   },
   {
     id: 'mombar', en: 'Mombar (stuffed sausage casing)', ar: 'ممبار', cuisine: 'egypt',
@@ -364,17 +367,17 @@ window.FOODS = [
   {
     id: 'kaware', en: 'Kaware (trotters stew)', ar: 'كوارع', cuisine: 'egypt',
     per100: { kcal: 185, p: 18, c: 1, f: 12 },
-    portions: { plate: 300, half: 150 }
+    piece: 150, counts: [1, 2], pieceName: 'قطعة', pieceName2: 'قطعتين', pieceNameN: 'قطع'
   },
   {
     id: 'fesikh', en: 'Fesikh (salted mullet)', ar: 'فسيخ', cuisine: 'egypt',
     per100: { kcal: 250, p: 24, c: 1, f: 17 },
-    portions: { plate: 150, half: 75 }
+    piece: 50, counts: [1, 2], pieceName: 'قطعة', pieceName2: 'قطعتين', pieceNameN: 'قطع'
   },
   {
     id: 'ringa', en: 'Smoked herring (ringa)', ar: 'رنجة', cuisine: 'egypt',
     per100: { kcal: 235, p: 22, c: 0.5, f: 15 },
-    portions: { plate: 150, half: 75 }
+    piece: 50, counts: [1, 2], pieceName: 'قطعة', pieceName2: 'قطعتين', pieceNameN: 'قطع'
   },
   {
     id: 'kebab', en: 'Kebab', ar: 'كباب', cuisine: 'egypt',
@@ -415,18 +418,18 @@ window.FOODS = [
     id: 'batatas-oven', en: 'Roast potatoes', ar: 'بطاطس بالفرن', cuisine: 'egypt',
     per100: { kcal: 135, p: 2.5, c: 21, f: 4.5 },
     oil: 4,
-    portions: { plate: 250, half: 125 }
+    piece: 200, counts: [1, 2], pieceName: 'بطاطاية', pieceName2: 'بطاطايتين', pieceNameN: 'بطاطايات'
   },
   {
     id: 'batata-sweet-roast', en: 'Roast sweet potato', ar: 'بطاطا حلوة مشوية', cuisine: 'egypt',
     per100: { kcal: 90, p: 2, c: 21, f: 0.2 },
-    portions: { plate: 250, half: 125 },
+    piece: 200, counts: [1, 2], pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات',
     photo: true
   },
   {
     id: 'batata-sweet-boil', en: 'Boiled sweet potato', ar: 'بطاطا حلوة مسلوقة', cuisine: 'egypt',
     per100: { kcal: 76, p: 1.4, c: 18, f: 0.1 },
-    portions: { plate: 250, half: 125 }
+    piece: 180, counts: [1, 2], pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
   },
   {
     id: 'batata-sweet-fry', en: 'Fried sweet potato', ar: 'بطاطا حلوة مقلية', cuisine: 'egypt',
@@ -436,7 +439,7 @@ window.FOODS = [
   {
     id: 'batatas-boil', en: 'Boiled potatoes', ar: 'بطاطس مسلوقة', cuisine: 'egypt',
     per100: { kcal: 87, p: 2, c: 20, f: 0.1 },
-    portions: { plate: 200, half: 100 }
+    piece: 150, counts: [1, 2], pieceName: 'بطاطاية', pieceName2: 'بطاطايتين', pieceNameN: 'بطاطايات'
   },
   {
     id: 'ful-oil', en: 'Ful in hot oil', ar: 'فول بالزيت الحار', cuisine: 'egypt',
@@ -452,17 +455,17 @@ window.FOODS = [
   {
     id: 'bory-fish', en: 'Grilled bory fish', ar: 'سمك بوري مشوي', cuisine: 'egypt',
     per100: { kcal: 165, p: 20, c: 0, f: 9 },
-    portions: { plate: 250, half: 125 }
+    piece: 250, counts: [1, 2], pieceName: 'سمكة', pieceName2: 'سمكتين', pieceNameN: 'سمكات'
   },
   {
     id: 'tilapia', en: 'Grilled tilapia', ar: 'سمك بلطي مشوي', cuisine: 'egypt',
     per100: { kcal: 128, p: 26, c: 0, f: 2.7 },
-    portions: { plate: 250, half: 125 }
+    piece: 250, counts: [1, 2], pieceName: 'سمكة', pieceName2: 'سمكتين', pieceNameN: 'سمكات'
   },
   {
     id: 'sardine', en: 'Sardines', ar: 'سردين', cuisine: 'egypt',
     per100: { kcal: 210, p: 20, c: 0.5, f: 14 },
-    portions: { plate: 150, half: 75 }
+    piece: 25, counts: [5, 10], pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
   },
   {
     id: 'duck-mahshi', en: 'Stuffed duck', ar: 'بط محشي', cuisine: 'egypt',
@@ -853,7 +856,8 @@ window.FOODS = [
     piece: 250,
     counts: [1, 2],
     pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات',
-    portions: { half: 125 }
+    portions: { half: 125 },
+    halfName: 'نص حبة',
   },
   {
     id: 'lemon', en: 'Lemon', ar: 'ليمون', cuisine: 'fruit',
@@ -921,7 +925,8 @@ window.FOODS = [
     piece: 136,
     counts: [1, 2],
     pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات',
-    portions: { half: 68 }
+    portions: { half: 68 },
+    halfName: 'نص حبة',
   },
   {
     id: "ful-sandwich", en: "Ful sandwich", ar: "ساندوتش فول", cuisine: "egypt",
@@ -1045,6 +1050,7 @@ window.FOODS = [
     id: "stuffed-zucchini", en: "Stuffed zucchini (kousa)", ar: "كوسة محشي", cuisine: "egypt",
     per100: { kcal: 80, p: 4.3, c: 10.7, f: 2.1 },
     portions: { plate: 300, half: 150, piece: 70 },
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات',
     photo: true
   },
   {
@@ -1074,7 +1080,7 @@ window.FOODS = [
   {
     id: "steak", en: "Steak", ar: "ستيك", cuisine: "egypt",
     per100: { kcal: 286, p: 27.7, c: 0.0, f: 18.8 },
-    portions: { plate: 200, half: 100 },
+    piece: 200, counts: [1, 2], pieceName: 'ستيكة', pieceName2: 'ستيكتين', pieceNameN: 'ستيكات',
     photo: true
   },
   {
@@ -1122,7 +1128,7 @@ window.FOODS = [
     id: "cola", en: "Cola", ar: "كولا", cuisine: "egypt",
     per100: { kcal: 39, p: 0, c: 10.6, f: 0 },
     unit: 'ml',
-    portions: { cup: 330, halfCup: 165 },
+    piece: 330, counts: [1, 2], pieceName: 'علبة', pieceName2: 'علبتين', pieceNameN: 'علب',
     photo: true
   },
   {
@@ -1376,7 +1382,7 @@ window.FOODS = [
     id: "water", en: "Water", ar: "مياه", cuisine: "basic",
     per100: { kcal: 0, p: 0, c: 0, f: 0 },
     unit: 'ml',
-    portions: { cup: 240, halfCup: 120 },
+    piece: 600, counts: [1, 2], pieceName: 'زجاجة', pieceName2: 'زجاجتين', pieceNameN: 'زجاجات',
     photo: true
   },
 
@@ -1868,7 +1874,7 @@ const PKEY = {
   piece: 'portionPiece', skewer: 'portionSkewer', slice: 'portionSlice', bunch: 'portionBunch',
   bowl: 'portionBowl', cup: 'portionCup', halfCup: 'portionHalfCup'
 };
-const CHIP_ORDER = ['plate', 'cup', 'halfCup', 'bowl', 'piece', 'skewer', 'slice', 'bunch', 'half', 'spoon', 'loaf'];
+const CHIP_ORDER = ['plate', 'cup', 'halfCup', 'bowl', 'piece', 'skewer', 'slice', 'bunch', 'loaf', 'half', 'spoon'];
 
 const MACROS = [
   { key: 'protein', label: 'protein', cls: 'is-protein', bar: 'bar-protein', icon: 'beef' },
@@ -1918,7 +1924,7 @@ const I18N = {
     gramsEst: 'estimated',
     aiRange: 'between {lo} and {hi} {u}',
     aiAssume: '{x}',
-    aiWarn: 'The photo is not clear, so this is a wide guess. Adjust it if you know the weight.',
+    aiWarnSoft: 'This is a wide guess. Adjust it if you know the weight.',
     aiConf: 'estimate confidence',
     vesselPlate: 'plate', vesselBowl: 'bowl', vesselTagine: 'tagine', vesselTray: 'tray',
     vesselBox: 'box', vesselGlass: 'glass', vesselHand: 'hand', halfOf: 'Half {x}',
@@ -2007,7 +2013,7 @@ const I18N = {
     goalTitle: 'Your goal', targetTitle: 'Daily target',
     kcalUnit: 'kcal', today: 'Today',
     storageFull: 'Storage is full — clear some old days.',
-    noFlash: 'This camera has no flash control'
+    noFlash: 'The flash is not available inside the app. Take the photo with your phone camera, then upload it from the pictures button below.'
   },
   ar: {
     tagline: 'اعرف بتاكل إيه',
@@ -2048,7 +2054,7 @@ const I18N = {
     gramsEst: 'تقدير',
     aiRange: 'من {lo} لـ {hi} {u}',
     aiAssume: '{x}',
-    aiWarn: 'الصورة مش واضحة، فالتقدير واسع. عدّله لو تعرف الوزن.',
+    aiWarnSoft: 'التقدير واسع. عدّله لو تعرف الوزن.',
     aiConf: 'ثقة التقدير',
     vesselPlate: 'طبق', vesselBowl: 'سلطانية', vesselTagine: 'طاجن', vesselTray: 'صينية',
     vesselBox: 'علبة', vesselGlass: 'كوباية', vesselHand: 'إيد', halfOf: 'نص {x}',
@@ -2137,7 +2143,7 @@ const I18N = {
     goalTitle: 'هدفك', targetTitle: 'الهدف اليومي',
     kcalUnit: 'سعرة', today: 'النهاردة',
     storageFull: 'المساحة اتملت — امسح أيام قديمة.',
-    noFlash: 'الكاميرا دي مفيهاش تحكم في الفلاش'
+    noFlash: 'الفلاش مش متاح جوه التطبيق. صوّر بكاميرا الموبايل العادية، وبعدين ارفع الصورة من زرار الصور اللي تحت.'
   }
 };
 /* ------------------------------------------------- onboarding and profile --
@@ -2404,6 +2410,7 @@ const ui = {
   camTab: 'food',
   stream: null,
   facing: 'environment',
+  torch: false,       // the light as the track last reported it, never as hoped
   progressRange: 'week',
   chart: null,
   busy: false
@@ -2527,6 +2534,7 @@ function defPortion(food) {
 
 function portionLabel(food, k) {
   if (k === 'piece' && food.pieceName) return food.pieceName;
+  if (k === 'half' && food.halfName) return food.halfName;
   if (k === 'plate' && food.unit === 'ml') return t('portionServing');
   return t(PKEY[k] || 'portionPlate');
 }
@@ -2534,12 +2542,31 @@ function portionLabel(food, k) {
 /* "حبة", "حبتين", "5 حبات" or "2.5 سيخ" */
 function countText(food, key, n) {
   n = Math.round(n * 10) / 10;
+  // A piece and a bit is a piece: 0.9 of a potato is a potato, and a count that
+  // lands within a rounding of a whole one is said as that whole one.
+  const whole = Math.round(n);
+  if (whole >= 1 && Math.abs(n - whole) <= 0.15) n = whole;
   if (key === 'piece' && food.pieceName) {
     if (n === 1) return food.pieceName;
     if (n === 2) return food.pieceName2 || food.pieceName;
     return plain(n) + ' ' + (food.pieceNameN || food.pieceName);
   }
   return plain(n) + ' ' + portionLabel(food, key);
+}
+
+/* "1 حبة", "حبتين", "حبة ونص". A count the way a person says it, so a piece
+   and a half is never "1.5 حبات". */
+function pieceEq(food, n) {
+  n = Math.round(n * 10) / 10;
+  const whole = Math.round(n);
+  if (whole >= 1 && Math.abs(n - whole) <= 0.15) n = whole;
+  if (n === 1) return '1 ' + (food.pieceName || t('portionPiece'));
+  if (Math.abs(n - Math.floor(n) - 0.5) < 0.01) {
+    const base = Math.floor(n);
+    if (base === 1) return (food.pieceName || '') + ' ونص';
+    if (base === 2 && food.pieceName2) return food.pieceName2 + ' ونص';
+  }
+  return countText(food, 'piece', n);
 }
 
 function spoonsText(food, grams, step) {
@@ -2831,6 +2858,7 @@ async function startPreview() {
   const video = $('camVideo');
   if (ui.stream) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  const wanted = !!ui.torch;        // the light he had on before this stream
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: ui.facing }, width: { ideal: 1440 }, height: { ideal: 1440 } },
@@ -2841,8 +2869,23 @@ async function startPreview() {
     video.hidden = false;
     $('camEmpty').hidden = true;
     await video.play().catch(() => {});
+    const track = stream.getVideoTracks()[0];
+    // A camera can report its torch capability a moment after it starts
+    // playing, so it is read here as well as at the tap.
+    await new Promise((r) => setTimeout(r, 250));
+    ui.torchCaps = torchState(track);
+    if (wanted) {
+      const ok = await setTorch(track, true);
+      ui.torch = ok;
+      if (!ok) flashHelp();          // the light did not survive the restart
+    } else {
+      ui.torch = false;
+    }
+    paintTorch();
   } catch (e) {
     ui.stream = null;
+    ui.torch = false;
+    paintTorch();
     video.hidden = true;
     $('camEmpty').hidden = false;
   }
@@ -2861,6 +2904,8 @@ function stopPreview() {
   }
   const empty = $('camEmpty');
   if (empty) empty.hidden = false;
+  ui.torch = false;
+  paintTorch();
 }
 
 function shoot() {
@@ -3126,10 +3171,12 @@ function aiResult(res, hero, thumb) {
     ai: true,
     estimate: !inList,                         // the numbers are the model's
     estGrams: !!res.portionGrams,              // the weight is its read of the plate
+    unitMode: res.portionGrams ? 'g' : undefined,   // the estimate is a weight, not a count of pieces
     gramsLow: res.portionLow || null,
     gramsHigh: res.portionHigh || null,
     weightConf: typeof res.weightConf === 'number' ? res.weightConf : null,
     assumption: res.assumption || '',
+    warnReason: res.warnReason || '',
     vessel: res.vessel || '',
     image: hero,
     thumb: thumb,
@@ -3208,7 +3255,13 @@ function renderAiEstimate(r, food) {
   nodes.range.hidden = !show;
   nodes.conf.hidden = conf === null;
   nodes.assume.hidden = !show || !r.assumption;
-  nodes.warn.hidden = !show || !(typeof r.weightConf === 'number' && r.weightConf < 0.45);
+  // Wide range first, then a reason the model actually gave. A clear photo with
+  // a tight range never gets told its photo is unclear.
+  let warn = show && conf !== null && conf < 60 ? String(r.warnReason || '') : '';
+  // A wide range with no cause to name still deserves a word, and that word
+  // never mentions the photo.
+  if (!warn && show && conf !== null && conf < 45) warn = t('aiWarnSoft');
+  nodes.warn.hidden = !warn;
   if (!show) return;
   const u = t(food && food.unit === 'ml' ? 'mlShort' : 'gramsShort');
   nodes.range.innerHTML = t('aiRange', {
@@ -3221,7 +3274,7 @@ function renderAiEstimate(r, food) {
     nodes.conf.innerHTML = '<span><i>' + esc(t('aiConf')) + '</i><b>' + conf + '%</b></span>';
   }
   nodes.assume.textContent = t('aiAssume', { x: r.assumption });
-  nodes.warn.textContent = t('aiWarn');
+  if (warn) nodes.warn.textContent = warn;
 }
 
 function renderResult() {
@@ -3378,7 +3431,7 @@ function renderChips(food) {
   CHIP_ORDER.forEach((k) => {
     if (!ports[k]) return;
     if (food.piece && k === 'piece') return;
-    const named = vessel && (k === 'plate' || k === 'bowl' || k === 'half');
+    const named = vessel && !(k === 'half' && food.halfName) && (k === 'plate' || k === 'bowl' || k === 'half');
     chip(named ? (k === 'half' ? t('halfOf', { x: vessel }) : vessel) : portionLabel(food, k), ports[k]);
   });
   $('portionChips').innerHTML = html.join('');
@@ -3405,7 +3458,7 @@ function recalc(force) {
   // the same amount said the other way
   let eq = '';
   if (pc) eq = '= ' + fmt(r.grams) + ' ' + unitWord(food);
-  else if (food.piece) eq = '= ' + countText(food, 'piece', r.grams / food.piece);
+  else if (food.piece) eq = '= ' + pieceEq(food, r.grams / food.piece);
   else if (food.unit === 'ml') eq = '= ' + plain(r.grams / ((food.portions && food.portions.cup) || 240)) + ' ' + t('portionCup');
   else {
     const key = ['piece', 'skewer', 'slice'].find((k) => food.portions && food.portions[k]);
@@ -4899,17 +4952,72 @@ async function onFilePicked(ev) {
   }
 }
 
+/* The flash is the least reliable thing in the app, and the old check was the
+   reason it looked broken: a camera that cannot do torch reports its capability
+   as [false], which is a truthy value, so the button asked for the light,
+   applyConstraints accepted it, nothing happened, and no message was shown.
+   On top of that, a camera can leave torch out of its capabilities entirely and
+   still switch the light on. So the capability is a hint and the answer is what
+   the track reports after the call. */
+function torchStyle() {
+  if ($('torchStyle')) return;
+  const st = document.createElement('style');
+  st.id = 'torchStyle';
+  st.textContent = '#camFlash.is-on{background:var(--ember);border-color:var(--ember);color:#fff;}' +
+    '#camFlash.is-on svg{color:#fff;stroke:#fff;}';
+  document.head.appendChild(st);
+}
+
+/* What the track says about its own light, read fresh every time. */
+function torchState(track) {
+  let caps = {};
+  let set = {};
+  try { caps = track && track.getCapabilities ? track.getCapabilities() : {}; } catch (e) { caps = {}; }
+  try { set = track && track.getSettings ? track.getSettings() : {}; } catch (e) { set = {}; }
+  const advertised = !!caps && (caps.torch === true || (Array.isArray(caps.torch) && caps.torch.indexOf(true) >= 0));
+  return { advertised: advertised, on: !!(set && set.torch === true), known: !!(set && typeof set.torch === 'boolean') };
+}
+
+/* Ask for the light, then believe only what the track reports back. When the
+   settings say nothing at all, the call counts as done only if the camera said
+   it had a torch to begin with. */
+async function setTorch(track, want) {
+  let threw = false;
+  try {
+    await track.applyConstraints({ advanced: [{ torch: want }] });
+  } catch (e) {
+    threw = true;
+  }
+  const st = torchState(track);
+  return st.known ? st.on === want : (!threw && st.advertised);
+}
+
+/* The button only looks on when the light is actually on. */
+function paintTorch() {
+  torchStyle();
+  const b = $('camFlash');
+  if (!b) return;
+  b.classList.toggle('is-on', !!ui.torch);
+  b.setAttribute('aria-pressed', ui.torch ? 'true' : 'false');
+}
+
+/* Not a dead end: he is told to shoot with the phone's own camera and upload. */
+function flashHelp() {
+  toast(t('noFlash'), 7000);
+}
+
 async function toggleTorch() {
   const track = ui.stream && ui.stream.getVideoTracks()[0];
-  if (!track) { toast(t('camEmpty')); return; }
-  const caps = track.getCapabilities ? track.getCapabilities() : {};
-  if (!caps || !caps.torch) { toast(t('noFlash')); return; }
-  ui.torch = !ui.torch;
-  try {
-    await track.applyConstraints({ advanced: [{ torch: ui.torch }] });
-  } catch (e) {
-    ui.torch = false;
+  if (!track || track.readyState !== 'live') { flashHelp(); return; }
+  const want = !torchState(track).on;
+  const ok = await setTorch(track, want);
+  if (want) {
+    ui.torch = ok;
+    if (!ok) flashHelp();
+  } else {
+    ui.torch = !ok;        // a light that would not go off stays on, and says so
   }
+  paintTorch();
 }
 
 
@@ -5378,22 +5486,35 @@ var PLATE_AI = (function () {
       'A photo of food, taken on a phone in Egypt.',
       'Say what the food is, and work out how much of it is in the frame.',
       '',
-      'Weigh it from the plate, not from a feeling. Work in this order:',
+      'Decide first which of two shapes this is, and put it in "shape":',
+      '- "item": one or a few whole things you can count - a potato, a sweet potato, an egg, a piece of fruit, a sandwich, a whole fish, a chicken piece, a slice of cake. The weight of these comes from the thing itself, never from a plate.',
+      '- "plate": food spread over a plate, a bowl or a tray, where there is no single object to measure.',
+      '',
+      'If shape is "item", measure the thing:',
+      '1. pieceCount: how many whole pieces of this food are in the frame, as a number. 1 if there is one.',
+      '2. pieceLengthCm and pieceWidthCm: the length and the width of one piece, in cm, as it lies in the photo, worked out against something of known size in the frame. For a round piece the two are the same. Sizes to check yourself against: a sweet potato 12-20 long and 5-8 wide, a potato 6-10 by 5-7, an egg 5.5 by 4.3, a banana 18 by 3.5, a baladi loaf 15 by 12, a whole tilapia 25 by 10, a slice of bread 11 by 11.',
+      '   If the piece lies at an angle, correct for that with the ruler before you write the numbers. Write what the photo shows, not the size you remember for that kind of food.',
+      '3. vessel: "none". fill: 1. foodHeightCm: null. There is no plate to fill, so those three fields are not used for this shape.',
+      '',
+      'If shape is "plate", measure the plate:',
       '1. vessel: the thing the food is in - a dinner plate, a soup bowl, a tagine, a foil tray, a plastic container, a hand, or "none".',
-      '2. vesselWidthCm: how wide the vessel is across, in cm, measured from what you see. Egyptian sizes to check it against: a dinner plate 24-28, a soup bowl 16-20, a tagine 20-26, a foil tray 20-30, a plastic container 12-18, an open hand 9-10.',
-      '3. anchor: the first thing of known size you can see in the frame, and measure with it - a 330 ml can is 6.6 cm across and 12.2 cm tall, a baladi loaf is about 15 cm across, a fork is about 19 cm long, a phone is about 7.5 cm wide. Name it, or "" if there is nothing.',
-      '4. fill: how full the vessel is, from 0 to 1. Half full is 0.5, up to the rim is 1.',
-      '5. foodHeightCm: how high the food stands above the vessel it sits on, in cm. This is its own field, measured on its own - do not fold it into the weight. A level spread is about 1 cm, a small mound in the middle about 2-3, food piled up over the rim of the plate 4-6, a bowl filled to the top about the bowl\'s own depth.',
-      '   Your depth cues, in this order: does the food stand above the rim of the vessel or stay below it; where its shadow falls on the plate and on the food itself, and how far the shadow falls; and can you see the food\'s own side face. A flat spread and a tall mound with the same footprint weigh very different amounts - same vessel, same outline, and the mound can weigh twice as much. When the outline and the mound disagree, the mound and its shadow win.',
-      '   If the photo does not let you judge the height - the food is flat and featureless, the shadow is hard, you can only see the top - set foodHeightCm to null. Do not put a number there to fill the field, and say in the assumption that you could not tell the height.',
-      '6. angleDeg: how far the phone is tilted away from straight down, in degrees. 0 is straight down at the plate. Up to 35 is a slight tilt and is good: it keeps the vessel\'s outline and shows some of the food\'s height. 40 to 70 loses accuracy. 80 and over is a side view.',
-      '7. vesselWhole: true if the whole vessel is inside the frame, false if any edge of it is cut off.',
-      '8. light: "good" or "dim".',
-      '9. texture: the food\'s own texture, one word from rice, pasta, stew, grilled, fried, leafy, mashed, bread, soup, liquid, other. It sets how much a full plate of it weighs.',
-      '10. portionLow and portionHigh: the range you are confident the weight falls inside, in grams. portionGrams: the middle of that range. A range is required - never one number on its own.',
-      '11. weightConfidence: 0 to 1, how sure you are of the weight itself. Lower it when the vessel is cut off, the tilt is over 40 degrees, the light is dim, the height could not be seen, or there is nothing of known size in the frame.',
-      '12. If part of the plate is eaten, weigh what is left, not the full plate.',
-      '13. assumption: one short sentence in Egyptian Arabic, the way you would say it to a friend, naming what you measured or guessed, and the height when you could see one. Under 60 characters. Example: "طبق 26 سم مليان، والارتفاع حوالي 3 سم".',
+      '2. vesselWidthCm: how wide the vessel is across, in cm. Egyptian sizes to check it against: a dinner plate 24-28, a soup bowl 16-20, a tagine 20-26, a foil tray 20-30, a plastic container 12-18, an open hand 9-10.',
+      '3. fill: how full the vessel is, from 0 to 1. Half full is 0.5, up to the rim is 1.',
+      '4. foodHeightCm: how high the food stands above the vessel, in cm. A level spread is about 1 cm, a small mound 2-3, food piled over the rim 4-6, a bowl filled to the top about the bowl\'s own depth.',
+      '   Depth cues, in this order: does the food stand above the rim or stay below it; where its shadow falls on the plate and on the food, and how far it falls; and can you see the food\'s own side face. A flat spread and a tall mound with the same footprint weigh very different amounts, and the mound and its shadow win over the outline.',
+      '   If the photo does not let you judge the height, set foodHeightCm to null. Do not put a number there to fill the field.',
+      '5. pieceLengthCm and pieceWidthCm: null. pieceCount: 1.',
+      '',
+      'For both shapes:',
+      '6. anchor: the thing of known size you used as a ruler. Anything of known size anywhere in the frame counts, even half of it: a plate rim (say its diameter), a can (6.6 cm across, 12.2 cm tall), a baladi loaf (15 cm), a fork (19 cm), a spoon (18 cm), a phone (7.5 cm wide), an open hand (9-10 cm), a table tile, a gas lighter (8 cm). Name it and say which part of it you measured. Use "" only when there is truly nothing of known size anywhere in the frame.',
+      '7. angleDeg: how far the phone is tilted away from straight down, in degrees. 0 is straight down. Up to 35 is a slight tilt and is good: it keeps the outline and shows some height. 40 to 70 loses accuracy. 80 and over is a side view.',
+      '8. vesselWhole: true if the whole vessel is inside the frame, false if any edge of it is cut off. For shape "item": true if the whole piece is in the frame.',
+      '9. light: "good" or "dim".',
+      '10. texture: the food\'s own texture, one word from rice, pasta, stew, grilled, fried, leafy, mashed, bread, soup, liquid, other. It sets how much a cubic centimetre of it weighs.',
+      '11. portionLow and portionHigh: the range you are confident the weight of everything in the frame falls inside, in grams. portionGrams: the middle of that range. A range is required - never one number on its own.',
+      '12. weightConfidence: 0 to 1, how sure you are of the weight itself. Lower it only for a reason you can name: the piece or the vessel is cut off, the tilt is over 40 degrees, the light is dim, the size could not be measured, or there is nothing of known size in the frame.',
+      '13. If part of the food is eaten, weigh what is left, not what was there.',
+      '14. assumption: one short sentence in Egyptian Arabic, the way you would say it to a friend, naming the ruler you used and the size or the height you measured. Under 60 characters. For an item: "بطاطا واحدة، حوالي 16 سم، والطبق جنبها للمقاس". For a plate: "طبق 26 سم مليان، والارتفاع حوالي 3 سم".',
       '',
       'The food itself:',
       'A. dish: the food as specific as the photo allows, in Egyptian Arabic, the way a person from Alexandria would say it. "كشري", "محشي ورق عنب", "فراخ مشوية", "طاجن كوسة بالبشاميل". Not the meal, not the cuisine.',
@@ -5403,7 +5524,7 @@ var PLATE_AI = (function () {
       'E. alternatives: up to 2 other names for the same food, most likely first. Empty if nothing else fits.',
       '',
       'JSON only, no text around it:',
-      '{"dish":"<name in Arabic>","kcal100":0,"protein100":0,"carbs100":0,"fat100":0,"vessel":"","vesselWidthCm":0,"anchor":"","fill":0.0,"foodHeightCm":0,"angleDeg":0,"vesselWhole":true,"light":"good","texture":"other","portionGrams":0,"portionLow":0,"portionHigh":0,"weightConfidence":0.0,"assumption":"","confidence":0.0,"alternatives":[{"dish":"<name>","confidence":0.0}]}'
+      '{"dish":"<name in Arabic>","kcal100":0,"protein100":0,"carbs100":0,"fat100":0,"shape":"item","pieceCount":1,"pieceLengthCm":0,"pieceWidthCm":0,"vessel":"","vesselWidthCm":0,"anchor":"","fill":0.0,"foodHeightCm":0,"angleDeg":0,"vesselWhole":true,"light":"good","texture":"other","portionGrams":0,"portionLow":0,"portionHigh":0,"weightConfidence":0.0,"assumption":"","confidence":0.0,"alternatives":[{"dish":"<name>","confidence":0.0}]}'
     ].join('\n');
   }
 
@@ -5472,7 +5593,18 @@ var PLATE_AI = (function () {
      than picking a winner. Nothing here is a fixed number from nowhere: the
      geometry comes from the model's measurements, the density from the table
      above. */
+  /* A whole thing - a potato, an egg, a fish - is measured as itself. These are
+     its own dimensions, and they are what the weight is built from. */
+  function itemDims(j) {
+    var L = num(j.pieceLengthCm, 1, 60);
+    var W = num(j.pieceWidthCm, 1, 40);
+    var n = num(j.pieceCount, 1, 40);
+    if (n === null) n = 1;
+    return { L: L, W: W, n: n, isItem: L !== null && W !== null };
+  }
+
   function weigh(j, grams, low, high) {
+    var it = itemDims(j);
     var w = num(j.vesselWidthCm, 8, 70);
     var d = num(firstOf(j.foodHeightCm, j.depthCm), 0.2, 8);   // the food's own height, null when the photo could not show it
     var fill = num(j.fill, 0, 1);
@@ -5480,7 +5612,12 @@ var PLATE_AI = (function () {
     var dens = DENSITY[tex] || DENSITY.other;
 
     var geo = null;
-    if (w !== null && d !== null) {
+    if (it.isItem) {
+      // The thing as a spheroid of its own length and width, times the density
+      // of that kind of food, times how many of them are in the frame. No
+      // vessel, no plate area: a potato is not a plate of rice.
+      geo = Math.PI / 6 * it.L * it.W * it.W * dens * it.n;
+    } else if (w !== null && d !== null) {
       var rect = /tray|box|container|foil|صينية|علبة|صندوق|رف/i.test(String(j.vessel || ''));
       var area = rect ? w * w * 0.8 : Math.PI / 4 * w * w;   // cm2
       geo = area * d * dens;                                  // cm3 * g/cm3
@@ -5508,7 +5645,7 @@ var PLATE_AI = (function () {
     var wc = num(j.weightConfidence, 0, 1);
     if (wc === null) wc = 0.5;
     var widen = 1;
-    if (j.vesselWhole === false) { widen *= 1.6; wc *= 0.65; }
+    if (!it.isItem && j.vesselWhole === false) { widen *= 1.6; wc *= 0.65; }
     // The tips now ask for a slight tilt off vertical, which keeps the vessel's
     // outline and still shows some height, so it is not treated as a bad angle.
     var deg = num(j.angleDeg, 0, 90);
@@ -5520,7 +5657,7 @@ var PLATE_AI = (function () {
     }
     if (deg !== null && deg > 70) { widen *= 1.4; wc *= 0.72; }
     else if (deg !== null && deg > 38) { widen *= 1.15; wc *= 0.9; }
-    if (d === null) { widen *= 1.18; wc *= 0.85; }   // no height read, so the volume is half a guess
+    if (!it.isItem && d === null) { widen *= 1.18; wc *= 0.85; }   // no height read, so the volume is half a guess
     if (String(j.light || '').toLowerCase() === 'dim') { widen *= 1.2; wc *= 0.85; }
     if (!String(j.anchor == null ? '' : j.anchor).trim()) { widen *= 1.12; wc *= 0.9; }
     if (fill !== null && fill > 0.85) widen *= 1.1;
@@ -5556,6 +5693,29 @@ var PLATE_AI = (function () {
   /* One line under the estimate, in his own Arabic, saying what the model
      measured or assumed. The model writes it; when it does not, the numbers it
      sent are said plainly instead. */
+  /* Why the estimate is wide, in words about the photo. It is built from reasons
+     the model actually reported, and when there is no reason there is no line:
+     a clear photo is never told it is unclear. */
+  function warnText(j) {
+    var it = itemDims(j);
+    var why = [];
+    if (j.vesselWhole === false) why.push(it.isItem ? 'اللقمة مش كاملة في الصورة' : 'الطبق مش كامل في الصورة');
+    if (!it.isItem && num(firstOf(j.foodHeightCm, j.depthCm), 0.2, 8) === null) why.push('مش باين ارتفاع الأكل');
+    var deg = num(j.angleDeg, 0, 90);
+    if (deg !== null && deg > 70) why.push('الصورة من الجنب');
+    if (String(j.light || '').toLowerCase() === 'dim') why.push('الإضاءة ضعيفة');
+    if (!String(j.anchor == null ? '' : j.anchor).trim()) why.push('مفيش حاجة معروفة الحجم في الصورة');
+    if (!why.length) return '';
+    return 'التقدير واسع لأن ' + why.slice(0, 2).join('، و') + '.';
+  }
+
+  /* The size of a counted thing, said in his own Arabic. */
+  function sizeClause(j) {
+    var it = itemDims(j);
+    if (!it.isItem) return '';
+    return 'حجمها حوالي ' + plain(it.L) + ' في ' + plain(it.W) + ' سم';
+  }
+
   /* The height the model could read, said in his own Arabic. Left out entirely
      when it said it could not tell, so the line never claims a number the photo
      did not show. */
@@ -5567,10 +5727,10 @@ var PLATE_AI = (function () {
 
   function assumptionText(j) {
     var a = cleanName(j.assumption);
-    var h = heightClause(j);
+    var h = itemDims(j).isItem ? sizeClause(j) : heightClause(j);
     if (a && /[\u0600-\u06FF]/.test(a)) {
       a = a.slice(0, 70);
-      if (h && !/مرتفع|ارتفاع|فوق/.test(a)) a = a + '، و' + h.replace(/^الأكل /, '');
+      if (h && a.indexOf('سم') < 0) a = a + '، و' + h.replace(/^(الأكل|حجمها) /, '');
       return a.slice(0, 110);
     }
     var w = num(j.vesselWidthCm, 8, 70);
@@ -5710,6 +5870,7 @@ var PLATE_AI = (function () {
           portionHigh: w.high,
           weightConf: w.weightConf,
           assumption: assumptionText(json),
+          warnReason: warnText(json),
           vessel: cleanName(json.vessel),
           confidence: confidence,
           alternatives: alternatives,
