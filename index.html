@@ -241,21 +241,19 @@
       </div>
 
       <div class="portion-card" id="portionCard">
+        <div class="unit-seg" id="unitSeg" hidden></div>
         <div class="stepper">
           <button id="gMinus" aria-label="Less"><i data-lucide="minus"></i></button>
-          <div class="grams"><span id="gramsVal">350</span><span class="unit" data-i18n="gramsShort">g</span></div>
+          <div class="grams"><input id="gramsVal" class="grams-in" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount" value="350"><span class="unit" id="gramsUnit">g</span><i data-lucide="pencil" class="grams-pen"></i></div>
           <button id="gPlus" aria-label="More"><i data-lucide="plus"></i></button>
         </div>
+        <span class="est-word" id="gramsEq" hidden></span>
         <span class="est-word" id="gramsEst" data-i18n="gramsEst" hidden>estimated</span>
         <div class="chips" id="portionChips"></div>
       </div>
 
       <p class="q-label" id="cookedQ" data-i18n="cookedQ">How was it cooked?</p>
-      <div class="oil-seg" id="oilSeg">
-        <button data-oil="none" data-i18n="oilNone">No oil</button>
-        <button data-oil="little" class="is-active" data-i18n="oilLittle">A little oil</button>
-        <button data-oil="lots" data-i18n="oilLots">Lots / ghee</button>
-      </div>
+      <div class="oil-seg" id="oilSeg"></div>
     </div>
 
     <div class="result-actions" id="resultActions">
