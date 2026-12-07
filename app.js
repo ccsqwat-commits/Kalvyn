@@ -6007,6 +6007,8 @@ const CHAT_CSS = [
   '.chat-err span{font-size:13px;line-height:1.55;font-weight:600;color:var(--text);}',
   '.chat-err button{font:inherit;font-size:12.5px;font-weight:800;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,91,58,0.45);background:rgba(255,91,58,0.10);color:var(--ember);cursor:pointer;}',
   '.chat-err-code{font-size:11px;font-weight:700;color:var(--muted-2);letter-spacing:0.02em;}',
+  '.chat-say{align-self:flex-end;max-width:88%;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:20px 20px 6px 20px;padding:12px 15px;}',
+  '.chat-say-text{font-size:14px;line-height:1.62;font-weight:600;color:var(--text);} ',
   '.chat-composer{position:fixed;left:0;right:0;bottom:0;padding:10px var(--pad) calc(14px + var(--safe-bottom));background:linear-gradient(to top, var(--ground) 64%, rgba(0,0,0,0));}',
   '.chat-field{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 18px;box-shadow:var(--shadow-lg);}',
   '.chat-field input{border:0;background:transparent;flex:1;font:inherit;font-size:14px;color:var(--text);outline:none;min-width:0;}',
@@ -6105,13 +6107,21 @@ function chatStatusHtml(m) {
   return ' <small class="chat-err-code">(' + esc(String(m.status)) + ')</small>';
 }
 
+/* The meal card he can still open: the newest one, wherever his later words
+   left it. A correction adds no second card, so this is the one to read. */
+function lastMealIndex() {
+  for (let i = chatThread.length - 1; i >= 0; i--) if (chatThread[i].role === 'ai') return i;
+  return -1;
+}
+
 /* His words, the dots, the answer. Everything he and the app said, in order. */
 function renderChat() {
   const th = $('chatThread');
   if (!th) return;
-  const last = chatThread[chatThread.length - 1];
+  const cardAt = lastMealIndex();
   th.innerHTML = chatThread.map((m, i) => {
     if (m.role === 'me') return '<div class="chat-me">' + esc(m.text) + '</div>';
+    if (m.role === 'say') return '<div class="chat-say"><div class="chat-say-text">' + esc(m.text) + '</div></div>';
     if (m.role === 'typing') return '<div class="chat-typing" id="chatTyping"><i></i><i></i><i></i></div>';
     if (m.role === 'err') {
       // Nothing to retry when the words themselves were the problem: the same
@@ -6124,7 +6134,7 @@ function renderChat() {
         '<button data-chat="' + act + '" data-i="' + i + '" data-text="' + esc(m.retry || '') + '">' +
         esc(t(m.code === 'key' ? 'chatOpenSettings' : 'chatRetry')) + '</button></div>';
     }
-    return chatReplyHtml(m.res, m === last);
+    return chatReplyHtml(m.res, i === cardAt);
   }).join('');
   setChatBusy(chatBusy);
   icons();
@@ -6208,7 +6218,7 @@ function onChatClick(ev) {
   const btn = ev.target && ev.target.closest ? ev.target.closest('[data-chat]') : null;
   if (!btn) return;
   const act = btn.dataset.chat;
-  const last = chatThread[chatThread.length - 1];
+  const last = chatThread[lastMealIndex()] || null;
 
   if (act === 'edit') {
     const i = Number(btn.dataset.i);
@@ -6262,13 +6272,28 @@ async function sendChat(forced, again) {
   let err = null;
   try {
     if (typeof PLATE_AI === 'undefined' || !PLATE_AI.ready()) throw { code: 'key' };
-    out = await PLATE_AI.recognizeText(text);
+    // The card he is looking at goes with the question, so a correction comes
+    // back as the whole meal and not as a second one.
+    const cardAt = lastMealIndex();
+    const prev = cardAt >= 0 ? (chatThread[cardAt].res.parts || []).map((p) => ({
+      dish: p.dish, grams: Math.round(p.grams), unit: p.unit || 'g',
+      kcal: Math.round(p.kcal), said: p.said || ''
+    })) : null;
+    out = await PLATE_AI.recognizeText(text, prev);
     if (!out) throw { code: 'bad' };
   } catch (e) { err = e || { code: 'bad' }; }
 
   chatThread.pop();
-  if (out) chatThread.push({ role: 'ai', res: out });
-  else {
+  if (out && out.kind === 'talk') {
+    chatThread.push({ role: 'say', text: out.text });
+  } else if (out && out.kind === 'fix') {
+    // He is changing the meal he already has: the same card, the same total,
+    // updated where it stands. No second card in the thread.
+    const at = lastMealIndex();
+    if (at >= 0) chatThread[at].res = out; else chatThread.push({ role: 'ai', res: out });
+  } else if (out) {
+    chatThread.push({ role: 'ai', res: out });
+  } else {
     const code = (err && err.code) || 'bad';
     chatThread.push({ role: 'err', code: code, text: chatErrorText(code), retry: text, status: (err && err.status) || 0 });
   }
@@ -6288,8 +6313,9 @@ function chatErrorText(code) {
 /* The reply becomes the same meal the camera makes: one entry, the parts summed,
    the macros checked against the calories, and the result screen to review it. */
 function openChatResult() {
-  const last = chatThread[chatThread.length - 1];
-  if (!last || last.role !== 'ai' || !last.res) return;
+  const idx = lastMealIndex();
+  const last = idx >= 0 ? chatThread[idx] : null;
+  if (!last || !last.res) return;
   const res = last.res;
   const tot = chatTotals(res);
   if (!(tot.grams > 0)) return;
@@ -7173,17 +7199,19 @@ var PLATE_AI = (function () {
      from the standard Egyptian portion for that food. */
   var TEXT_SYSTEM = [
     'THIS CALL HAS NO PHOTO.',
-    'He typed what he ate instead of photographing it. There is no vessel, no ruler and no angle to read, so the weight of each part comes from what he said and from the standard Egyptian portion for that food.',
+    'He typed in the app instead of photographing a plate. There is no vessel, no ruler and no angle to read, so when he is logging a meal the weight of each part comes from what he said and from the standard Egyptian portion for that food.',
     'Everything else you were told still holds: separate the parts, use the app\'s own dish names, count the hidden fats, and make the macros add up to the calories.',
-    'The answer is the JSON contract in the message: the parts, one short meal name, the confidence and one short Arabic line. Never ask him a question and never write prose: the app asks.',
-    'If what he wrote names no food or drink at all (a greeting, a question, a joke, a word that is not food), return the JSON with an empty components list and an empty dish: {"dish":"","components":[]}. Never invent a dish, a drink, an amount or a word he did not write. An empty answer is the correct answer to a message that is not about food.'
+    'Every message is one of three things and the JSON says which: he tells you what he ate (meal), he changes the meal you just gave him (fix), or he is talking to you (talk).',
+    'A talk answer is how a good assistant talks: one to three short sentences, plain Egyptian Arabic, warm but not chatty. He may ask anything at all, food or not, and he gets a real answer. No lists, no table of numbers, no dish rows: the app shows it as a plain message. It is never a meal in disguise. He is not logging anything while he talks, so answer what he said and stop there: never close with a line inviting him to tell you what he ate, and bring food up only if he brought it up or asked about it.',
+    'The moment what he wrote is food he ate, it is a meal or a fix instead, and the app does the counting. Never invent a dish, a drink, an amount or a word he did not write.'
   ].join('\n');
 
-  function buildTextPrompt(said) {
-    return [
-      'He wrote what he ate, in Egyptian Arabic: "' + said + '"',
+  function buildTextPrompt(said, prev) {
+    var lines = [
+      'He wrote this in the app, in Egyptian Arabic: "' + said + '"',
       'The rules for how you read the food and do the arithmetic are in your instructions. This message is the contract for the fields the app reads.',
       '',
+      '0. type: what his message is. "meal" when he tells you what he ate. "fix" when he is changing the meal you gave him a moment ago. "talk" for anything else he says to you, whether it is about food or not. When a correction does not say what to change, answer talk with one short line asking him what he wants changed.',
       '1. Split what he wrote into the parts he actually named: the bread, the egg, the tea. Every part gets its own entry in components, with its own weight in grams and its own per-100 g numbers.',
       '2. The weight comes from what he said and from the standard Egyptian portion for that food, never from a plate you cannot see. Sizes to check yourself against: a baladi loaf 90 g, a fino roll 60 g, a slice of toast 30 g, an egg 55 g, a boiled potato 120 g, a cup of tea or coffee 240 ml, a glass of juice 250 ml, a tablespoon of sugar 12 g, a tablespoon of oil 13.5 g, a spoon of honey 21 g, a piece of white cheese 30 g, a ful sandwich 200 g. If he said two, use two of them.',
       '2b. unit: "ml" for anything he drinks, "g" for anything he eats. The amount of a drink is its volume, never its weight: a cup of tea or coffee 240, a glass of juice 250, a can 330, a bottle 500. A drink is never grams.',
@@ -7192,18 +7220,26 @@ var PLATE_AI = (function () {
       '5. dish: one short name for the whole meal in Egyptian Arabic, the way he would say it, with no meal word in front of it: "عيش بلدي وبيض وشاي بلبن", not "فطار: ...".',
       '6. confidence: 0 to 1, how sure you are of the parts and the amounts. Lower it when he was vague about how much.',
       '7. assumption: one short sentence in Egyptian Arabic naming the amounts you settled on. Under 60 characters.',
-      '8. If he named no food and no drink, do not guess one: send components as an empty list and dish as an empty string. A greeting is not a meal.',
+      '8. A talk answer carries no components, no grams and no numbers table. It answers whatever he actually asked, in one to three short sentences, the way a good assistant would: plainly, in Egyptian Arabic, without lecturing him. A greeting gets a greeting back and nothing else. Never close with a line inviting him to tell you what he ate, and bring food up only when he brought it up or asked about it.',
       '',
-      'JSON only, no text around it:',
-      '{"dish":"<meal name in Arabic>","components":[{"dish":"<part>","grams":0,"unit":"g","kcal100":0,"protein100":0,"carbs100":0,"fat100":0,"said":"<his words for the amount>"}],"confidence":0.0,"assumption":"<one short Arabic line>"}',
-      'For a message that names no food: {"dish":"","components":[]}'
-    ].join('\n');
+      'JSON only, no text around it. Exactly one of these three:',
+      'A meal: {"type":"meal","dish":"<meal name in Arabic>","components":[{"dish":"<part>","grams":0,"unit":"g","kcal100":0,"protein100":0,"carbs100":0,"fat100":0,"said":"<his words for the amount>"}],"confidence":0.0,"assumption":"<one short Arabic line>"}',
+      'A correction: {"type":"fix","dish":"<meal name in Arabic>","components":[<every part, the ones he changed and the ones he did not>],"confidence":0.0,"assumption":"<one short Arabic line>"}',
+      'A question or anything else he says: {"type":"talk","text":"<one to three short Egyptian sentences>"}'
+    ];
+    if (prev && prev.length) {
+      lines.push('');
+      lines.push('The card he is looking at right now, as the app holds it:');
+      lines.push(JSON.stringify(prev));
+      lines.push('If his message changes any part of it, answer type fix and send the whole list back with the change applied. Every part he did not mention comes back exactly as it is here, with the same grams and the same numbers.');
+    }
+    return lines.join('\n');
   }
 
-  function buildTextBody(said) {
+  function buildTextBody(said, prev) {
     return {
       systemInstruction: { parts: [{ text: SYSTEM }, { text: TEXT_SYSTEM }] },
-      contents: [{ role: 'user', parts: [{ text: buildTextPrompt(said) }] }],
+      contents: [{ role: 'user', parts: [{ text: buildTextPrompt(said, prev) }] }],
       generationConfig: { maxOutputTokens: 1200 }
     };
   }
@@ -7229,6 +7265,21 @@ var PLATE_AI = (function () {
     for (i = 0; i < EATEN_WORDS.length; i++) if (s.indexOf(EATEN_WORDS[i]) >= 0) return false;
     for (i = 0; i < DRINK_WORDS.length; i++) if (s.indexOf(DRINK_WORDS[i]) >= 0) return true;
     return false;
+  }
+
+  /* What the answer says it is. A missing type falls back to the shape of the
+     answer itself, so an older answer still reads as a meal. */
+  function readKind(json) {
+    var k = String((json && json.type) || (json && json.kind) || '').toLowerCase();
+    if (k === 'meal' || k === 'fix' || k === 'talk') return k;
+    var parts = json && json.components;
+    var hasParts = Array.isArray(parts) && parts.length > 0;
+    if (!hasParts && json && typeof json.text === 'string' && json.text.trim()) return 'talk';
+    return 'meal';
+  }
+
+  function cleanTalk(v) {
+    return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 500);
   }
 
   /* The parts he named, each with its own weight and its own numbers. */
@@ -7327,42 +7378,21 @@ var PLATE_AI = (function () {
     throw last || fail('empty', 'no model answered', 0, {});
   }
 
-  /* One normalised form, so a greeting is recognised however he spells it. */
-  function normalizeTalk(v) {
-    return String(v || '').toLowerCase()
-      .replace(/[\u064B-\u0652\u0640]/g, '')
-      .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
-      .replace(/\s+/g, ' ').trim();
-  }
-
-  /* A greeting, a thanks, a how-are-you: two or three words that open like one
-     of these and name nothing the list knows. It is not a meal, and the app
-     says so itself instead of paying a call to have a dish invented for it. */
-  var TALK_OPENERS = ['عامل', 'عامله', 'ازيك', 'ازايك', 'اخبارك', 'صباح', 'مساء', 'تصبح',
-    'شكرا', 'تسلم', 'سلام', 'هاي', 'hello', 'hi', 'hey', 'thanks', 'thank you', 'how are'];
-
-  function isSmallTalk(said) {
-    var s = normalizeTalk(said);
-    if (!s) return true;
-    var words = s.split(' ').filter(Boolean);
-    if (!words.length || words.length > 3) return false;
-    if (matchFood(said)) return false;      // he did name something the list knows
-    for (var i = 0; i < TALK_OPENERS.length; i++) {
-      if (s.indexOf(normalizeTalk(TALK_OPENERS[i])) === 0) return true;
-    }
-    return false;
-  }
-
-  /* What he said, turned into the same shape a photo gives back, so the result
+  /* What he said, turned into the same shape a photo gives back  /* What he said, turned into the same shape a photo gives back, so the result
      screen, the diary and the totals never learn which way the meal arrived. */
-  async function recognizeText(text) {
+  async function recognizeText(text, prev) {
     if (!ready()) return null;
     var said = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 600);
     if (!said) return null;
-    if (isSmallTalk(said)) throw fail('bad', 'this is not about food', 0, { body: 'small talk' });
 
-    var out = await askText(buildTextBody(said));
+    var out = await askText(buildTextBody(said, prev));
     var json = out.json;
+    var kind = readKind(json);
+    if (kind === 'talk') {
+      var say = cleanTalk(json.text);
+      if (!say) throw fail('bad', 'an empty answer', 0, { body: 'talk with no text' });
+      return { kind: 'talk', text: say };
+    }
     var comps = resolveTextComponents(parseTextComponents(json));
     if (!comps.length) throw fail('bad', 'nothing he named could be read', 0, { body: 'no usable component' });
 
@@ -7401,6 +7431,7 @@ var PLATE_AI = (function () {
     var dish = cleanName(json.dish) || mixedName(comps);
 
     return {
+      kind: kind === 'fix' ? 'fix' : 'meal',
       dish: dish,
       per100: { kcal: Math.round((at.kcal / tot.grams) * 100 * 10) / 10, p: per(at.p), c: per(at.c), f: per(at.f) },
       atwaterFixed: at.fixed,
