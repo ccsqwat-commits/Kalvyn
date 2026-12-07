@@ -1,3 +1,1098 @@
+/* ==========================================================================
+   Kalvyn - single file build
+   --------------------------------------------------------------------------
+   This one file replaces app.js and nothing else. index.html, styles.css and
+   the two data files on the repo stay exactly as they are.
+
+   Why it is safe to keep the old foods.js and images.js in place: they load
+   BEFORE app.js (index.html order: foods.js, images.js, recognize.js, app.js),
+   so the two assignments below run after them and win. app.js never reads the
+   old globals again - it reads window.FOODS / window.DISH_IMAGES, which by then
+   hold the audited data. Delete the old files and this still works, because
+   the data lives here.
+
+   The motion styles ride along at the top and are injected as a <style> tag
+   appended to <head>, after the linked styles.css, so styles.css does not need
+   to be touched either.
+   ========================================================================== */
+
+/* ---- dish data (audited: portions, units, calories, macros, names) ---- */
+/* ==========================================================================
+   Kalvyn - local food database
+   --------------------------------------------------------------------------
+   Everything the app knows about food lives in this one file.
+
+   Each dish:
+     id        short unique name, no spaces (used by the log)
+     en / ar   dish name in English and in Arabic
+     cuisine   'egypt' | 'gulf' | 'levant' | 'basic' | 'fruit'
+     per100    calories, protein, carbs, fat for 100 g (or 100 ml for a drink),
+               cooked / as served
+     unit      'ml' for the drinks and soups. Left out means grams.
+     oil       grams of oil per 100 that these numbers already contain.
+               THIS IS THE WHOLE OIL RULE: no oil field, no oil row. A dish
+               that is fried or that carries its fat inside it (tameya, feteer,
+               bechamel, kunafa) has no field either, because there is no
+               choice to offer: the oil is the dish. Only the 42 dishes where
+               the cook decides the amount carry it.
+     piece     the weight of one piece, for fruit and anything you count.
+               pieceName / pieceName2 / pieceNameN are how that piece is
+               written: one, two, three or more.
+     portions  real weights: plate, half, spoon, loaf, piece, skewer, slice,
+               cup, halfCup, bowl, bunch. Leave a key out and its chip is
+               hidden. Every key listed here shows up as a chip.
+     photo     true = this dish can be returned by the demo recognizer
+
+   Values are typical averages for home cooking, not lab measurements.
+   A plate of ful at home is not the same as a plate of ful at a restaurant:
+   that is why the app lets you change the weight and the oil.
+
+   Drinks and soups are per 100 ml, not per 100 g. Milk and soup are close
+   enough to 1 g/ml that the numbers are the same either way.
+
+   TO ADD A DISH: copy one block, change the values, save. That is all.
+   ========================================================================== */
+
+window.FOODS = [
+
+
+
+  /* ---------------------------- Egypt ---------------------------------- */
+  {
+    id: 'ful', en: 'Ful medames', ar: 'فول مدمس', cuisine: 'egypt',
+    per100: { kcal: 110, p: 7, c: 14, f: 3.5 },
+    oil: 3,
+    portions: { plate: 300, half: 150, spoon: 30 },
+    photo: true
+  },
+  {
+    id: 'ful-egg', en: 'Ful with egg', ar: 'فول بالبيض', cuisine: 'egypt',
+    per100: { kcal: 165, p: 9.5, c: 14, f: 7.5 },
+    oil: 4,
+    portions: { plate: 350, half: 175 },
+    photo: true
+  },
+  {
+    id: 'tamia', en: 'Ta\'meya (falafel)', ar: 'طعمية', cuisine: 'egypt',
+    per100: { kcal: 285, p: 8, c: 24, f: 17 },
+    piece: 30,
+    counts: [1, 2],
+    pieceName: 'قرص', pieceName2: 'قرصين', pieceNameN: 'أقراص',
+    portions: { plate: 120, half: 60, spoon: 30 },
+    photo: true
+  },
+  {
+    id: 'koshari', en: 'Koshari', ar: 'كشري', cuisine: 'egypt',
+    per100: { kcal: 165, p: 5.5, c: 31, f: 1.8 },
+    portions: { plate: 400, half: 200 },
+    photo: true
+  },
+  {
+    id: 'molokhia', en: 'Molokhia', ar: 'ملوخية', cuisine: 'egypt',
+    per100: { kcal: 95, p: 5, c: 6, f: 5.5 },
+    oil: 2.5,
+    portions: { plate: 250, half: 125, spoon: 40 },
+    photo: true
+  },
+  {
+    id: 'rice', en: 'Rice with vermicelli', ar: 'رز بالشعرية', cuisine: 'egypt',
+    per100: { kcal: 160, p: 3.4, c: 33, f: 2.3 },
+    oil: 2,
+    portions: { plate: 250, half: 125, spoon: 30 },
+  },
+  {
+    id: 'baladi', en: 'Baladi bread', ar: 'عيش بلدي', cuisine: 'egypt',
+    per100: { kcal: 265, p: 9, c: 52, f: 1.5 },
+    portions: { loaf: 90, half: 45 }
+  },
+  {
+    id: 'fino', en: 'Fino bread', ar: 'عيش فينو', cuisine: 'egypt',
+    per100: { kcal: 285, p: 9, c: 54, f: 2.5 },
+    portions: { loaf: 60, half: 30 }
+  },
+  {
+    id: 'feteer', en: 'Feteer meshaltet', ar: 'فطير مشلتت', cuisine: 'egypt',
+    per100: { kcal: 420, p: 8, c: 45, f: 24 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'hawawshi', en: 'Hawawshi', ar: 'حواوشي', cuisine: 'egypt',
+    per100: { kcal: 280, p: 14, c: 24, f: 15 },
+    piece: 180,
+    counts: [1, 2],
+    pieceName: 'رغيف', pieceName2: 'رغيفين', pieceNameN: 'أرغفة',
+    photo: true
+  },
+  {
+    id: 'chicken-grill', en: 'Grilled chicken', ar: 'فراخ مشوية', cuisine: 'egypt',
+    per100: { kcal: 190, p: 27, c: 1, f: 9 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'chicken-breast', en: 'Grilled chicken breast', ar: 'صدور فراخ مشوية', cuisine: 'egypt',
+    per100: { kcal: 165, p: 31, c: 0, f: 3.6 },
+    portions: { plate: 180, half: 90 }
+  },
+  {
+    id: 'kofta', en: 'Kofta', ar: 'كفتة', cuisine: 'egypt',
+    per100: { kcal: 255, p: 17, c: 4, f: 19 },
+    portions: { plate: 200, half: 100, skewer: 80 },
+    photo: true
+  },
+  {
+    id: 'shawarma-chicken', en: 'Chicken shawarma', ar: 'شاورما فراخ', cuisine: 'egypt',
+    per100: { kcal: 195, p: 18, c: 8, f: 10 },
+    portions: { plate: 250, half: 125 },
+    photo: true
+  },
+  {
+    id: 'shawarma-beef', en: 'Beef shawarma', ar: 'شاورما لحمة', cuisine: 'egypt',
+    per100: { kcal: 245, p: 17, c: 8, f: 16 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'liver', en: 'Alexandrian liver', ar: 'كبدة إسكندراني', cuisine: 'egypt',
+    per100: { kcal: 175, p: 20, c: 6, f: 8 },
+    oil: 3,
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'bechamel', en: 'Pasta bechamel', ar: 'مكرونة بشاميل', cuisine: 'egypt',
+    per100: { kcal: 225, p: 9, c: 23, f: 11 },
+    portions: { plate: 350, half: 175 },
+    photo: true
+  },
+  {
+    id: 'mahshi', en: 'Stuffed vine leaves', ar: 'محشي ورق عنب', cuisine: 'egypt',
+    per100: { kcal: 155, p: 4, c: 20, f: 6.5 },
+    oil: 3,
+    portions: { plate: 250, half: 125 },
+    photo: true
+  },
+  {
+    id: 'mahshi-pepper', en: 'Stuffed peppers', ar: 'محشي فلفل', cuisine: 'egypt',
+    per100: { kcal: 140, p: 5, c: 18, f: 5.5 },
+    oil: 2.5,
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'salad', en: 'Baladi salad', ar: 'سلطة بلدي', cuisine: 'egypt',
+    per100: { kcal: 50, p: 1.2, c: 6, f: 4.5 },
+    oil: 4,
+    portions: { plate: 150, half: 75, spoon: 30 },
+  },
+  {
+    id: 'baba', en: 'Baba ghanoush', ar: 'بابا غنوج', cuisine: 'egypt',
+    per100: { kcal: 130, p: 2.5, c: 8, f: 10 },
+    oil: 5,
+    portions: { plate: 150, half: 75, spoon: 30 }
+  },
+  {
+    id: 'tahini', en: 'Tahini sauce', ar: 'طحينة', cuisine: 'egypt',
+    per100: { kcal: 380, p: 10, c: 8, f: 32 },
+    portions: { spoon: 20 },
+  },
+  {
+    id: 'om-ali', en: 'Om Ali', ar: 'أم علي', cuisine: 'egypt',
+    per100: { kcal: 260, p: 5, c: 30, f: 13 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'basbousa', en: 'Basbousa', ar: 'بسبوسة', cuisine: 'egypt',
+    per100: { kcal: 350, p: 5, c: 55, f: 12 },
+    portions: { piece: 50, plate: 140 },
+  },
+  {
+    id: 'kunafa', en: 'Kunafa', ar: 'كنافة', cuisine: 'egypt',
+    per100: { kcal: 380, p: 7, c: 45, f: 20 },
+    portions: { plate: 150, half: 75 }
+  },
+  {
+    id: 'rice-milk', en: 'Rice pudding', ar: 'رز بلبن', cuisine: 'egypt',
+    per100: { kcal: 165, p: 4, c: 27, f: 4.5 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'fish-fried', en: 'Fried fish', ar: 'سمك مقلي', cuisine: 'egypt',
+    per100: { kcal: 230, p: 20, c: 8, f: 13 },
+    portions: { plate: 200, half: 100 },
+    photo: true
+  },
+  {
+    id: 'fish-grill', en: 'Grilled fish', ar: 'سمك مشوي', cuisine: 'egypt',
+    per100: { kcal: 130, p: 22, c: 0, f: 4.5 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'sayadiya', en: 'Sayadiya rice', ar: 'رز صيادية', cuisine: 'egypt',
+    per100: { kcal: 175, p: 5, c: 30, f: 3.5 },
+    oil: 2.5,
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'egg-fried', en: 'Fried egg', ar: 'بيض مقلي', cuisine: 'egypt',
+    per100: { kcal: 200, p: 13.5, c: 1, f: 15 },
+    oil: 6,
+    piece: 52,
+    counts: [1, 2],
+    pieceName: 'بيضة', pieceName2: 'بيضتين', pieceNameN: 'بيض',
+  },
+  {
+    id: 'egg-boiled', en: 'Boiled egg', ar: 'بيض مسلوق', cuisine: 'egypt',
+    per100: { kcal: 155, p: 13, c: 1.1, f: 10.5 },
+    piece: 55,
+    counts: [1, 2],
+    pieceName: 'بيضة', pieceName2: 'بيضتين', pieceNameN: 'بيض',
+  },
+  {
+    id: 'omelette', en: 'Omelette', ar: 'أومليت', cuisine: 'egypt',
+    per100: { kcal: 185, p: 12, c: 2, f: 14 },
+    oil: 6,
+    piece: 120,
+    counts: [1, 2],
+    pieceName: 'أومليت', pieceName2: 'أومليتين', pieceNameN: 'أومليت',
+  },
+  {
+    id: 'domiati', en: 'Domiati cheese', ar: 'جبنة دمياطي', cuisine: 'egypt',
+    per100: { kcal: 290, p: 17, c: 2, f: 24 },
+    piece: 30,
+    counts: [1, 2],
+    pieceName: 'قطعة', pieceName2: 'قطعتين', pieceNameN: 'قطع',
+    portions: { spoon: 20 },
+  },
+  {
+    id: 'white-cheese', en: 'White cheese', ar: 'جبنة بيضاء', cuisine: 'egypt',
+    per100: { kcal: 255, p: 15, c: 3, f: 20 },
+    piece: 30,
+    counts: [1, 2],
+    pieceName: 'قطعة', pieceName2: 'قطعتين', pieceNameN: 'قطع',
+    portions: { spoon: 20 },
+  },
+  {
+    id: 'yogurt', en: 'Plain yogurt', ar: 'زبادي', cuisine: 'egypt',
+    per100: { kcal: 60, p: 4, c: 5, f: 2.8 },
+    piece: 170,
+    counts: [1, 2],
+    pieceName: 'علبة', pieceName2: 'علبتين', pieceNameN: 'علب',
+    portions: { spoon: 30 },
+  },
+  {
+    id: 'bamya', en: 'Bamya stew', ar: 'بامية', cuisine: 'egypt',
+    per100: { kcal: 95, p: 3, c: 8, f: 5.5 },
+    oil: 3,
+    portions: { plate: 250, half: 125, spoon: 40 }
+  },
+  {
+    id: 'taro', en: 'Taro in greens (qolqas)', ar: 'قلقاس بالسلق', cuisine: 'egypt',
+    per100: { kcal: 130, p: 2.5, c: 24, f: 3.2 },
+    oil: 2.5,
+    portions: { plate: 300, half: 150, spoon: 40 }
+  },
+  {
+    id: 'khebeiza', en: 'Mallow stew (khebeiza)', ar: 'خبيزة', cuisine: 'egypt',
+    per100: { kcal: 85, p: 3.5, c: 5, f: 5.5 },
+    oil: 3,
+    portions: { plate: 250, half: 125, spoon: 40 }
+  },
+  {
+    id: 'fasolia', en: 'White bean stew', ar: 'فاصوليا بيضاء', cuisine: 'egypt',
+    per100: { kcal: 120, p: 6, c: 15, f: 4 },
+    oil: 2.5,
+    portions: { plate: 250, half: 125, spoon: 40 }
+  },
+  {
+    id: 'besara', en: 'Besara', ar: 'بصارة', cuisine: 'egypt',
+    per100: { kcal: 130, p: 7, c: 17, f: 3.5 },
+    oil: 2.5,
+    portions: { plate: 300, half: 150, spoon: 40 }
+  },
+  {
+    id: 'fattah', en: 'Fattah', ar: 'فتة', cuisine: 'egypt',
+    per100: { kcal: 215, p: 8, c: 25, f: 9 },
+    oil: 4,
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'eggplant', en: 'Fried aubergine', ar: 'بتنجان مقلي', cuisine: 'egypt',
+    per100: { kcal: 200, p: 1.5, c: 9, f: 17 },
+    portions: { plate: 150, half: 75 }
+  },
+  {
+    id: 'fries', en: 'French fries', ar: 'بطاطس محمرة', cuisine: 'egypt',
+    per100: { kcal: 312, p: 3.4, c: 41, f: 15 },
+    portions: { plate: 150, half: 75 }
+  },
+  {
+    id: 'pasta', en: 'Pasta with sauce', ar: 'مكرونة بالصوص', cuisine: 'egypt',
+    per100: { kcal: 160, p: 5, c: 28, f: 3.5 },
+    oil: 2,
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'mahshi-cabbage', en: 'Stuffed cabbage (mahshi koromb)', ar: 'محشي كرومب', cuisine: 'egypt',
+    per100: { kcal: 105, p: 4, c: 12, f: 4.5 },
+    oil: 3,
+    portions: { plate: 300, half: 150, piece: 70 }
+  },
+  {
+    id: 'mahshi-eggplant', en: 'Stuffed aubergine', ar: 'محشي باذنجان', cuisine: 'egypt',
+    per100: { kcal: 125, p: 4, c: 12, f: 7 },
+    oil: 3,
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'mesakaa', en: 'Mesakaa (aubergine and mince)', ar: 'مسقعة', cuisine: 'egypt',
+    per100: { kcal: 115, p: 4.5, c: 11, f: 6 },
+    oil: 4,
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'reqaq', en: 'Reqaq with meat', ar: 'رقاق باللحمة', cuisine: 'egypt',
+    per100: { kcal: 215, p: 8, c: 24, f: 9.5 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'hamam-mahshi', en: 'Stuffed pigeon', ar: 'حمام محشي', cuisine: 'egypt',
+    per100: { kcal: 195, p: 17, c: 6, f: 11 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'mombar', en: 'Mombar (stuffed sausage casing)', ar: 'ممبار', cuisine: 'egypt',
+    per100: { kcal: 235, p: 8, c: 21, f: 13 },
+    portions: { plate: 200, piece: 60, half: 100 }
+  },
+  {
+    id: 'kaware', en: 'Kaware (trotters stew)', ar: 'كوارع', cuisine: 'egypt',
+    per100: { kcal: 185, p: 18, c: 1, f: 12 },
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'fesikh', en: 'Fesikh (salted mullet)', ar: 'فسيخ', cuisine: 'egypt',
+    per100: { kcal: 250, p: 24, c: 1, f: 17 },
+    portions: { plate: 150, half: 75 }
+  },
+  {
+    id: 'ringa', en: 'Smoked herring (ringa)', ar: 'رنجة', cuisine: 'egypt',
+    per100: { kcal: 235, p: 22, c: 0.5, f: 15 },
+    portions: { plate: 150, half: 75 }
+  },
+  {
+    id: 'kebab', en: 'Kebab', ar: 'كباب', cuisine: 'egypt',
+    per100: { kcal: 255, p: 20, c: 2, f: 19 },
+    portions: { plate: 200, skewer: 80, half: 100 }
+  },
+  {
+    id: 'cane-juice', en: 'Sugarcane juice', ar: 'عصير قصب', cuisine: 'egypt',
+    per100: { kcal: 70, p: 0.2, c: 17, f: 0 },
+    unit: 'ml',
+    portions: { cup: 240, halfCup: 120 }
+  },
+  {
+    id: 'tamarind', en: 'Tamarind drink', ar: 'تمر هندي', cuisine: 'egypt',
+    per100: { kcal: 52, p: 0.3, c: 13, f: 0.1 },
+    unit: 'ml',
+    portions: { cup: 240, halfCup: 120 }
+  },
+  {
+    id: 'lentil-soup', en: 'Lentil soup', ar: 'شوربة عدس', cuisine: 'egypt',
+    per100: { kcal: 72, p: 4, c: 11, f: 2 },
+    oil: 1.5,
+    unit: 'ml',
+    portions: { bowl: 300, cup: 240 },
+  },
+  {
+    id: 'lisan-asfour', en: 'Orzo with rice (lisan asfour)', ar: 'لسان عصفور', cuisine: 'egypt',
+    per100: { kcal: 155, p: 5, c: 25, f: 3.5 },
+    oil: 2.5,
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'roz-moaammar', en: 'Moaammar rice', ar: 'أرز معمر', cuisine: 'egypt',
+    per100: { kcal: 185, p: 6, c: 23, f: 7 },
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'batatas-oven', en: 'Roast potatoes', ar: 'بطاطس بالفرن', cuisine: 'egypt',
+    per100: { kcal: 135, p: 2.5, c: 21, f: 4.5 },
+    oil: 4,
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'batata-sweet-roast', en: 'Roast sweet potato', ar: 'بطاطا حلوة مشوية', cuisine: 'egypt',
+    per100: { kcal: 90, p: 2, c: 21, f: 0.2 },
+    portions: { plate: 250, half: 125 },
+    photo: true
+  },
+  {
+    id: 'batata-sweet-boil', en: 'Boiled sweet potato', ar: 'بطاطا حلوة مسلوقة', cuisine: 'egypt',
+    per100: { kcal: 76, p: 1.4, c: 18, f: 0.1 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'batata-sweet-fry', en: 'Fried sweet potato', ar: 'بطاطا حلوة مقلية', cuisine: 'egypt',
+    per100: { kcal: 245, p: 2.5, c: 32, f: 11 },
+    portions: { plate: 150, half: 75 }
+  },
+  {
+    id: 'batatas-boil', en: 'Boiled potatoes', ar: 'بطاطس مسلوقة', cuisine: 'egypt',
+    per100: { kcal: 87, p: 2, c: 20, f: 0.1 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'ful-oil', en: 'Ful in hot oil', ar: 'فول بالزيت الحار', cuisine: 'egypt',
+    per100: { kcal: 150, p: 7, c: 14, f: 7 },
+    portions: { plate: 300, half: 150, spoon: 30 }
+  },
+  {
+    id: 'kebda-baladi', en: 'Pan-fried liver (baladi)', ar: 'كبدة بلدي', cuisine: 'egypt',
+    per100: { kcal: 195, p: 20, c: 4, f: 10.5 },
+    oil: 4,
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'bory-fish', en: 'Grilled bory fish', ar: 'سمك بوري مشوي', cuisine: 'egypt',
+    per100: { kcal: 165, p: 20, c: 0, f: 9 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'tilapia', en: 'Grilled tilapia', ar: 'سمك بلطي مشوي', cuisine: 'egypt',
+    per100: { kcal: 128, p: 26, c: 0, f: 2.7 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'sardine', en: 'Sardines', ar: 'سردين', cuisine: 'egypt',
+    per100: { kcal: 210, p: 20, c: 0.5, f: 14 },
+    portions: { plate: 150, half: 75 }
+  },
+  {
+    id: 'duck-mahshi', en: 'Stuffed duck', ar: 'بط محشي', cuisine: 'egypt',
+    per100: { kcal: 255, p: 16, c: 8, f: 17 },
+    portions: { plate: 250, half: 125 }
+  },
+  {
+    id: 'sogaa', en: 'Alexandrian sausage (sogok)', ar: 'سجق إسكندراني', cuisine: 'egypt',
+    per100: { kcal: 295, p: 14, c: 6, f: 24 },
+    portions: { plate: 200, half: 100 },
+  },
+  {
+    id: 'romi-cheese', en: 'Romi cheese', ar: 'جبنة رومي', cuisine: 'egypt',
+    per100: { kcal: 380, p: 25, c: 2, f: 30 },
+    portions: { piece: 30, slice: 20 },
+  },
+  {
+    id: 'basturma', en: 'Basturma', ar: 'بسطرمة', cuisine: 'egypt',
+    per100: { kcal: 255, p: 30, c: 2, f: 14 },
+    portions: { plate: 100, slice: 20 }
+  },
+  {
+    id: 'halawa', en: 'Halawa tahinia', ar: 'حلاوة طحينية', cuisine: 'egypt',
+    per100: { kcal: 505, p: 12, c: 55, f: 27 },
+    portions: { piece: 30, plate: 60 }
+  },
+  {
+    id: 'sahlab', en: 'Sahlab', ar: 'سحلب', cuisine: 'egypt',
+    per100: { kcal: 95, p: 2, c: 18, f: 1.5 },
+    unit: 'ml',
+    portions: { cup: 240, halfCup: 120 }
+  },
+  {
+    id: 'karkade', en: 'Hibiscus (karkade)', ar: 'كركديه', cuisine: 'egypt',
+    per100: { kcal: 40, p: 0, c: 10, f: 0 },
+    unit: 'ml',
+    portions: { cup: 240, halfCup: 120 }
+  },
+  {
+    id: 'torshi', en: 'Pickles (torshi)', ar: 'طرشي', cuisine: 'egypt',
+    per100: { kcal: 32, p: 1, c: 5.5, f: 0.3 },
+    portions: { spoon: 30, plate: 100 }
+  },
+  {
+    id: 'ghorayeba', en: 'Ghorayeba', ar: 'غريبة', cuisine: 'egypt',
+    per100: { kcal: 480, p: 6, c: 58, f: 25 },
+    portions: { piece: 20, plate: 60 }
+  },
+  {
+    id: 'egga', en: 'Vegetable eggah', ar: 'عجة بالخضار', cuisine: 'egypt',
+    per100: { kcal: 165, p: 9, c: 8, f: 11 },
+    oil: 5,
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'chicken-pane', en: 'Breaded chicken (panée)', ar: 'فراخ بانيه', cuisine: 'egypt',
+    per100: { kcal: 250, p: 20, c: 14, f: 13 },
+    portions: { plate: 200, half: 100, piece: 90 }
+  },
+  /* ----------------------------- Gulf ---------------------------------- */
+  {
+    id: 'kabsa', en: 'Chicken kabsa', ar: 'كبسة فراخ', cuisine: 'gulf',
+    per100: { kcal: 200, p: 10, c: 25, f: 6.5 },
+    oil: 3,
+    portions: { plate: 400, half: 200 },
+    photo: true
+  },
+  {
+    id: 'mandi', en: 'Lamb mandi', ar: 'مندي لحم', cuisine: 'gulf',
+    per100: { kcal: 210, p: 11, c: 24, f: 8 },
+    portions: { plate: 400, half: 200 },
+    photo: true
+  },
+  {
+    id: 'machboos', en: 'Machboos', ar: 'مجبوس', cuisine: 'gulf',
+    per100: { kcal: 195, p: 10, c: 26, f: 6 },
+    oil: 3,
+    portions: { plate: 400, half: 200 }
+  },
+  {
+    id: 'harees', en: 'Harees', ar: 'هريس', cuisine: 'gulf',
+    per100: { kcal: 140, p: 6, c: 18, f: 4.5 },
+    portions: { plate: 300, half: 150, spoon: 40 }
+  },
+  {
+    id: 'jareesh', en: 'Jareesh', ar: 'جريش', cuisine: 'gulf',
+    per100: { kcal: 130, p: 5, c: 20, f: 3 },
+    oil: 2.5,
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'saleeg', en: 'Saleeg', ar: 'سليق', cuisine: 'gulf',
+    per100: { kcal: 150, p: 6, c: 22, f: 3.5 },
+    portions: { plate: 350, half: 175 }
+  },
+  {
+    id: 'mutabbaq', en: 'Mutabbaq', ar: 'مطبق', cuisine: 'gulf',
+    per100: { kcal: 245, p: 9, c: 27, f: 11 },
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'sambusa', en: 'Sambusa', ar: 'سمبوسة', cuisine: 'gulf',
+    per100: { kcal: 290, p: 7, c: 28, f: 16 },
+    portions: { piece: 35, plate: 105 },
+  },
+  {
+    id: 'luqaimat', en: 'Luqaimat', ar: 'لقيمات', cuisine: 'gulf',
+    per100: { kcal: 330, p: 4, c: 50, f: 12 },
+    portions: { piece: 10, plate: 100 },
+  },
+  {
+    id: 'dates', en: 'Dates', ar: 'تمر', cuisine: 'gulf',
+    per100: { kcal: 314, p: 2.5, c: 75, f: 0.4 },
+    piece: 8,
+    counts: [5, 10],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات',
+    portions: { plate: 40, half: 20 }
+  },
+  {
+    id: 'basmati', en: 'Basmati rice', ar: 'رز بسمتي', cuisine: 'gulf',
+    per100: { kcal: 150, p: 3, c: 32, f: 2.2 },
+    oil: 2,
+    portions: { plate: 250, half: 125, spoon: 30 },
+  },
+  {
+    id: 'shakshuka', en: 'Shakshuka', ar: 'شكشوكة', cuisine: 'gulf',
+    per100: { kcal: 105, p: 5, c: 6, f: 6.5 },
+    oil: 5,
+    portions: { plate: 250, half: 125 },
+    photo: true
+  },
+  {
+    id: 'lamb-chops', en: 'Grilled lamb chops', ar: 'ريش غنم', cuisine: 'gulf',
+    per100: { kcal: 290, p: 24, c: 0, f: 21 },
+    portions: { piece: 60, plate: 200 },
+  },
+  {
+    id: 'biryani', en: 'Chicken biryani', ar: 'برياني فراخ', cuisine: 'gulf',
+    per100: { kcal: 190, p: 9, c: 26, f: 5.5 },
+    oil: 3,
+    portions: { plate: 350, half: 175 },
+    photo: true
+  },
+  /* ------------------------ Levant / North Africa ----------------------- */
+  {
+    id: 'hummus', en: 'Hummus', ar: 'حمص', cuisine: 'levant',
+    per100: { kcal: 165, p: 8, c: 14, f: 10 },
+    oil: 4,
+    portions: { plate: 150, half: 75, spoon: 30 }
+  },
+  {
+    id: 'fattoush', en: 'Fattoush', ar: 'فتوش', cuisine: 'levant',
+    per100: { kcal: 85, p: 1.5, c: 10, f: 5.5 },
+    oil: 5,
+    portions: { plate: 200, half: 100 },
+    photo: true
+  },
+  {
+    id: 'tabbouleh', en: 'Tabbouleh', ar: 'تبولة', cuisine: 'levant',
+    per100: { kcal: 110, p: 2, c: 14, f: 5.5 },
+    oil: 5,
+    portions: { plate: 200, half: 100 }
+  },
+  {
+    id: 'kibbeh', en: 'Kibbeh', ar: 'كبة', cuisine: 'levant',
+    per100: { kcal: 235, p: 12, c: 15, f: 14 },
+    portions: { piece: 50, plate: 120 },
+  },
+  {
+    id: 'halloumi', en: 'Grilled halloumi', ar: 'حلوم مشوي', cuisine: 'levant',
+    per100: { kcal: 320, p: 22, c: 2, f: 25 },
+    portions: { piece: 30, plate: 80 },
+  },
+  {
+    id: 'labneh', en: 'Labneh', ar: 'لبنة', cuisine: 'levant',
+    per100: { kcal: 150, p: 8, c: 6, f: 11 },
+    portions: { plate: 100, half: 50, spoon: 30 }
+  },
+  {
+    id: 'tawook', en: 'Shish tawook', ar: 'شيش طاووق', cuisine: 'levant',
+    per100: { kcal: 175, p: 25, c: 2, f: 7.5 },
+    portions: { plate: 220, half: 110, skewer: 110 },
+    photo: true
+  },
+  {
+    id: 'mansaf', en: 'Mansaf', ar: 'منسف', cuisine: 'levant',
+    per100: { kcal: 200, p: 10, c: 22, f: 8 },
+    oil: 4,
+    portions: { plate: 400, half: 200 }
+  },
+  {
+    id: 'maqluba', en: 'Maqluba', ar: 'مقلوبة', cuisine: 'levant',
+    per100: { kcal: 180, p: 9, c: 22, f: 6 },
+    oil: 4,
+    portions: { plate: 350, half: 175 },
+    photo: true
+  },
+  {
+    id: 'musakhan', en: 'Musakhan', ar: 'مسخن', cuisine: 'levant',
+    per100: { kcal: 235, p: 13, c: 22, f: 11 },
+    oil: 6,
+    portions: { plate: 350, half: 175 }
+  },
+  {
+    id: 'couscous', en: 'Couscous', ar: 'كسكسي', cuisine: 'levant',
+    per100: { kcal: 150, p: 4.5, c: 28, f: 2.7 },
+    oil: 2.5,
+    portions: { plate: 300, half: 150 },
+  },
+  {
+    id: 'tagine', en: 'Chicken tagine', ar: 'طاجن دجاج', cuisine: 'levant',
+    per100: { kcal: 160, p: 13, c: 8, f: 8.5 },
+    oil: 3,
+    portions: { plate: 300, half: 150 }
+  },
+  {
+    id: 'harira', en: 'Harira soup', ar: 'حريرة', cuisine: 'levant',
+    per100: { kcal: 75, p: 4, c: 9, f: 2.5 },
+    unit: 'ml',
+    oil: 1.5,
+    portions: { bowl: 300, cup: 240 }
+  },
+  {
+    id: 'baklava', en: 'Baklava', ar: 'بقلاوة', cuisine: 'levant',
+    per100: { kcal: 430, p: 6, c: 45, f: 26 },
+    portions: { piece: 30, plate: 80 },
+  },
+  {
+    id: 'muhalabia', en: 'Muhalabia', ar: 'مهلبية', cuisine: 'levant',
+    per100: { kcal: 130, p: 3, c: 21, f: 4 },
+    portions: { plate: 180, half: 90 }
+  },
+  /* ------------------------ Basics and extras -------------------------- */
+  {
+    id: 'olive-oil', en: 'Olive oil', ar: 'زيت زيتون', cuisine: 'basic',
+    per100: { kcal: 884, p: 0, c: 0, f: 100 },
+    portions: { spoon: 14 }
+  },
+  {
+    id: 'ghee', en: 'Ghee (samna)', ar: 'سمنة', cuisine: 'basic',
+    per100: { kcal: 900, p: 0, c: 0, f: 100 },
+    portions: { spoon: 14 },
+  },
+  {
+    id: 'sugar', en: 'Sugar', ar: 'سكر', cuisine: 'basic',
+    per100: { kcal: 400, p: 0, c: 100, f: 0 },
+    portions: { spoon: 12 }
+  },
+  {
+    id: 'milk', en: 'Full-fat milk', ar: 'لبن كامل', cuisine: 'basic',
+    per100: { kcal: 62, p: 3.2, c: 4.8, f: 3.3 },
+    unit: 'ml',
+    portions: { cup: 240, halfCup: 120 }
+  },
+  /* ------------------------------ Fruit -------------------------------- */
+  {
+    id: 'apple', en: 'Apple', ar: 'تفاح', cuisine: 'fruit',
+    per100: { kcal: 52, p: 0.3, c: 14, f: 0.2 },
+    piece: 180,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'banana', en: 'Banana', ar: 'موز', cuisine: 'fruit',
+    per100: { kcal: 89, p: 1.1, c: 22.8, f: 0.3 },
+    piece: 118,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'orange', en: 'Orange', ar: 'برتقال', cuisine: 'fruit',
+    per100: { kcal: 47, p: 0.9, c: 11.8, f: 0.1 },
+    piece: 140,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'mandarin', en: 'Mandarin', ar: 'يوسفي', cuisine: 'fruit',
+    per100: { kcal: 53, p: 0.8, c: 13.3, f: 0.3 },
+    piece: 70,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'mango', en: 'Mango', ar: 'مانجو', cuisine: 'fruit',
+    per100: { kcal: 60, p: 0.8, c: 15, f: 0.4 },
+    piece: 200,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'strawberry', en: 'Strawberry', ar: 'فراولة', cuisine: 'fruit',
+    per100: { kcal: 32, p: 0.7, c: 7.7, f: 0.3 },
+    piece: 12,
+    counts: [5, 10],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'grapes', en: 'Grapes', ar: 'عنب', cuisine: 'fruit',
+    per100: { kcal: 69, p: 0.7, c: 18.1, f: 0.2 },
+    piece: 5,
+    counts: [10, 20],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات',
+    portions: { bunch: 150 },
+  },
+  {
+    id: 'watermelon', en: 'Watermelon', ar: 'بطيخ', cuisine: 'fruit',
+    per100: { kcal: 30, p: 0.6, c: 7.6, f: 0.15 },
+    portions: { slice: 300, cup: 150 }
+  },
+  {
+    id: 'cantaloupe', en: 'Cantaloupe melon', ar: 'شمام', cuisine: 'fruit',
+    per100: { kcal: 34, p: 0.8, c: 8.2, f: 0.2 },
+    portions: { slice: 200, cup: 160 }
+  },
+  {
+    id: 'guava', en: 'Guava', ar: 'جوافة', cuisine: 'fruit',
+    per100: { kcal: 68, p: 2.6, c: 14.3, f: 1 },
+    piece: 100,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'pomegranate', en: 'Pomegranate', ar: 'رمان', cuisine: 'fruit',
+    per100: { kcal: 83, p: 1.7, c: 18.7, f: 1.2 },
+    piece: 140,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات',
+    portions: { cup: 175 }
+  },
+  {
+    id: 'fig', en: 'Fig', ar: 'تين', cuisine: 'fruit',
+    per100: { kcal: 74, p: 0.8, c: 19.2, f: 0.3 },
+    piece: 50,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'prickly-pear', en: 'Prickly pear', ar: 'تين شوكي', cuisine: 'fruit',
+    per100: { kcal: 41, p: 0.7, c: 9.6, f: 0.5 },
+    piece: 100,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'peach', en: 'Peach', ar: 'خوخ', cuisine: 'fruit',
+    per100: { kcal: 39, p: 0.9, c: 9.5, f: 0.3 },
+    piece: 150,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'apricot', en: 'Apricot', ar: 'مشمش', cuisine: 'fruit',
+    per100: { kcal: 48, p: 1.4, c: 11.1, f: 0.4 },
+    piece: 35,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'plum', en: 'Plum', ar: 'برقوق', cuisine: 'fruit',
+    per100: { kcal: 46, p: 0.7, c: 11.4, f: 0.3 },
+    piece: 66,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'pear', en: 'Pear', ar: 'كمثرى', cuisine: 'fruit',
+    per100: { kcal: 57, p: 0.4, c: 15.2, f: 0.1 },
+    piece: 178,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'kiwi', en: 'Kiwi', ar: 'كيوي', cuisine: 'fruit',
+    per100: { kcal: 61, p: 1.1, c: 14.7, f: 0.5 },
+    piece: 69,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'pineapple', en: 'Pineapple', ar: 'أناناس', cuisine: 'fruit',
+    per100: { kcal: 50, p: 0.5, c: 13.1, f: 0.1 },
+    portions: { slice: 80, cup: 165 }
+  },
+  {
+    id: 'grapefruit', en: 'Grapefruit', ar: 'جريب فروت', cuisine: 'fruit',
+    per100: { kcal: 42, p: 0.8, c: 10.7, f: 0.1 },
+    piece: 250,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات',
+    portions: { half: 125 }
+  },
+  {
+    id: 'lemon', en: 'Lemon', ar: 'ليمون', cuisine: 'fruit',
+    per100: { kcal: 29, p: 1.1, c: 9.3, f: 0.3 },
+    piece: 58,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'cherry', en: 'Cherry', ar: 'كرز', cuisine: 'fruit',
+    per100: { kcal: 63, p: 1.1, c: 16, f: 0.2 },
+    piece: 8,
+    counts: [5, 10],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات',
+    portions: { cup: 138 }
+  },
+  {
+    id: 'persimmon', en: 'Persimmon', ar: 'كاكا', cuisine: 'fruit',
+    per100: { kcal: 70, p: 0.6, c: 18.6, f: 0.2 },
+    piece: 168,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'custard-apple', en: 'Custard apple', ar: 'قشطة', cuisine: 'fruit',
+    per100: { kcal: 101, p: 1.7, c: 25.2, f: 0.6 },
+    piece: 200,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'loquat', en: 'Loquat', ar: 'أكيدنيا', cuisine: 'fruit',
+    per100: { kcal: 47, p: 0.4, c: 12.1, f: 0.2 },
+    piece: 15,
+    counts: [5, 10],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'mulberry', en: 'Mulberry', ar: 'توت', cuisine: 'fruit',
+    per100: { kcal: 43, p: 1.4, c: 9.8, f: 0.4 },
+    portions: { cup: 140 }
+  },
+  {
+    id: 'jujube', en: 'Jujube', ar: 'عناب', cuisine: 'fruit',
+    per100: { kcal: 79, p: 1.2, c: 20.2, f: 0.2 },
+    piece: 14,
+    counts: [5, 10],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'quince', en: 'Quince', ar: 'سفرجل', cuisine: 'fruit',
+    per100: { kcal: 57, p: 0.4, c: 15.3, f: 0.1 },
+    piece: 92,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات'
+  },
+  {
+    id: 'papaya', en: 'Papaya', ar: 'بابايا', cuisine: 'fruit',
+    per100: { kcal: 43, p: 0.5, c: 10.8, f: 0.3 },
+    portions: { slice: 150, cup: 145 }
+  },
+  {
+    id: 'avocado', en: 'Avocado', ar: 'أفوكادو', cuisine: 'fruit',
+    per100: { kcal: 160, p: 2, c: 8.5, f: 14.7 },
+    piece: 136,
+    counts: [1, 2],
+    pieceName: 'حبة', pieceName2: 'حبتين', pieceNameN: 'حبات',
+    portions: { half: 68 }
+  }
+
+];
+
+/* ---- dish photos: Wikimedia Commons, licence-checked ---- */
+/* Kalvyn - dish photos
+   Every entry: thumb (250px), hero (960px), and the credit line for the
+   licences that need one. CC0 and public domain dishes have no credit field.
+   Images are served from Wikimedia's CDN; nothing is bundled with the app.
+   Full credits: Settings > Credits. */
+
+window.DISH_IMAGES = {
+  apple: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Whole_apple_and_bitten_apple.jpg/250px-Whole_apple_and_bitten_apple.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Whole_apple_and_bitten_apple.jpg/960px-Whole_apple_and_bitten_apple.jpg', credit: 'صورة: Lucíola Correia · CC BY 2.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Whole_apple_and_bitten_apple.jpg' },
+  apricot: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Apricots.jpg/250px-Apricots.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Apricots.jpg/960px-Apricots.jpg', credit: 'صورة: Fir0002 · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Apricots.jpg' },
+  avocado: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Liat_Portal_for_Foodie_Disorder_-_Avocado_halves.jpg/250px-Liat_Portal_for_Foodie_Disorder_-_Avocado_halves.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Liat_Portal_for_Foodie_Disorder_-_Avocado_halves.jpg/960px-Liat_Portal_for_Foodie_Disorder_-_Avocado_halves.jpg', credit: 'صورة: HaJunkiyada · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Avocado_halves.jpg' },
+  baba: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Baba_Ghanoush.jpg/250px-Baba_Ghanoush.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Baba_Ghanoush.jpg/960px-Baba_Ghanoush.jpg', creditUrl: 'https://commons.wikimedia.org/wiki/File:Baba_Ghanoush.jpg' },
+  baklava: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Baklava_-_Turkish_special%2C_80-ply.JPEG/250px-Baklava_-_Turkish_special%2C_80-ply.JPEG', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Baklava_-_Turkish_special%2C_80-ply.JPEG/960px-Baklava_-_Turkish_special%2C_80-ply.JPEG', creditUrl: 'https://commons.wikimedia.org/wiki/File:Baklava_-_Turkish_special,_80-ply.JPEG' },
+  baladi: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Baladi_bread.JPG/250px-Baladi_bread.JPG', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Baladi_bread.JPG/960px-Baladi_bread.JPG', creditUrl: 'https://commons.wikimedia.org/wiki/File:Baladi_bread.JPG' },
+  bamya: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Bamya_%28stew_with_veal%29.jpg/250px-Bamya_%28stew_with_veal%29.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Bamya_%28stew_with_veal%29.jpg/960px-Bamya_%28stew_with_veal%29.jpg', credit: 'صورة: E4024 · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Bamya_(stew_with_veal).jpg' },
+  banana: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Cavendish_banana_from_Maracaibo.jpg/250px-Cavendish_banana_from_Maracaibo.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Cavendish_banana_from_Maracaibo.jpg/960px-Cavendish_banana_from_Maracaibo.jpg', credit: 'صورة: Wilfredo Rodríguez (Wilfredor) · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Cavendish_banana_from_Maracaibo.jpg' },
+  basbousa: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Basboosa.jpg/250px-Basboosa.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Basboosa.jpg/960px-Basboosa.jpg', credit: 'صورة: stu_spivack · CC BY-SA 2.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Basboosa.jpg' },
+  basmati: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Basmati_rice_in_pot.jpg/250px-Basmati_rice_in_pot.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Basmati_rice_in_pot.jpg/960px-Basmati_rice_in_pot.jpg', credit: 'صورة: Anselm Schüler · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Basmati_rice_in_pot.jpg' },
+  'batata-sweet-roast': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Roasted_Sweet_Potato_%2893004%29.jpg/250px-Roasted_Sweet_Potato_%2893004%29.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Roasted_Sweet_Potato_%2893004%29.jpg/960px-Roasted_Sweet_Potato_%2893004%29.jpg', credit: 'صورة: Nizil Shah · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Roasted_Sweet_Potato_(93004).jpg' },
+  'batatas-boil': { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Boiled%2C_floury_potatoes_%285299865427%29.jpg/250px-Boiled%2C_floury_potatoes_%285299865427%29.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/8/81/Boiled%2C_floury_potatoes_%285299865427%29.jpg', credit: 'صورة: benjgibbs · CC BY 2.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Boiled,_floury_potatoes_(5299865427).jpg' },
+  'batatas-oven': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Roasted_potatoes_in_bowl.jpg/250px-Roasted_potatoes_in_bowl.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/2/2a/Roasted_potatoes_in_bowl.jpg', creditUrl: 'https://commons.wikimedia.org/wiki/File:Roasted_potatoes_in_bowl.jpg' },
+  bechamel: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Macarona_bechamel.jpg/250px-Macarona_bechamel.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Macarona_bechamel.jpg/960px-Macarona_bechamel.jpg', creditUrl: 'https://commons.wikimedia.org/wiki/File:Macarona_bechamel.jpg' },
+  besara: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Bissara_%28Moroccan_Dip%29.JPG/250px-Bissara_%28Moroccan_Dip%29.JPG', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Bissara_%28Moroccan_Dip%29.JPG/960px-Bissara_%28Moroccan_Dip%29.JPG', creditUrl: 'https://commons.wikimedia.org/wiki/File:Bissara_(Moroccan_Dip).JPG' },
+  biryani: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/A_home_made_plate_of_mutton_biryani_served_with_chicken_kassa_cooked_in_the_bengali_style.jpg/250px-A_home_made_plate_of_mutton_biryani_served_with_chicken_kassa_cooked_in_the_bengali_style.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/A_home_made_plate_of_mutton_biryani_served_with_chicken_kassa_cooked_in_the_bengali_style.jpg/960px-A_home_made_plate_of_mutton_biryani_served_with_chicken_kassa_cooked_in_the_bengali_style.jpg', credit: 'صورة: Subhrajyoti07 · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:A_home_made_plate_of_mutton_biryani_served_with_chicken_kassa_cooked_in_the_bengali_style.jpg' },
+  'cane-juice': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Sugarcane_juice_Flavours.jpg/250px-Sugarcane_juice_Flavours.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Sugarcane_juice_Flavours.jpg/960px-Sugarcane_juice_Flavours.jpg', credit: 'صورة: Sayhi2kojo · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Sugarcane_juice_Flavours.jpg' },
+  cantaloupe: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Cantaloupe_cut_and_whole.jpg/250px-Cantaloupe_cut_and_whole.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Cantaloupe_cut_and_whole.jpg/960px-Cantaloupe_cut_and_whole.jpg', credit: 'صورة: Atomicbre at English Wikipedia · CC BY 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Cantaloupe_cut_and_whole.jpg' },
+  cherry: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Cherry_Stella444.jpg/250px-Cherry_Stella444.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Cherry_Stella444.jpg/960px-Cherry_Stella444.jpg', credit: 'صورة: Benjamint444, edited by Fir0002 · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Cherry_Stella444.jpg' },
+  'chicken-grill': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Grilled_chicken_and_risotto.jpg/250px-Grilled_chicken_and_risotto.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Grilled_chicken_and_risotto.jpg/960px-Grilled_chicken_and_risotto.jpg', credit: 'صورة: Infrogmation of New Orleans · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Grilled_chicken_and_risotto.jpg' },
+  couscous: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/%D9%85%D8%B3%D9%81%D9%88%D9%81_%D8%AA%D9%88%D9%86%D8%B3%D9%8A_%D8%A8%D8%A7%D9%84%D8%B1%D9%85%D8%A7%D9%86_%D9%88%D8%A7%D9%84%D8%B2%D8%A8%D9%8A%D8%A8.jpg/250px-%D9%85%D8%B3%D9%81%D9%88%D9%81_%D8%AA%D9%88%D9%86%D8%B3%D9%8A_%D8%A8%D8%A7%D9%84%D8%B1%D9%85%D8%A7%D9%86_%D9%88%D8%A7%D9%84%D8%B2%D8%A8%D9%8A%D8%A8.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/%D9%85%D8%B3%D9%81%D9%88%D9%81_%D8%AA%D9%88%D9%86%D8%B3%D9%8A_%D8%A8%D8%A7%D9%84%D8%B1%D9%85%D8%A7%D9%86_%D9%88%D8%A7%D9%84%D8%B2%D8%A8%D9%8A%D8%A8.jpg/960px-%D9%85%D8%B3%D9%81%D9%88%D9%81_%D8%AA%D9%88%D9%86%D8%B3%D9%8A_%D8%A8%D8%A7%D9%84%D8%B1%D9%85%D8%A7%D9%86_%D9%88%D8%A7%D9%84%D8%B2%D8%A8%D9%8A%D8%A8.jpg', credit: 'صورة: Habib M\'henni · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:%D9%85%D8%B3%D9%81%D9%88%D9%81_%D8%AA%D9%88%D9%86%D8%B3%D9%8A_%D8%A8%D8%A7%D9%84%D8%B1%D9%85%D8%A7%D9%86_%D9%88%D8%A7%D9%84%D8%B2%D8%A8%D9%8A%D8%A8.jpg' },
+  'custard-apple': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Cherimoya_fruit_basket.jpg/250px-Cherimoya_fruit_basket.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Cherimoya_fruit_basket.jpg/960px-Cherimoya_fruit_basket.jpg', credit: 'صورة: Marcelo RosaMelo · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Cherimoya_fruit_basket.jpg' },
+  dates: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Mazafati_dates_-_whole%2C_halved_and_seed.jpg/250px-Mazafati_dates_-_whole%2C_halved_and_seed.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Mazafati_dates_-_whole%2C_halved_and_seed.jpg/960px-Mazafati_dates_-_whole%2C_halved_and_seed.jpg', credit: 'صورة: Ivar Leidus · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Mazafati_dates_-_whole,_halved_and_seed.jpg' },
+  domiati: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Domiati_cheese.jpg/250px-Domiati_cheese.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Domiati_cheese.jpg/960px-Domiati_cheese.jpg', credit: 'صورة: MartinKassemJ120 · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Domiati_cheese.jpg' },
+  'egg-boiled': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Boiled_Egg_-_Crossection.jpg/250px-Boiled_Egg_-_Crossection.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Boiled_Egg_-_Crossection.jpg/960px-Boiled_Egg_-_Crossection.jpg', credit: 'صورة: Ramesh NG · CC BY-SA 2.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Boiled_Egg_-_Crossection.jpg' },
+  'egg-fried': { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Fried_egg_sunny_side_up_6.jpg/250px-Fried_egg_sunny_side_up_6.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Fried_egg_sunny_side_up_6.jpg/960px-Fried_egg_sunny_side_up_6.jpg', creditUrl: 'https://commons.wikimedia.org/wiki/File:Fried_egg_sunny_side_up_6.jpg' },
+  fattoush: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Fattoush.JPG/250px-Fattoush.JPG', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Fattoush.JPG/960px-Fattoush.JPG', creditUrl: 'https://commons.wikimedia.org/wiki/File:Fattoush.JPG' },
+  fesikh: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Fesikh-Desouk.JPG/250px-Fesikh-Desouk.JPG', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Fesikh-Desouk.JPG/960px-Fesikh-Desouk.JPG', credit: 'صورة: Faris knight · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Fesikh-Desouk.JPG' },
+  feteer: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Egyptian-food-16.jpg/250px-Egyptian-food-16.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Egyptian-food-16.jpg/960px-Egyptian-food-16.jpg', credit: 'صورة: Mohamed Ouda · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Egyptian-food-16.jpg' },
+  fig: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Fig_%28Ficus_carica%29_fruit_halved.jpg/250px-Fig_%28Ficus_carica%29_fruit_halved.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Fig_%28Ficus_carica%29_fruit_halved.jpg/960px-Fig_%28Ficus_carica%29_fruit_halved.jpg', credit: 'صورة: Ivar Leidus · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Fig_(Ficus_carica)_fruit_halved.jpg' },
+  'fish-fried': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Fried_Fish_2.jpg/250px-Fried_Fish_2.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Fried_Fish_2.jpg/960px-Fried_Fish_2.jpg', credit: 'صورة: Gaurav Dhwaj Khadka · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Fried_Fish_2.jpg' },
+  'fish-grill': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/140531_Forellen_auf_dem_Grill.jpg/250px-140531_Forellen_auf_dem_Grill.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/140531_Forellen_auf_dem_Grill.jpg/960px-140531_Forellen_auf_dem_Grill.jpg', credit: 'صورة: Ansgar Koreng · CC BY-SA 3.0 de · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:140531_Forellen_auf_dem_Grill.jpg' },
+  ful: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Ful_Mudammas.jpg/250px-Ful_Mudammas.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Ful_Mudammas.jpg/960px-Ful_Mudammas.jpg', creditUrl: 'https://commons.wikimedia.org/wiki/File:Ful_Mudammas.jpg' },
+  'ful-egg': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/EgFoodFulWithEgg.jpg/250px-EgFoodFulWithEgg.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/2/2d/EgFoodFulWithEgg.jpg', credit: 'صورة: Roland Unger · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:EgFoodFulWithEgg.jpg' },
+  ghee: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Butterschmalz-3.jpg/250px-Butterschmalz-3.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Butterschmalz-3.jpg/960px-Butterschmalz-3.jpg', credit: 'صورة: Rainer Z · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Butterschmalz-3.jpg' },
+  ghorayeba: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Gurabija_%28%D0%B3%D1%83%D1%80%D0%B0%D0%B1%D0%B8%D1%98%D0%B0%2CQurabiya%3B_Cuisine_of_Serbia%29.jpg/250px-Gurabija_%28%D0%B3%D1%83%D1%80%D0%B0%D0%B1%D0%B8%D1%98%D0%B0%2CQurabiya%3B_Cuisine_of_Serbia%29.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Gurabija_%28%D0%B3%D1%83%D1%80%D0%B0%D0%B1%D0%B8%D1%98%D0%B0%2CQurabiya%3B_Cuisine_of_Serbia%29.jpg/960px-Gurabija_%28%D0%B3%D1%83%D1%80%D0%B0%D0%B1%D0%B8%D1%98%D0%B0%2CQurabiya%3B_Cuisine_of_Serbia%29.jpg', credit: 'صورة: Petar Milošević · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Gurabija_(%D0%B3%D1%83%D1%80%D0%B0%D0%B1%D0%B8%D1%98%D0%B0,Qurabiya;_Cuisine_of_Serbia).jpg' },
+  grapefruit: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Citrus_paradisi_%28Grapefruit%2C_pink%29_white_bg.jpg/250px-Citrus_paradisi_%28Grapefruit%2C_pink%29_white_bg.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Citrus_paradisi_%28Grapefruit%2C_pink%29_white_bg.jpg/960px-Citrus_paradisi_%28Grapefruit%2C_pink%29_white_bg.jpg', credit: 'صورة: א (Aleph) · CC BY-SA 2.5 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Citrus_paradisi_(Grapefruit,_pink)_white_bg.jpg' },
+  grapes: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/2019-10-11_00_15_02_A_bunch_of_Dayka_Hackett_Flavor_Grown_Fresh_and_Delicious_Red_Seedless_Table_Grapes_in_the_Franklin_Farm_section_of_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg/250px-thumbnail.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/2019-10-11_00_15_02_A_bunch_of_Dayka_Hackett_Flavor_Grown_Fresh_and_Delicious_Red_Seedless_Table_Grapes_in_the_Franklin_Farm_section_of_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg/960px-thumbnail.jpg', credit: 'صورة: Famartin · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:2019-10-11_00_15_02_A_bunch_of_Dayka_Hackett_Flavor_Grown_Fresh_and_Delicious_Red_Seedless_Table_Grapes_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg' },
+  guava: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Goiaba_vermelha.jpg/250px-Goiaba_vermelha.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Goiaba_vermelha.jpg/960px-Goiaba_vermelha.jpg', credit: 'صورة: Rodrigo.Argenton · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Goiaba_vermelha.jpg' },
+  halawa: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/%D8%AD%D9%84%D8%A7%D9%88%D8%A9_%D8%B7%D8%AD%D9%8A%D9%86%D9%8A%D8%A9_%281%29.jpg/250px-%D8%AD%D9%84%D8%A7%D9%88%D8%A9_%D8%B7%D8%AD%D9%8A%D9%86%D9%8A%D8%A9_%281%29.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/%D8%AD%D9%84%D8%A7%D9%88%D8%A9_%D8%B7%D8%AD%D9%8A%D9%86%D9%8A%D8%A9_%281%29.jpg/960px-%D8%AD%D9%84%D8%A7%D9%88%D8%A9_%D8%B7%D8%AD%D9%8A%D9%86%D9%8A%D8%A9_%281%29.jpg', credit: 'صورة: Mohammed Qays Kazem · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:%D8%AD%D9%84%D8%A7%D9%88%D8%A9_%D8%B7%D8%AD%D9%8A%D9%86%D9%8A%D8%A9_(1).jpg' },
+  halloumi: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Grilled_Halloumi.jpg/250px-Grilled_Halloumi.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Grilled_Halloumi.jpg/960px-Grilled_Halloumi.jpg', credit: 'صورة: Hmioannou · CC BY 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Grilled_Halloumi.jpg' },
+  harees: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Al_fanar_harees_%287797136886%29.jpg/250px-Al_fanar_harees_%287797136886%29.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Al_fanar_harees_%287797136886%29.jpg/960px-Al_fanar_harees_%287797136886%29.jpg', credit: 'صورة: Krista · CC BY 2.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Al_fanar_harees_(7797136886).jpg' },
+  harira: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Liat_Portal_for_Foodie_Disorder_-_Harira_soup.jpg/250px-Liat_Portal_for_Foodie_Disorder_-_Harira_soup.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Liat_Portal_for_Foodie_Disorder_-_Harira_soup.jpg/960px-Liat_Portal_for_Foodie_Disorder_-_Harira_soup.jpg', credit: 'صورة: HaJunkiyada · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Harira_soup.jpg' },
+  hawawshi: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Egyptian_meatloaf_1.jpg/250px-Egyptian_meatloaf_1.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Egyptian_meatloaf_1.jpg/960px-Egyptian_meatloaf_1.jpg', credit: 'صورة: Mkevy · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Egyptian_meatloaf_1.jpg' },
+  hummus: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Homemade_hummus_and_pita_03.jpg/250px-Homemade_hummus_and_pita_03.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Homemade_hummus_and_pita_03.jpg/960px-Homemade_hummus_and_pita_03.jpg', credit: 'صورة: Satdeep Gill · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Homemade_hummus_and_pita_03.jpg' },
+  jujube: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Indian_jujube_%28fruit%29.jpg/250px-Indian_jujube_%28fruit%29.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Indian_jujube_%28fruit%29.jpg/960px-Indian_jujube_%28fruit%29.jpg', credit: 'صورة: Augustus Binu : flickr · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Indian_jujube_(fruit).jpg' },
+  kaware: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/%D9%83%D9%88%D8%A7%D8%B1%D8%B9.jpg/250px-%D9%83%D9%88%D8%A7%D8%B1%D8%B9.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/%D9%83%D9%88%D8%A7%D8%B1%D8%B9.jpg/960px-%D9%83%D9%88%D8%A7%D8%B1%D8%B9.jpg', credit: 'صورة: TARO EATandART · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:%D9%83%D9%88%D8%A7%D8%B1%D8%B9.jpg' },
+  kebab: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Lula_kebab_2.jpg/250px-Lula_kebab_2.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Lula_kebab_2.jpg/960px-Lula_kebab_2.jpg', credit: 'صورة: Lesya Dolyk · CC BY-SA 2.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Lula_kebab_2.jpg' },
+  'kebda-baladi': { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Fried_cow_liver.jpg/250px-Fried_cow_liver.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/8/82/Fried_cow_liver.jpg', credit: 'صورة: Shoodho · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Fried_cow_liver.jpg' },
+  kibbeh: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Fried_lamb_kibbeh_1.JPG/250px-Fried_lamb_kibbeh_1.JPG', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Fried_lamb_kibbeh_1.JPG/960px-Fried_lamb_kibbeh_1.JPG', credit: 'صورة: Dr. Bernd Gross · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Fried_lamb_kibbeh_1.JPG' },
+  kiwi: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Kiwi_%28Actinidia_chinensis%29_1_Luc_Viatour.jpg/250px-Kiwi_%28Actinidia_chinensis%29_1_Luc_Viatour.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Kiwi_%28Actinidia_chinensis%29_1_Luc_Viatour.jpg/960px-Kiwi_%28Actinidia_chinensis%29_1_Luc_Viatour.jpg', credit: 'صورة: Luc Viatour · CC BY-SA 2.5 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Kiwi_(Actinidia_chinensis)_1_Luc_Viatour.jpg' },
+  kofta: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/EgFoodKofta.jpg/250px-EgFoodKofta.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/7/7e/EgFoodKofta.jpg', credit: 'صورة: Roland Unger · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:EgFoodKofta.jpg' },
+  koshari: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Egyptian_food_Koshary.jpg/250px-Egyptian_food_Koshary.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Egyptian_food_Koshary.jpg/960px-Egyptian_food_Koshary.jpg', credit: 'صورة: Dina Said · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Egyptian_food_Koshary.jpg' },
+  kunafa: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Kunafa%2C_Bangalore_%282025%29_07.jpg/250px-Kunafa%2C_Bangalore_%282025%29_07.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Kunafa%2C_Bangalore_%282025%29_07.jpg/960px-Kunafa%2C_Bangalore_%282025%29_07.jpg', credit: 'صورة: Gpkp · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Kunafa,_Bangalore_(2025)_07.jpg' },
+  labneh: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/Labneh_%285196911587%29.jpg/250px-Labneh_%285196911587%29.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/Labneh_%285196911587%29.jpg/960px-Labneh_%285196911587%29.jpg', credit: 'صورة: Leslie Seaton from Seattle, WA, USA · CC BY 2.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Labneh_(5196911587).jpg' },
+  'lamb-chops': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Liat_Portal_for_Foodie_Disorder_-_Homemade_Lamb_Chops_with_Rice_and_Grilled_Vegetables.jpg/250px-Liat_Portal_for_Foodie_Disorder_-_Homemade_Lamb_Chops_with_Rice_and_Grilled_Vegetables.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Liat_Portal_for_Foodie_Disorder_-_Homemade_Lamb_Chops_with_Rice_and_Grilled_Vegetables.jpg/960px-Liat_Portal_for_Foodie_Disorder_-_Homemade_Lamb_Chops_with_Rice_and_Grilled_Vegetables.jpg', credit: 'صورة: HaJunkiyada · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Homemade_Lamb_Chops_with_Rice_and_Grilled_Vegetables.jpg' },
+  lemon: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Lemon.jpg/250px-Lemon.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Lemon.jpg/960px-Lemon.jpg', credit: 'صورة: André Karwath aka Aka · CC BY-SA 2.5 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Lemon.jpg' },
+  'lentil-soup': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Homemade_Lentil_Soup_-_Lavash_2025-02-10.jpg/250px-Homemade_Lentil_Soup_-_Lavash_2025-02-10.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Homemade_Lentil_Soup_-_Lavash_2025-02-10.jpg/960px-Homemade_Lentil_Soup_-_Lavash_2025-02-10.jpg', creditUrl: 'https://commons.wikimedia.org/wiki/File:Homemade_Lentil_Soup_-_Lavash_2025-02-10.jpg' },
+  'lisan-asfour': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Lemon_chicken_orzo_soup.jpg/250px-Lemon_chicken_orzo_soup.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Lemon_chicken_orzo_soup.jpg/960px-Lemon_chicken_orzo_soup.jpg', credit: 'صورة: Karen and Brad Emerson · CC BY 2.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Lemon_chicken_orzo_soup.jpg' },
+  liver: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Alexandria_delight_Liver_sandwiches.jpg/250px-Alexandria_delight_Liver_sandwiches.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Alexandria_delight_Liver_sandwiches.jpg/960px-Alexandria_delight_Liver_sandwiches.jpg', credit: 'صورة: Bastique · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Alexandria_delight_Liver_sandwiches.jpg' },
+  loquat: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Loquat_%28Eriobotrya_japonica%29_in_China.jpg/250px-Loquat_%28Eriobotrya_japonica%29_in_China.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Loquat_%28Eriobotrya_japonica%29_in_China.jpg/960px-Loquat_%28Eriobotrya_japonica%29_in_China.jpg', credit: 'صورة: Dinkun Chen · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Loquat_(Eriobotrya_japonica)_in_China.jpg' },
+  luqaimat: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Lokma_Galata_Bridge.JPG/250px-Lokma_Galata_Bridge.JPG', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Lokma_Galata_Bridge.JPG/960px-Lokma_Galata_Bridge.JPG', credit: 'صورة: Benreis · CC BY 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Lokma_Galata_Bridge.JPG' },
+  mahshi: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Dolma_food_jordan_2025_%282%29.jpg/250px-Dolma_food_jordan_2025_%282%29.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Dolma_food_jordan_2025_%282%29.jpg/960px-Dolma_food_jordan_2025_%282%29.jpg', credit: 'صورة: Justwiki · CC BY 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Dolma_food_jordan_2025_(2).jpg' },
+  mandarin: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Mandarin_Oranges_%28Citrus_Reticulata%29.jpg/250px-Mandarin_Oranges_%28Citrus_Reticulata%29.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Mandarin_Oranges_%28Citrus_Reticulata%29.jpg/960px-Mandarin_Oranges_%28Citrus_Reticulata%29.jpg', credit: 'صورة: Joe Ravi · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Mandarin_Oranges_(Citrus_Reticulata).jpg' },
+  mandi: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Chicken_Mandi_Rice_%D9%85%D9%86%D8%AF%D9%8A_%D8%AF%D8%AC%D8%A7%D8%AC.JPG/250px-Chicken_Mandi_Rice_%D9%85%D9%86%D8%AF%D9%8A_%D8%AF%D8%AC%D8%A7%D8%AC.JPG', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Chicken_Mandi_Rice_%D9%85%D9%86%D8%AF%D9%8A_%D8%AF%D8%AC%D8%A7%D8%AC.JPG/960px-Chicken_Mandi_Rice_%D9%85%D9%86%D8%AF%D9%8A_%D8%AF%D8%AC%D8%A7%D8%AC.JPG', creditUrl: 'https://commons.wikimedia.org/wiki/File:Chicken_Mandi_Rice_%D9%85%D9%86%D8%AF%D9%8A_%D8%AF%D8%AC%D8%A7%D8%AC.JPG' },
+  mango: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Mangos_-_single_and_halved.jpg/250px-Mangos_-_single_and_halved.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Mangos_-_single_and_halved.jpg/960px-Mangos_-_single_and_halved.jpg', credit: 'صورة: Ivar Leidus · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Mangos_-_single_and_halved.jpg' },
+  mansaf: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Mansaf_1.jpg/250px-Mansaf_1.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Mansaf_1.jpg/960px-Mansaf_1.jpg', credit: 'صورة: Abdulla aljammal · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Mansaf_1.jpg' },
+  maqluba: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Makluba.JPG/250px-Makluba.JPG', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Makluba.JPG/960px-Makluba.JPG', creditUrl: 'https://commons.wikimedia.org/wiki/File:Makluba.JPG' },
+  milk: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Glass_of_Milk_%2833657535532%29.jpg/250px-Glass_of_Milk_%2833657535532%29.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Glass_of_Milk_%2833657535532%29.jpg/960px-Glass_of_Milk_%2833657535532%29.jpg', credit: 'صورة: NIAID · CC BY 2.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Glass_of_Milk_(33657535532).jpg' },
+  molokhia: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Molokheya_Egypt%2C_2012.JPG/250px-Molokheya_Egypt%2C_2012.JPG', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Molokheya_Egypt%2C_2012.JPG/960px-Molokheya_Egypt%2C_2012.JPG', credit: 'صورة: Habib M\'henni · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Molokheya_Egypt,_2012.JPG' },
+  mombar: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Egyptian_food_%28mombar%29.jpg/250px-Egyptian_food_%28mombar%29.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Egyptian_food_%28mombar%29.jpg/960px-Egyptian_food_%28mombar%29.jpg', credit: 'صورة: Ahmed Elsayed45 · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Egyptian_food_(mombar).jpg' },
+  muhalabia: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Turkish_muhallebi.jpg/250px-Turkish_muhallebi.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Turkish_muhallebi.jpg/960px-Turkish_muhallebi.jpg', credit: 'صورة: E4024 · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Turkish_muhallebi.jpg' },
+  mulberry: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Mulberry_fruit_%281%29.jpg/250px-Mulberry_fruit_%281%29.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Mulberry_fruit_%281%29.jpg/960px-Mulberry_fruit_%281%29.jpg', creditUrl: 'https://commons.wikimedia.org/wiki/File:Mulberry_fruit_(1).jpg' },
+  musakhan: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Musakhan_served_in_Jerusalem%2C_Israel.jpg/250px-Musakhan_served_in_Jerusalem%2C_Israel.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Musakhan_served_in_Jerusalem%2C_Israel.jpg/960px-Musakhan_served_in_Jerusalem%2C_Israel.jpg', credit: 'صورة: Tom Bahar · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Musakhan_served_in_Jerusalem,_Israel.jpg' },
+  'olive-oil': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/2023_Oliwa_z_oliwek_Garda_DOP_%281%29.jpg/250px-2023_Oliwa_z_oliwek_Garda_DOP_%281%29.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/2023_Oliwa_z_oliwek_Garda_DOP_%281%29.jpg/960px-2023_Oliwa_z_oliwek_Garda_DOP_%281%29.jpg', credit: 'صورة: Jacek Halicki · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:2023_Oliwa_z_oliwek_Garda_DOP_(1).jpg' },
+  'om-ali': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Traditional_Om_Ali_Dessert_Served_Warm_with_Nuts.jpg/250px-Traditional_Om_Ali_Dessert_Served_Warm_with_Nuts.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/c/ca/Traditional_Om_Ali_Dessert_Served_Warm_with_Nuts.jpg', credit: 'صورة: روتانا · CC BY 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Traditional_Om_Ali_Dessert_Served_Warm_with_Nuts.jpg' },
+  omelette: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/FoodOmelete.jpg/250px-FoodOmelete.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/FoodOmelete.jpg/960px-FoodOmelete.jpg', creditUrl: 'https://commons.wikimedia.org/wiki/File:FoodOmelete.jpg' },
+  orange: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Oranges_-_whole-halved-segment.jpg/250px-Oranges_-_whole-halved-segment.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Oranges_-_whole-halved-segment.jpg/960px-Oranges_-_whole-halved-segment.jpg', credit: 'صورة: Ivar Leidus · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Oranges_-_whole-halved-segment.jpg' },
+  papaya: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Brassicales_-_Carica_papaya_-_4.jpg/250px-Brassicales_-_Carica_papaya_-_4.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/b/b2/Brassicales_-_Carica_papaya_-_4.jpg', credit: 'صورة: Emőke Dénes · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Brassicales_-_Carica_papaya_-_4.jpg' },
+  peach: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Autumn_Red_peaches.jpg/250px-Autumn_Red_peaches.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Autumn_Red_peaches.jpg/960px-Autumn_Red_peaches.jpg', creditUrl: 'https://commons.wikimedia.org/wiki/File:Autumn_Red_peaches.jpg' },
+  pear: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Four_pears.jpg/250px-Four_pears.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Four_pears.jpg/960px-Four_pears.jpg', credit: 'صورة: Rhododendrites · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Four_pears.jpg' },
+  persimmon: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Fuyu_Persimmon_%28Diospyros_Kaki%29.jpg/250px-Fuyu_Persimmon_%28Diospyros_Kaki%29.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Fuyu_Persimmon_%28Diospyros_Kaki%29.jpg/960px-Fuyu_Persimmon_%28Diospyros_Kaki%29.jpg', credit: 'صورة: Joe Ravi · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Fuyu_Persimmon_(Diospyros_Kaki).jpg' },
+  pineapple: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Pineapple_fruit_2.jpg/250px-Pineapple_fruit_2.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Pineapple_fruit_2.jpg/960px-Pineapple_fruit_2.jpg', creditUrl: 'https://commons.wikimedia.org/wiki/File:Pineapple_fruit_2.jpg' },
+  plum: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Red-Plums.jpg/250px-Red-Plums.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Red-Plums.jpg/960px-Red-Plums.jpg', creditUrl: 'https://commons.wikimedia.org/wiki/File:Red-Plums.jpg' },
+  pomegranate: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Pomegranate_%28opened%29.jpg/250px-Pomegranate_%28opened%29.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Pomegranate_%28opened%29.jpg/960px-Pomegranate_%28opened%29.jpg', credit: 'صورة: Ivar Leidus · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Pomegranate_(opened).jpg' },
+  'prickly-pear': { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Hint_inciri_-_Indian_fig_-_Opuntia_ficus-indica_02.JPG/250px-Hint_inciri_-_Indian_fig_-_Opuntia_ficus-indica_02.JPG', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Hint_inciri_-_Indian_fig_-_Opuntia_ficus-indica_02.JPG/960px-Hint_inciri_-_Indian_fig_-_Opuntia_ficus-indica_02.JPG', credit: 'صورة: Zeynel Cebeci · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Hint_inciri_-_Indian_fig_-_Opuntia_ficus-indica_02.JPG' },
+  quince: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Quince_%2810895s%29.jpg/250px-Quince_%2810895s%29.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Quince_%2810895s%29.jpg/960px-Quince_%2810895s%29.jpg', credit: 'صورة: Rhododendrites · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Quince_(10895s).jpg' },
+  rice: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Arabic_rice.jpg/250px-Arabic_rice.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Arabic_rice.jpg/960px-Arabic_rice.jpg', credit: 'صورة: El Mono Español · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Arabic_rice.jpg' },
+  'rice-milk': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Rice_pudding_cinnamon.jpg/250px-Rice_pudding_cinnamon.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Rice_pudding_cinnamon.jpg/960px-Rice_pudding_cinnamon.jpg', credit: 'صورة: Ross Berteig · CC BY 2.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Rice_pudding_cinnamon.jpg' },
+  ringa: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Kipper.JPG/250px-Kipper.JPG', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Kipper.JPG/960px-Kipper.JPG', creditUrl: 'https://commons.wikimedia.org/wiki/File:Kipper.JPG' },
+  'romi-cheese': { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Rumi%2C_similar_to_Parmigiano.jpg/250px-Rumi%2C_similar_to_Parmigiano.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Rumi%2C_similar_to_Parmigiano.jpg/960px-Rumi%2C_similar_to_Parmigiano.jpg', credit: 'صورة: Sharon Hahn Darlin · CC BY 2.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Rumi,_similar_to_Parmigiano.jpg' },
+  sahlab: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Sahlab_with_crushed_pistachio_and_cinnamon.jpg/250px-Sahlab_with_crushed_pistachio_and_cinnamon.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Sahlab_with_crushed_pistachio_and_cinnamon.jpg/960px-Sahlab_with_crushed_pistachio_and_cinnamon.jpg', credit: 'صورة: Maor X · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Sahlab_with_crushed_pistachio_and_cinnamon.jpg' },
+  salad: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Salata_baladi.jpg/250px-Salata_baladi.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Salata_baladi.jpg/960px-Salata_baladi.jpg', credit: 'صورة: أحمد ناجي · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Salata_baladi.jpg' },
+  saleeg: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/The_Hijazi_Saleeg.jpg/250px-The_Hijazi_Saleeg.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/The_Hijazi_Saleeg.jpg/960px-The_Hijazi_Saleeg.jpg', credit: 'صورة: Sayom · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:The_Hijazi_Saleeg.jpg' },
+  sambusa: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Indian_Samosa_by_clumsy_home_chef.jpg/250px-Indian_Samosa_by_clumsy_home_chef.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Indian_Samosa_by_clumsy_home_chef.jpg/960px-Indian_Samosa_by_clumsy_home_chef.jpg', credit: 'صورة: ClumsyHomeChef · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Indian_Samosa_by_clumsy_home_chef.jpg' },
+  sayadiya: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Fish_Sayadieh.jpg/250px-Fish_Sayadieh.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Fish_Sayadieh.jpg/960px-Fish_Sayadieh.jpg', credit: 'صورة: young shanahan · CC BY 2.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Fish_Sayadieh.jpg' },
+  shakshuka: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Shakshuka_by_Calliopejen1.jpg/250px-Shakshuka_by_Calliopejen1.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Shakshuka_by_Calliopejen1.jpg/960px-Shakshuka_by_Calliopejen1.jpg', credit: 'صورة: Calliopejen1 · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Shakshuka_by_Calliopejen1.jpg' },
+  'shawarma-chicken': { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Chicken_Shawarma_%2894298%29.jpg/250px-Chicken_Shawarma_%2894298%29.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Chicken_Shawarma_%2894298%29.jpg/960px-Chicken_Shawarma_%2894298%29.jpg', credit: 'صورة: Dr. Chinchu C. · CC BY 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Chicken_Shawarma_(94298).jpg' },
+  strawberry: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_halved.jpg/250px-Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_halved.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_halved.jpg/960px-Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_halved.jpg', credit: 'صورة: Ivar Leidus · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Garden_strawberry_(Fragaria_%C3%97_ananassa)_halved.jpg' },
+  sugar: { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Bowl_of_white_sugar_without_background.jpg/250px-Bowl_of_white_sugar_without_background.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Bowl_of_white_sugar_without_background.jpg/960px-Bowl_of_white_sugar_without_background.jpg', credit: 'صورة: Douglas P Perkins · CC BY 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Bowl_of_white_sugar_without_background.jpg' },
+  tabbouleh: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Flickr_-_cyclonebill_-_Tabbouleh.jpg/250px-Flickr_-_cyclonebill_-_Tabbouleh.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Flickr_-_cyclonebill_-_Tabbouleh.jpg/960px-Flickr_-_cyclonebill_-_Tabbouleh.jpg', credit: 'صورة: cyclonebill · CC BY-SA 2.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Flickr_-_cyclonebill_-_Tabbouleh.jpg' },
+  tagine: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Chicken_Veg_Tagine_Rabat_Nov25_A7CR_08908.jpg/250px-Chicken_Veg_Tagine_Rabat_Nov25_A7CR_08908.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Chicken_Veg_Tagine_Rabat_Nov25_A7CR_08908.jpg/960px-Chicken_Veg_Tagine_Rabat_Nov25_A7CR_08908.jpg', credit: 'صورة: Timothy A. Gonsalves · CC BY 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Chicken_Veg_Tagine_Rabat_Nov25_A7CR_08908.jpg' },
+  tahini: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Tahini_Sauce.jpg/250px-Tahini_Sauce.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Tahini_Sauce.jpg/960px-Tahini_Sauce.jpg', credit: 'صورة: Azure Dragon of the East · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Tahini_Sauce.jpg' },
+  tamarind: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Tamarind_drink.jpg/250px-Tamarind_drink.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Tamarind_drink.jpg/960px-Tamarind_drink.jpg', creditUrl: 'https://commons.wikimedia.org/wiki/File:Tamarind_drink.jpg' },
+  tamia: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Falafel_1.JPG/250px-Falafel_1.JPG', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Falafel_1.JPG/960px-Falafel_1.JPG', creditUrl: 'https://commons.wikimedia.org/wiki/File:Falafel_1.JPG' },
+  tawook: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Tavuk_%C5%9Ei%C5%9F.jpg/250px-Tavuk_%C5%9Ei%C5%9F.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Tavuk_%C5%9Ei%C5%9F.jpg/960px-Tavuk_%C5%9Ei%C5%9F.jpg', credit: 'صورة: Garrett Ziegler · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Tavuk_%C5%9Ei%C5%9F.jpg' },
+  torshi: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Variety_of_Iraqi_Torshi_%28Pickles%29%2C_Olives%2C_and_Jams._01.jpg/250px-Variety_of_Iraqi_Torshi_%28Pickles%29%2C_Olives%2C_and_Jams._01.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Variety_of_Iraqi_Torshi_%28Pickles%29%2C_Olives%2C_and_Jams._01.jpg/960px-Variety_of_Iraqi_Torshi_%28Pickles%29%2C_Olives%2C_and_Jams._01.jpg', credit: 'صورة: Abdulsalam Al Dabbagh · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Variety_of_Iraqi_Torshi_(Pickles),_Olives,_and_Jams._01.jpg' },
+  watermelon: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Watermelon_yellow_2024_G1.jpg/250px-Watermelon_yellow_2024_G1.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Watermelon_yellow_2024_G1.jpg/960px-Watermelon_yellow_2024_G1.jpg', credit: 'صورة: George Chernilevsky · CC BY 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Watermelon_yellow_2024_G1.jpg' },
+  'white-cheese': { thumb: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/White_cheese.jpg/250px-White_cheese.jpg', hero: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/White_cheese.jpg/960px-White_cheese.jpg', credit: 'صورة: E4024 · CC BY-SA 4.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:White_cheese.jpg' },
+  yogurt: { thumb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Joghurt.jpg/250px-Joghurt.jpg', hero: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Joghurt.jpg/960px-Joghurt.jpg', credit: 'صورة: Rainer Zenz · CC BY-SA 3.0 · ويكيميديا كومنز', creditUrl: 'https://commons.wikimedia.org/wiki/File:Joghurt.jpg' },
+
+  /* --- added in the final photo pass --- */
+  baladi: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Eish_baladi.jpg/250px-Eish_baladi.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Eish_baladi.jpg/960px-Eish_baladi.jpg", credit: "صورة: dustinpsmith · CC BY 2.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Eish_baladi.jpg" },
+  domiati: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Domiati_cheese.jpg/250px-Domiati_cheese.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Domiati_cheese.jpg/960px-Domiati_cheese.jpg", credit: "صورة: MartinKassemJ120 · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Domiati_cheese.jpg" },
+  'romi-cheese': { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/Rumi%2C_similar_to_Parmigiano.jpg/250px-Rumi%2C_similar_to_Parmigiano.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/Rumi%2C_similar_to_Parmigiano.jpg/960px-Rumi%2C_similar_to_Parmigiano.jpg", credit: "صورة: Sharon Hahn Darlin · CC BY 2.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Rumi,_similar_to_Parmigiano.jpg" },
+  torshi: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Variety_of_Iraqi_Torshi_%28Pickles%29%2C_Olives%2C_and_Jams._01.jpg/250px-Variety_of_Iraqi_Torshi_%28Pickles%29%2C_Olives%2C_and_Jams._01.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Variety_of_Iraqi_Torshi_%28Pickles%29%2C_Olives%2C_and_Jams._01.jpg/960px-Variety_of_Iraqi_Torshi_%28Pickles%29%2C_Olives%2C_and_Jams._01.jpg", credit: "صورة: Abdulsalam Al Dabbagh · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Variety_of_Iraqi_Torshi_(Pickles),_Olives,_and_Jams._01.jpg" },
+  tamarind: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Es_Asem_Jawa_%28Javanese_Tamarind_Juice%29.jpg/250px-Es_Asem_Jawa_%28Javanese_Tamarind_Juice%29.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Es_Asem_Jawa_%28Javanese_Tamarind_Juice%29.jpg/960px-Es_Asem_Jawa_%28Javanese_Tamarind_Juice%29.jpg", credit: "صورة: Gunawan Kartapranata · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Es_Asem_Jawa_(Javanese_Tamarind_Juice).jpg" },
+  'chicken-breast': { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/Grilled_Chicken_Breasts_%2828905381261%29.jpg/250px-Grilled_Chicken_Breasts_%2828905381261%29.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/Grilled_Chicken_Breasts_%2828905381261%29.jpg/960px-Grilled_Chicken_Breasts_%2828905381261%29.jpg", credit: "صورة: Sharon Chen from Austin, United States · CC BY 2.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Grilled_Chicken_Breasts_(28905381261).jpg" },
+  'shawarma-beef': { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Shawarma%2C_Rostov-on-Don%2C_Russia.jpg/250px-Shawarma%2C_Rostov-on-Don%2C_Russia.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Shawarma%2C_Rostov-on-Don%2C_Russia.jpg/960px-Shawarma%2C_Rostov-on-Don%2C_Russia.jpg", credit: "صورة: Vyacheslav Argenberg · CC BY 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Shawarma,_Rostov-on-Don,_Russia.jpg" },
+  'mahshi-pepper': { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Speca_te_mbushura_%28_Stuffes_peppers%29.jpg/250px-Speca_te_mbushura_%28_Stuffes_peppers%29.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Speca_te_mbushura_%28_Stuffes_peppers%29.jpg/960px-Speca_te_mbushura_%28_Stuffes_peppers%29.jpg", credit: "صورة: Tahir Qalliu · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Speca_te_mbushura_(_Stuffes_peppers).jpg" },
+  khebeiza: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Ninnouwi_%28jute_mallow_soup%29.jpg/250px-Ninnouwi_%28jute_mallow_soup%29.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Ninnouwi_%28jute_mallow_soup%29.jpg/960px-Ninnouwi_%28jute_mallow_soup%29.jpg", credit: "صورة: Crop Trust · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Ninnouwi_(jute_mallow_soup).jpg" },
+  fasolia: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Etli_kuru_fasulye.jpg/250px-Etli_kuru_fasulye.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Etli_kuru_fasulye.jpg/960px-Etli_kuru_fasulye.jpg", credit: "صورة: E4024 · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Etli_kuru_fasulye.jpg" },
+  fattah: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Hummus_Fatteh_with_Meat.jpg/250px-Hummus_Fatteh_with_Meat.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Hummus_Fatteh_with_Meat.jpg/960px-Hummus_Fatteh_with_Meat.jpg", credit: "صورة: روتانا · CC BY 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Hummus_Fatteh_with_Meat.jpg" },
+  eggplant: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Fried_eggplant_dish_at_Spicy_Moon_Bowery.jpg/250px-Fried_eggplant_dish_at_Spicy_Moon_Bowery.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Fried_eggplant_dish_at_Spicy_Moon_Bowery.jpg/960px-Fried_eggplant_dish_at_Spicy_Moon_Bowery.jpg", credit: "صورة: Sdkb · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Fried_eggplant_dish_at_Spicy_Moon_Bowery.jpg" },
+  fries: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Plate_of_chips_at_the_Chalet_Cafe%2C_Cowfold%2C_West_Sussex%2C_England.jpg/250px-Plate_of_chips_at_the_Chalet_Cafe%2C_Cowfold%2C_West_Sussex%2C_England.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Plate_of_chips_at_the_Chalet_Cafe%2C_Cowfold%2C_West_Sussex%2C_England.jpg/960px-Plate_of_chips_at_the_Chalet_Cafe%2C_Cowfold%2C_West_Sussex%2C_England.jpg", credit: "صورة: Acabashi · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Plate_of_chips_at_the_Chalet_Cafe,_Cowfold,_West_Sussex,_England.jpg" },
+  pasta: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Making_tomato_sauce_for_pasta_dish.jpg/250px-Making_tomato_sauce_for_pasta_dish.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Making_tomato_sauce_for_pasta_dish.jpg/960px-Making_tomato_sauce_for_pasta_dish.jpg", credit: "صورة: Iain Cameron from Ellon, Scotland · CC BY 2.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Making_tomato_sauce_for_pasta_dish.jpg" },
+  'mahshi-cabbage': { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/02022_Hungarian_stuffed_cabbage_rolls_in_pickled_cabbage_leaves_with_veal_and_deer_meat.jpg/250px-02022_Hungarian_stuffed_cabbage_rolls_in_pickled_cabbage_leaves_with_veal_and_deer_meat.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/02022_Hungarian_stuffed_cabbage_rolls_in_pickled_cabbage_leaves_with_veal_and_deer_meat.jpg/960px-02022_Hungarian_stuffed_cabbage_rolls_in_pickled_cabbage_leaves_with_veal_and_deer_meat.jpg", credit: "صورة: Silar · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:02022_Hungarian_stuffed_cabbage_rolls_in_pickled_cabbage_leaves_with_veal_and_deer_meat.jpg" },
+  'mahshi-eggplant': { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Stuffed_Eggplant_curry.jpg/250px-Stuffed_Eggplant_curry.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Stuffed_Eggplant_curry.jpg/960px-Stuffed_Eggplant_curry.jpg", credit: "صورة: Tanyadesigan · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Stuffed_Eggplant_curry.jpg" },
+  mesakaa: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/MussakasMeMelitsanesKePatates01.JPG/250px-MussakasMeMelitsanesKePatates01.JPG", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/MussakasMeMelitsanesKePatates01.JPG/960px-MussakasMeMelitsanesKePatates01.JPG", credit: "صورة: Robert Kindermann aka RobertK · CC BY-SA 2.5 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:MussakasMeMelitsanesKePatates01.JPG" },
+  'hamam-mahshi': { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Hamam-makshi.jpg/250px-Hamam-makshi.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Hamam-makshi.jpg/960px-Hamam-makshi.jpg", credit: "صورة: Kedata kobita · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Hamam-makshi.jpg" },
+  'roz-moaammar': { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Grynkaka.JPG/250px-Grynkaka.JPG", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Grynkaka.JPG/960px-Grynkaka.JPG", credit: "صورة: Johnny Blästa · CC BY-SA 3.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Grynkaka.JPG" },
+  'batata-sweet-fry': { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Sweet_Potato_Fries_3.jpg/250px-Sweet_Potato_Fries_3.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Sweet_Potato_Fries_3.jpg/960px-Sweet_Potato_Fries_3.jpg", creditUrl: "https://commons.wikimedia.org/wiki/File:Sweet_Potato_Fries_3.jpg" },
+  'ful-oil': { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Ful_medames.jpg/250px-Ful_medames.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Ful_medames.jpg/960px-Ful_medames.jpg", credit: "صورة: Zachbe at en.wikipedia · CC BY-SA 3.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Ful_medames.jpg" },
+  'bory-fish': { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/Plated_grilled_fish_%28cropped%29.jpg/250px-Plated_grilled_fish_%28cropped%29.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/Plated_grilled_fish_%28cropped%29.jpg/960px-Plated_grilled_fish_%28cropped%29.jpg", creditUrl: "https://commons.wikimedia.org/wiki/File:Plated_grilled_fish_(cropped).jpg" },
+  tilapia: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Grilled_Tilapia_with_salad_and_shito_on_the_side.jpg/250px-Grilled_Tilapia_with_salad_and_shito_on_the_side.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Grilled_Tilapia_with_salad_and_shito_on_the_side.jpg/960px-Grilled_Tilapia_with_salad_and_shito_on_the_side.jpg", credit: "صورة: Maame1Yaa · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Grilled_Tilapia_with_salad_and_shito_on_the_side.jpg" },
+  sardine: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Faro_%286101145762%29.jpg/250px-Faro_%286101145762%29.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Faro_%286101145762%29.jpg/960px-Faro_%286101145762%29.jpg", credit: "صورة: Jos Dielis · CC BY 2.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Faro_(6101145762).jpg" },
+  'duck-mahshi': { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Nanjing_roast_duck_before_adding_sauce_%2820240614082330%29.jpg/250px-Nanjing_roast_duck_before_adding_sauce_%2820240614082330%29.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Nanjing_roast_duck_before_adding_sauce_%2820240614082330%29.jpg/960px-Nanjing_roast_duck_before_adding_sauce_%2820240614082330%29.jpg", credit: "صورة: N509FZ · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Nanjing_roast_duck_before_adding_sauce_(20240614082330).jpg" },
+  sogaa: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Sucuk-1.jpg/250px-Sucuk-1.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Sucuk-1.jpg/960px-Sucuk-1.jpg", credit: "صورة: Rainer Zenz · CC BY-SA 3.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Sucuk-1.jpg" },
+  basturma: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Turkish_pastirma.jpg/250px-Turkish_pastirma.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Turkish_pastirma.jpg/960px-Turkish_pastirma.jpg", credit: "صورة: E4024 · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Turkish_pastirma.jpg" },
+  karkade: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Chai_torsh_-_Hibiscus_tea.png/250px-Chai_torsh_-_Hibiscus_tea.png", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Chai_torsh_-_Hibiscus_tea.png/960px-Chai_torsh_-_Hibiscus_tea.png", credit: "صورة: MRG90 · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Chai_torsh_-_Hibiscus_tea.png" },
+  kabsa: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Kabsa_%286486384335%29.jpg/250px-Kabsa_%286486384335%29.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Kabsa_%286486384335%29.jpg/960px-Kabsa_%286486384335%29.jpg", credit: "صورة: Sammy Six · CC BY 2.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Kabsa_(6486384335).jpg" },
+  machboos: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Kabsa.jpg/250px-Kabsa.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Kabsa.jpg/960px-Kabsa.jpg", creditUrl: "https://commons.wikimedia.org/wiki/File:Kabsa.jpg" },
+  mutabbaq: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Murtabak.jpg/250px-Murtabak.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Murtabak.jpg/960px-Murtabak.jpg", credit: "صورة: Mojackjutaily · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Murtabak.jpg" },
+  'chicken-pane': { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Whole_Wheat_Panko_Breaded_Chicken_Tenders.jpg/250px-Whole_Wheat_Panko_Breaded_Chicken_Tenders.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Whole_Wheat_Panko_Breaded_Chicken_Tenders.jpg/960px-Whole_Wheat_Panko_Breaded_Chicken_Tenders.jpg", credit: "صورة: Kelly Sue · CC BY-SA 2.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Whole_Wheat_Panko_Breaded_Chicken_Tenders.jpg" },
+  egga: { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Vegetable_Omelette_with_slice_of_bread_and_chutney.JPG/250px-Vegetable_Omelette_with_slice_of_bread_and_chutney.JPG", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Vegetable_Omelette_with_slice_of_bread_and_chutney.JPG/960px-Vegetable_Omelette_with_slice_of_bread_and_chutney.JPG", credit: "صورة: TriptaG · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Vegetable_Omelette_with_slice_of_bread_and_chutney.JPG" },
+  'batata-sweet-boil': { thumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Boiled_sweet_Potatoes_and_carrot_with_vegetable_fish_sauce.jpg/250px-Boiled_sweet_Potatoes_and_carrot_with_vegetable_fish_sauce.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Boiled_sweet_Potatoes_and_carrot_with_vegetable_fish_sauce.jpg/960px-Boiled_sweet_Potatoes_and_carrot_with_vegetable_fish_sauce.jpg", credit: "صورة: Halima Waziri · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Boiled_sweet_Potatoes_and_carrot_with_vegetable_fish_sauce.jpg" },
+};
+
+/* ---- motion + press feedback, injected so styles.css can stay as it is ---- */
+(function () {
+  try {
+    var s = document.createElement('style');
+    s.id = 'kv-motion';
+    s.textContent = "\n/* ==========================================================================\n   Motion: how one screen becomes another, and how a tap feels\n   --------------------------------------------------------------------------\n   Screens are swapped inside document.startViewTransition (see showView in\n   app.js). The leaving screen and the arriving one are played against each\n   other, and the direction of the move rides on <html data-nav=\"...\">:\n     fwd  \u00b7 along the tabs towards the right (home \u2192 diary \u2192 progress \u2192 profile)\n     back \u00b7 along them the other way\n     push \u00b7 into a screen that sits on top of the app (result, camera, settings)\n     pop  \u00b7 back out of one\n     fade \u00b7 a swap with no direction, such as a language change\n   The bar at the bottom has its own snapshot and never moves, so only the\n   screen travels. Everything here sits inside a no-preference block: a phone\n   set to reduce motion keeps the instant swap it had.\n   ========================================================================== */\n\n.tabbar { view-transition-name: tabbar; }\n\n@media (prefers-reduced-motion: no-preference) {\n  ::view-transition-group(root) {\n    animation-duration: 380ms;\n    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);\n  }\n\n  ::view-transition-old(root),\n  ::view-transition-new(root) {\n    animation-duration: 380ms;\n    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);\n    mix-blend-mode: normal;\n  }\n\n  /* the bar is the same bar on both screens: it must not slide with them */\n  ::view-transition-group(tabbar) { animation: none; }\n  ::view-transition-old(tabbar),\n  ::view-transition-new(tabbar) { animation: none; }\n\n  /* moving along the tabs: the whole screen travels, both stay solid */\n  html[data-nav=\"fwd\"]::view-transition-old(root) { animation-name: kv-slide-out-left; }\n  html[data-nav=\"fwd\"]::view-transition-new(root) { animation-name: kv-slide-in-right; }\n  html[data-nav=\"back\"]::view-transition-old(root) { animation-name: kv-slide-out-right; }\n  html[data-nav=\"back\"]::view-transition-new(root) { animation-name: kv-slide-in-left; }\n\n  /* going deeper: the screen comes up over the app, which settles back */\n  html[data-nav=\"push\"]::view-transition-old(root) { animation-name: kv-settle-back; }\n  html[data-nav=\"push\"]::view-transition-new(root) { animation-name: kv-slide-in-up; }\n  html[data-nav=\"pop\"]::view-transition-old(root) { animation-name: kv-slide-out-down; }\n  html[data-nav=\"pop\"]::view-transition-new(root) { animation-name: kv-rise-forward; }\n\n  html[data-nav=\"fade\"]::view-transition-old(root) { animation-name: kv-fade-out; }\n  html[data-nav=\"fade\"]::view-transition-new(root) { animation-name: kv-fade-in; }\n}\n\n/* Arabic reads right to left, so travelling \"forward\" means travelling left. */\nhtml[dir=\"rtl\"][data-nav=\"fwd\"]::view-transition-old(root) { animation-name: kv-slide-out-right; }\nhtml[dir=\"rtl\"][data-nav=\"fwd\"]::view-transition-new(root) { animation-name: kv-slide-in-left; }\nhtml[dir=\"rtl\"][data-nav=\"back\"]::view-transition-old(root) { animation-name: kv-slide-out-left; }\nhtml[dir=\"rtl\"][data-nav=\"back\"]::view-transition-new(root) { animation-name: kv-slide-in-right; }\n\n@keyframes kv-slide-in-right {\n  from { transform: translate3d(100%, 0, 0); }\n  to   { transform: none; }\n}\n@keyframes kv-slide-out-left {\n  from { transform: none; }\n  to   { transform: translate3d(-100%, 0, 0); }\n}\n@keyframes kv-slide-in-left {\n  from { transform: translate3d(-100%, 0, 0); }\n  to   { transform: none; }\n}\n@keyframes kv-slide-out-right {\n  from { transform: none; }\n  to   { transform: translate3d(100%, 0, 0); }\n}\n@keyframes kv-slide-in-up {\n  from { transform: translate3d(0, 100%, 0); }\n  to   { transform: none; }\n}\n@keyframes kv-slide-out-down {\n  from { transform: none; }\n  to   { transform: translate3d(0, 100%, 0); }\n}\n/* the app behind a screen that is coming up over it */\n@keyframes kv-settle-back {\n  from { transform: none; opacity: 1; }\n  to   { transform: scale(0.94); opacity: 0.55; }\n}\n@keyframes kv-rise-forward {\n  from { transform: scale(0.94); opacity: 0.55; }\n  to   { transform: none; opacity: 1; }\n}\n@keyframes kv-fade-in {\n  from { opacity: 0; transform: scale(0.99); }\n  to   { opacity: 1; transform: none; }\n}\n@keyframes kv-fade-out {\n  from { opacity: 1; transform: none; }\n  to   { opacity: 0; transform: scale(0.99); }\n}\n\n/* --------------------------------------------------------------------------\n   Press: everything you can tap answers the finger, then lets go\n   -------------------------------------------------------------------------- */\n\nbutton,\n.row,\n.tab,\n.chip,\n.seg,\n.choice,\n.meal-card,\n.dish-option,\n.entry-card,\n.pick-chip,\n.alt-chip,\n.icon-btn,\n.rnd,\n.fab,\n.round-btn {\n  touch-action: manipulation;\n  -webkit-user-select: none;\n  user-select: none;\n}\n\nbutton {\n  transition: transform 160ms cubic-bezier(0.22, 0.61, 0.36, 1),\n              background-color 160ms ease,\n              border-color 160ms ease,\n              color 160ms ease,\n              box-shadow 160ms ease,\n              opacity 160ms ease;\n}\n\n@media (prefers-reduced-motion: no-preference) {\n  button:active { transform: scale(0.97); }\n  .tab:active,\n  .icon-btn:active,\n  .round-btn:active,\n  .rnd:active { transform: scale(0.9); }\n  .fab:active { transform: scale(0.94); }\n  .btn-primary:active { transform: scale(0.975); }\n  .meal-card:active,\n  .dish-option:active,\n  .entry-card:active,\n  .choice:active,\n  .pick-chip:active,\n  .alt-chip:active,\n  .row:active { transform: scale(0.985); }\n  .chip:active,\n  .seg:active { transform: scale(0.955); }\n  .chip.is-active:active,\n  .seg.is-active:active { transform: scale(0.93); }\n}\n\n/* --------------------------------------------------------------------------\n   The result screen: the photo settles, the four numbers arrive in turn\n   -------------------------------------------------------------------------- */\n\n@media (prefers-reduced-motion: no-preference) {\n  .result-hero img { animation: kv-hero-in 520ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }\n  .metric { animation: kv-rise 380ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }\n  .metric:nth-child(2) { animation-delay: 45ms; }\n  .metric:nth-child(3) { animation-delay: 90ms; }\n  .metric:nth-child(4) { animation-delay: 135ms; }\n}\n\n@keyframes kv-hero-in {\n  from { opacity: 0.4; transform: scale(1.04); }\n  to   { opacity: 1; transform: none; }\n}\n\n@keyframes kv-rise {\n  from { opacity: 0; transform: translate3d(0, 8px, 0); }\n  to   { opacity: 1; transform: none; }\n}\n\n/* The sheet already slides up; this makes its backdrop land with it. */\n@media (prefers-reduced-motion: no-preference) {\n  .sheet-backdrop:not([hidden]) { animation: kv-fade-in 200ms ease both; }\n}\n";
+    (document.head || document.documentElement).appendChild(s);
+  } catch (e) {}
+})();
+
+/* ==================== app ==================== */
 'use strict';
 
 /* ==========================================================================
@@ -671,9 +1766,14 @@ function defPortion(food) {
   if (p.bowl) return p.bowl;
   if (p.skewer) return p.skewer;
   if (p.cup) return p.cup;
+  if (p.loaf) return p.loaf;
   if (food && food.piece) return ((food.counts && food.counts[0]) || 1) * food.piece;
   if (p.piece) return p.piece;
-  return 200;
+  if (p.spoon) return p.spoon;
+  if (p.half) return p.half;
+  // Last resort only. Every dish in foods.js carries a portion, so this is the
+  // guard for a dish someone types in by hand, not a value a built-in dish hits.
+  return 100;
 }
 
 function portionLabel(food, k) {
@@ -772,27 +1872,74 @@ function closeSheet() {
 
 /* -------------------------------------------------------------- routing -- */
 
+/* Screens change with a movement instead of a cut. The browser snapshots the
+   screen that is leaving, we swap the DOM, and it plays the two against each
+   other in the direction the move really has: sideways between the four tabs,
+   up into a deeper screen (settings, credits, result, camera) and back down out
+   of it. A phone that asks for reduced motion, or a browser without the API,
+   gets the instant swap it always had. */
+const TAB_ORDER = ['home', 'diary', 'progress', 'profile'];
+const DEEP_VIEWS = ['settings', 'credits', 'result', 'camera', 'onboarding'];
+const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+let viewTransition = null;
+// The first screen is painted, not travelled to: a transition before the page has
+// painted once has nothing to snapshot and the browser aborts it.
+let paintedOnce = false;
+requestAnimationFrame(() => requestAnimationFrame(() => { paintedOnce = true; }));
+
+function navKind(from, to) {
+  if (from === to) return 'fade';
+  const a = TAB_ORDER.indexOf(from);
+  const b = TAB_ORDER.indexOf(to);
+  if (a >= 0 && b >= 0) return b > a ? 'fwd' : 'back';
+  if (DEEP_VIEWS.indexOf(to) >= 0 && DEEP_VIEWS.indexOf(from) < 0) return 'push';
+  if (DEEP_VIEWS.indexOf(from) >= 0 && DEEP_VIEWS.indexOf(to) < 0) return 'pop';
+  return 'fade';
+}
+
 function showView(view) {
   if (view === 'result' && !ui.result) view = 'home';   // Back must never land on a dead result
   if (ui.view === 'camera' && view !== 'camera') stopPreview();
-  ui.view = view;
-  document.body.dataset.view = view;
-  VIEWS.forEach((v) => {
-    const node = $('view-' + v);
-    if (node) node.classList.toggle('is-active', v === view);
-  });
-  els('.tab').forEach((b) => b.classList.toggle('is-active', b.dataset.nav === view));
+  const from = ui.view;
 
-  if (view === 'home') renderHome();
-  if (view === 'diary') renderDiary();
-  if (view === 'progress') renderProgress();
-  if (view === 'settings') renderSettings();
-  if (view === 'profile') renderProfile();
-  if (view === 'onboarding') renderOnboarding();
-  if (view === 'camera') renderCamera();
+  const apply = () => {
+    ui.view = view;
+    document.body.dataset.view = view;
+    VIEWS.forEach((v) => {
+      const node = $('view-' + v);
+      if (node) node.classList.toggle('is-active', v === view);
+    });
+    els('.tab').forEach((b) => b.classList.toggle('is-active', b.dataset.nav === view));
 
-  window.scrollTo(0, 0);
-  icons();
+    if (view === 'home') renderHome();
+    if (view === 'diary') renderDiary();
+    if (view === 'progress') renderProgress();
+    if (view === 'settings') renderSettings();
+    if (view === 'profile') renderProfile();
+    if (view === 'onboarding') renderOnboarding();
+    if (view === 'camera') renderCamera();
+
+    window.scrollTo(0, 0);
+    icons();
+  };
+
+  const canAnimate = !REDUCED_MOTION && paintedOnce && document.visibilityState === 'visible' &&
+    typeof document.startViewTransition === 'function' && !viewTransition;
+  if (!canAnimate) { apply(); return; }
+
+  const root = document.documentElement;
+  root.dataset.nav = navKind(from, view);
+  try {
+    viewTransition = document.startViewTransition(apply);
+    viewTransition.finished.catch(() => {}).then(() => {
+      viewTransition = null;
+      delete root.dataset.nav;
+    });
+  } catch (e) {
+    viewTransition = null;
+    delete root.dataset.nav;
+    apply();
+  }
 }
 
 function navigate(view) {
@@ -880,6 +2027,10 @@ function dominantMacro(food) {
    Never a broken image: a dish without a photo still gets a real tile. */
 function mealThumbHtml(e) {
   if (e.thumb) return '<img class="meal-thumb" src="' + e.thumb + '" alt="">';
+  // No photo of his own plate: use the dish photo from the list, so a logged
+  // meal looks like the dish he picked instead of a coloured letter tile.
+  const dish = dishImage(e.foodId);
+  if (dish) return '<img class="meal-thumb" src="' + esc(dish.thumb) + '" alt="" loading="lazy">';
   const kind = dominantMacro(getFood(e.foodId));
   const icon = { protein: 'beef', carbs: 'wheat', fat: 'droplet', mixed: 'utensils' }[kind];
   return '<span class="meal-thumb is-' + kind + '"><i data-lucide="' + icon + '"></i></span>';
@@ -2986,6 +4137,16 @@ init();
    Credits. Every dish photo in images.js, with its licence. The CC BY and
    CC BY-SA ones have to stay visible: this page is what makes them legal.
    -------------------------------------------------------------------------- */
+function creditsCountValue() {
+  if (typeof DISH_IMAGES === 'undefined' || !DISH_IMAGES) return 0;
+  return allFoods().filter((f) => DISH_IMAGES[f.id]).length;
+}
+
+function updateCreditsCount() {
+  const n = $('creditsCount');
+  if (n) n.textContent = String(creditsCountValue());
+}
+
 function renderCredits() {
   const box = $('creditsList');
   if (!box) return;
@@ -3000,11 +4161,11 @@ function renderCredits() {
         '</a>';
     }).join('');
   box.innerHTML = rows || '<p class="sub">' + (state.settings.lang === 'ar' ? 'لسه مفيش صور.' : 'No photos yet.') + '</p>';
-  const n = $('creditsCount');
-  if (n) n.textContent = String(box.querySelectorAll('.credit-row').length);
+  updateCreditsCount();
 }
 
 (function bindCredits() {
+  updateCreditsCount();
   const row = $('rowCredits');
   if (row) row.addEventListener('click', () => { renderCredits(); navigate('credits'); });
   const back = $('btnCreditsBack');
