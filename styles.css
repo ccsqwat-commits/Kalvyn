@@ -2361,3 +2361,75 @@ html[dir="rtl"] .view--profile .pf-id .nm { text-align: right; }
 .oil-seg button { height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 2px; line-height: 1.15; }
 .oil-seg button small { display: block; font-size: 10.5px; font-weight: 500; opacity: 0.8; }
+
+/* --------------------------------------------------------------------------
+   Dish photos (Kalvyn). Added for the photo pass: the 46px thumb in the dish
+   list, the cuisine headers, the credit line under the hero, and the Credits
+   page. Nothing above this line is touched.
+   -------------------------------------------------------------------------- */
+
+.dish-thumb {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  flex: none;
+  overflow: hidden;
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--line);
+  display: grid;
+  place-items: center;
+}
+.dish-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dish-thumb.is-empty span {
+  font-family: 'Cairo', 'Outfit', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--muted);
+}
+.dish-thumb.is-empty.is-egypt { background: rgba(255, 91, 58, 0.10); }
+.dish-thumb.is-empty.is-gulf { background: rgba(255, 185, 56, 0.20); }
+.dish-thumb.is-empty.is-levant { background: rgba(106, 77, 255, 0.10); }
+.dish-thumb.is-empty.is-fruit { background: rgba(47, 211, 165, 0.16); }
+.dish-thumb.is-empty.is-basic { background: var(--tint); }
+
+.dish-option .dish-txt { display: block; min-width: 0; }
+
+.dish-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 2px 2px;
+  font-family: 'Cairo', sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.dish-group:first-child { margin-top: 4px; }
+.dish-group::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.dish-group-n { font-variant-numeric: tabular-nums; color: var(--muted-2); font-weight: 600; }
+
+.result-credit {
+  margin: 7px 0 -2px;
+  font-size: 9.5px;
+  line-height: 1.65;
+  color: var(--muted-2);
+  letter-spacing: 0;
+}
+.result-credit a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
+
+.view--credits .sub { margin: 4px 0 14px; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+.credit-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 11px 2px;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--text);
+}
+.credit-row:last-child { border-bottom: 0; }
+.credit-name { font-size: 14.5px; font-weight: 600; }
+.credit-lic { font-size: 11.5px; line-height: 1.5; color: var(--muted); text-align: start; }
