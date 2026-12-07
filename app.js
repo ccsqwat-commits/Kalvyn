@@ -7,7 +7,7 @@
 
 const STORE_KEY = 'kalorie.v1';
 const RING_LEN = 2 * Math.PI * 104;
-const VIEWS = ['home', 'camera', 'result', 'progress', 'settings', 'diary', 'profile', 'onboarding'];
+const VIEWS = ['home', 'camera', 'result', 'progress', 'settings', 'diary', 'profile', 'onboarding', 'credits'];
 
 const DEFAULT_SETTINGS = {
   lang: 'ar',     // his audience is Egyptian, and the model answers in Arabic
@@ -193,6 +193,7 @@ const I18N = {
     diaryTitle: 'Diary', totalToday: 'kcal today', diaryEmpty: 'Nothing logged today',
     logged: 'Logged · {kcal} kcal', saved: 'Updated', deleted: 'Deleted',
     changeDish: 'Change dish', searchDish: 'Search a dish', noResults: 'No dish found',
+    creditsTitle: 'Credits', creditsNote: 'Dish photos come from Wikimedia Commons. Each one is used under the licence written next to it.',
     cancel: 'Cancel', save: 'Save', reset: 'Erase',
     resetTodayQ: 'This clears every meal logged today. Sure?',
     resetAllQ: 'This clears every day, the dishes you added and your settings. Your AI key stays saved. Sure?',
@@ -283,6 +284,7 @@ const I18N = {
     diaryTitle: 'اليوميات', totalToday: 'سعرة النهاردة', diaryEmpty: 'مفيش حاجة متسجلة النهاردة',
     logged: 'اتسجلت · {kcal} سعرة', saved: 'اتعدلت', deleted: 'اتمسحت',
     changeDish: 'غيّر الطبق', searchDish: 'دوّر على طبق', noResults: 'مفيش طبق بالاسم ده',
+    creditsTitle: 'المصادر', creditsNote: 'صور الأطباق من ويكيميديا كومنز، وكل صورة مستخدمة بالترخيص المكتوب جنبها.',
     cancel: 'إلغاء', save: 'احفظ', reset: 'امسح',
     resetTodayQ: 'هتمسح كل الوجبات المسجلة النهاردة. متأكد؟',
     resetAllQ: 'هتمسح كل الأيام والأطباق اللي ضفتها والإعدادات. مفتاح الذكاء الاصطناعي هيفضل محفوظ. متأكد؟',
@@ -717,6 +719,42 @@ function toast(msg, ms) {
 }
 
 /* ----------------------------------------------------------------- sheet -- */
+
+
+/* --------------------------------------------------------------------------
+   Dish photos. The map lives in images.js: thumb, hero, and the credit line
+   for the licences that need one. A dish with no entry gets the monogram.
+   -------------------------------------------------------------------------- */
+const DISH_IMAGES = window.DISH_IMAGES || {};
+const CUISINE_ORDER = ['egypt', 'gulf', 'levant', 'basic', 'fruit'];
+const CUISINE_LABEL = {
+  egypt: { en: 'Egyptian', ar: 'مصري' },
+  gulf: { en: 'Gulf', ar: 'خليجي' },
+  levant: { en: 'Levantine', ar: 'شامي' },
+  basic: { en: 'Basics', ar: 'أساسيات' },
+  fruit: { en: 'Fruits', ar: 'فواكه' }
+};
+
+function dishImage(id) { return DISH_IMAGES[id] || null; }
+
+function cuisineLabel(c) {
+  const l = CUISINE_LABEL[c] || CUISINE_LABEL.basic;
+  return state.settings.lang === 'ar' ? l.ar : l.en;
+}
+
+function dishThumbHtml(f) {
+  const im = dishImage(f.id);
+  if (im) {
+    return '<span class="dish-thumb"><img src="' + esc(im.thumb) + '" alt="" width="46" height="46" loading="lazy"></span>';
+  }
+  const initial = (foodName(f) || '?').trim().charAt(0);
+  return '<span class="dish-thumb is-empty is-' + esc(f.cuisine || 'basic') + '"><span>' + esc(initial) + '</span></span>';
+}
+
+function dishGroupHtml(label, list, render) {
+  return '<h3 class="dish-group"><span>' + esc(label) + '</span>' +
+    '<span class="dish-group-n">' + list.length + '</span></h3>' + list.map(render).join('');
+}
 
 function openSheet(html) {
   ui.sheetHandler = null;          // one handler at a time, never stacked
@@ -1221,8 +1259,22 @@ function renderResult() {
 
   const img = $('resultImg');
   const valid = typeof r.image === 'string' && r.image.indexOf('data:image/') === 0;
+  const photo = valid ? null : dishImage(r.foodId);
   if (valid) { img.src = r.image; img.style.visibility = 'visible'; }
+  else if (photo) { img.src = photo.hero; img.style.visibility = 'visible'; }
   else { img.removeAttribute('src'); img.style.visibility = 'hidden'; }
+
+  // The credit line belongs to the dish photo, never to the user's own shot.
+  const credit = $('resultCredit');
+  if (credit) {
+    if (photo && photo.credit) {
+      credit.hidden = false;
+      credit.innerHTML = '<a href="' + esc(photo.creditUrl || '') + '" target="_blank" rel="noopener">' + esc(photo.credit) + '</a>';
+    } else {
+      credit.hidden = true;
+      credit.textContent = '';
+    }
+  }
 
   if (!food) { renderPickState(); return; }
   setResultMode(false);
@@ -1825,13 +1877,14 @@ function openDishPicker(opts) {
       return;
     }
 
-    results.innerHTML = foods.map((f) => {
+    const dishRow = (f) => {
       const grams = defPortion(f);
       const kcal = calcFood(f, grams, 'little').kcal;
       const other = state.settings.lang === 'ar' ? (f.en || '') : (f.ar || '');
       const otherTxt = (other && other !== foodName(f)) ? esc(other) + ' \u00b7 ' : '';
       const row = '<button class="dish-option" data-dish="' + f.id + '">' +
-        '<span><span class="dish-option-name">' + esc(foodName(f)) +
+        dishThumbHtml(f) +
+        '<span class="dish-txt"><span class="dish-option-name">' + esc(foodName(f)) +
           (f.custom ? ' <em class="mine">' + t('customTag') + '</em>' : '') + '</span>' +
         '<span class="dish-option-meta">' + otherTxt +
           '<span dir="ltr">' + fmt(grams) + ' ' + unitWord(f) + '</span></span></span>' +
@@ -1841,7 +1894,20 @@ function openDishPicker(opts) {
       return '<div class="dish-row">' + row +
         '<button class="dish-del" data-del="' + f.id + '" aria-label="' + esc(t('deleteFood')) + '">' +
         '<i data-lucide="trash-2"></i></button></div>';
-    }).join('');
+    };
+
+    // Typing narrows to a flat result list. Browsing gets the cuisine headers.
+    if (query) {
+      results.innerHTML = foods.map(dishRow).join('');
+    } else {
+      const known = CUISINE_ORDER
+        .map((c) => [c, foods.filter((f) => f.cuisine === c)])
+        .filter((g) => g[1].length);
+      const rest = foods.filter((f) => CUISINE_ORDER.indexOf(f.cuisine) < 0);
+      let html = known.map(([c, list]) => dishGroupHtml(cuisineLabel(c), list, dishRow)).join('');
+      if (rest.length) html += dishGroupHtml(cuisineLabel('basic'), rest, dishRow);
+      results.innerHTML = html;
+    }
     icons();
   };
 
@@ -2915,3 +2981,32 @@ function init() {
 }
 
 init();
+
+/* --------------------------------------------------------------------------
+   Credits. Every dish photo in images.js, with its licence. The CC BY and
+   CC BY-SA ones have to stay visible: this page is what makes them legal.
+   -------------------------------------------------------------------------- */
+function renderCredits() {
+  const box = $('creditsList');
+  if (!box) return;
+  const rows = allFoods()
+    .filter((f) => DISH_IMAGES[f.id])
+    .map((f) => {
+      const im = DISH_IMAGES[f.id];
+      const lic = im.credit ? im.credit.replace(/^صورة:\s*/, '') : 'CC0 / public domain';
+      return '<a class="credit-row" href="' + esc(im.creditUrl || '#') + '" target="_blank" rel="noopener">' +
+        '<span class="credit-name">' + esc(foodName(f)) + '</span>' +
+        '<span class="credit-lic">' + esc(lic) + '</span>' +
+        '</a>';
+    }).join('');
+  box.innerHTML = rows || '<p class="sub">' + (state.settings.lang === 'ar' ? 'لسه مفيش صور.' : 'No photos yet.') + '</p>';
+  const n = $('creditsCount');
+  if (n) n.textContent = String(box.querySelectorAll('.credit-row').length);
+}
+
+(function bindCredits() {
+  const row = $('rowCredits');
+  if (row) row.addEventListener('click', () => { renderCredits(); navigate('credits'); });
+  const back = $('btnCreditsBack');
+  if (back) back.addEventListener('click', () => navigate('settings'));
+})();
