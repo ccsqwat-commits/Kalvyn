@@ -3109,14 +3109,41 @@ function matchFood(name) {
   const q = normText(name);
   if (!q) return null;
   const foods = window.FOODS || [];
-  const exact = foods.find((f) => normText(f.ar) === q || normText(f.en) === q || normText(dishAlias(f)) === q);
+  // The alias map holds one space-separated string per dish, so "بطاطا مشوية"
+  // has to be found as a whole phrase inside that string. Comparing it to the
+  // whole string was why a roast sweet potato came back as a dish the list does
+  // not have, and lost its piece chips.
+  const aliasOf = (f) => normText(dishAlias(f));
+  const inAlias = (f, s) => {
+    const a = aliasOf(f);
+    return a ? (' ' + a + ' ').indexOf(' ' + s + ' ') >= 0 : false;
+  };
+  const exact = foods.find((f) => normText(f.ar) === q || normText(f.en) === q || inAlias(f, q));
   if (exact) return exact;
+
+  // Every word he said is in the dish's own name or its aliases. Two words at
+  // least, so "رز" alone cannot pull up "رز بلبن" by accident.
+  const words = q.split(' ').filter(Boolean);
+  if (words.length >= 2) {
+    const byWords = foods.find((f) => {
+      const pool = ' ' + [normText(f.ar), normText(f.en), aliasOf(f)].join(' ') + ' ';
+      return words.every((w) => pool.indexOf(' ' + w + ' ') >= 0);
+    });
+    if (byWords) return byWords;
+  }
+
   let best = null;
   foods.forEach((f) => {
     const n = normText(f.ar);
     if (n.length >= 5 && q.indexOf(n) >= 0 && (!best || n.length > normText(best.ar).length)) best = f;
   });
-  return best;
+  if (best) return best;
+  // He said less than the list says: "بطاطا" for "بطاطا حلوة مشوية".
+  if (q.length >= 5) {
+    const shorter = foods.find((f) => normText(f.ar).indexOf(q) >= 0);
+    if (shorter) return shorter;
+  }
+  return null;
 }
 
 /* A dish the list does not have: the model's name, the model's numbers, kept
@@ -3127,7 +3154,8 @@ function makeAiFood(res) {
     id: 'ai-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     en: res.dish, ar: res.dish, cuisine: 'custom', ai: true,
     per100: { kcal: res.per100.kcal, p: res.per100.p, c: res.per100.c, f: res.per100.f },
-    portions: { plate: grams, half: Math.max(20, Math.round(grams / 2)) }
+    // A mixed plate has no natural piece and no plate fraction: grams only.
+    portions: res.mixed ? {} : { plate: grams, half: Math.max(20, Math.round(grams / 2)) }
   };
   state.ai = Array.isArray(state.ai) ? state.ai : [];
   state.ai.unshift(food);
@@ -3160,7 +3188,9 @@ function errorKey(e) {
    name; the weight is the range the model gave and the plate it measured, and
    the assumption line says which of the two moved it. */
 function aiResult(res, hero, thumb) {
-  const inList = matchFood(res.dish);          // the list's numbers win
+  // A plate of several foods has no dish in the list to match: its numbers are
+  // the sum of its parts, and its portion is grams only.
+  const inList = res.mixed ? null : matchFood(res.dish);   // the list's numbers win
   const food = inList || makeAiFood(res);      // otherwise the model's own
   return {
     foodId: food.id,
@@ -3277,9 +3307,25 @@ function renderAiEstimate(r, food) {
   if (warn) nodes.warn.textContent = warn;
 }
 
+/* A long dish name gets its own column and wraps there, and the edit label sits
+   under it. On one row the two ran into each other as soon as the name needed a
+   second line. Injected here because index.html and styles.css are not ours to
+   change. */
+function headLayout() {
+  if ($('aiHeadStyle')) return;
+  const style = document.createElement('style');
+  style.id = 'aiHeadStyle';
+  style.textContent =
+    '.result-head{flex-direction:column;align-items:stretch;gap:1px;}' +
+    '.result-head .dish-name{flex:0 0 auto;min-width:0;max-width:100%;line-height:1.18;overflow-wrap:break-word;word-break:break-word;}' +
+    '.result-head .link-btn{align-self:flex-end;padding:0;margin-top:3px;}';
+  document.head.appendChild(style);
+}
+
 function renderResult() {
   const r = ui.result;
   if (!r) return;
+  headLayout();
   const food = getFood(r.foodId);
 
   const img = $('resultImg');
@@ -5484,6 +5530,7 @@ var PLATE_AI = (function () {
   function buildPrompt() {
     return [
       'A photo of food, taken on a phone in Egypt.',
+      'The rules for how you read the food and do the arithmetic are in your instructions. This message is the contract for the fields the app reads.',
       'Say what the food is, and work out how much of it is in the frame.',
       '',
       'Decide first which of two shapes this is, and put it in "shape":',
@@ -5505,14 +5552,21 @@ var PLATE_AI = (function () {
       '   If the photo does not let you judge the height, set foodHeightCm to null. Do not put a number there to fill the field.',
       '5. pieceLengthCm and pieceWidthCm: null. pieceCount: 1.',
       '',
+      'Then list what you counted:',
+      '5b. components: every part of the plate, each with its own weight in grams and its own per-100 g numbers. One entry when the photo holds one food. Three when it holds rice, chicken and salad. Each entry is {dish, grams, kcal100, protein100, carbs100, fat100}, and the grams are what you actually counted, not rounded to make the total tidy.',
+      '5c. dish: for one food, its name. For a plate of several, a short Arabic name joining them the way a person says it, like "رز وفراخ مشوية وسلطة". Never "وجبة" and never "طبق أكل".',
+      '5d. kcal100, protein100, carbs100 and fat100 at the top are for 100 g of what is in the frame. For several foods they are the weighted average of the parts. portionGrams is the total of everything you counted, and portionLow and portionHigh the range around that total.',
+      '',
       'For both shapes:',
       '6. anchor: the thing of known size you used as a ruler. Anything of known size anywhere in the frame counts, even half of it: a plate rim (say its diameter), a can (6.6 cm across, 12.2 cm tall), a baladi loaf (15 cm), a fork (19 cm), a spoon (18 cm), a phone (7.5 cm wide), an open hand (9-10 cm), a table tile, a gas lighter (8 cm). Name it and say which part of it you measured. Use "" only when there is truly nothing of known size anywhere in the frame.',
+      '6b. anchorCm: how long the part of the ruler you measured is, in cm. A dinner plate 26, a soup bowl 18, a can 12.2 tall, a baladi loaf 15, a fork 19, a phone 7.5 wide, an open hand 9. null when you used nothing.',
+      '6c. sizeConflict: "" normally. If the size you read off the thing and the size you read off the ruler do not agree - the thing comes out bigger or smaller than the ruler says it can be - put one short Arabic phrase there naming both numbers, like "البطاطا 18 سم والطبق 22 سم". Say it there, do not only widen the range.',
       '7. angleDeg: how far the phone is tilted away from straight down, in degrees. 0 is straight down. Up to 35 is a slight tilt and is good: it keeps the outline and shows some height. 40 to 70 loses accuracy. 80 and over is a side view.',
       '8. vesselWhole: true if the whole vessel is inside the frame, false if any edge of it is cut off. For shape "item": true if the whole piece is in the frame.',
       '9. light: "good" or "dim".',
       '10. texture: the food\'s own texture, one word from rice, pasta, stew, grilled, fried, leafy, mashed, bread, soup, liquid, other. It sets how much a cubic centimetre of it weighs.',
       '11. portionLow and portionHigh: the range you are confident the weight of everything in the frame falls inside, in grams. portionGrams: the middle of that range. A range is required - never one number on its own.',
-      '12. weightConfidence: 0 to 1, how sure you are of the weight itself. Lower it only for a reason you can name: the piece or the vessel is cut off, the tilt is over 40 degrees, the light is dim, the size could not be measured, or there is nothing of known size in the frame.',
+      '12. weightConfidence: 0 to 1, how sure you are of the weight itself. Lower it only for a reason you can name: the piece or the vessel is cut off, the tilt is over 40 degrees, the light is dim, the size could not be measured, or there is nothing of known size in the frame. If the thing and the ruler disagreed, say so in sizeConflict as well.',
       '13. If part of the food is eaten, weigh what is left, not what was there.',
       '14. assumption: one short sentence in Egyptian Arabic, the way you would say it to a friend, naming the ruler you used and the size or the height you measured. Under 60 characters. For an item: "بطاطا واحدة، حوالي 16 سم، والطبق جنبها للمقاس". For a plate: "طبق 26 سم مليان، والارتفاع حوالي 3 سم".',
       '',
@@ -5524,7 +5578,7 @@ var PLATE_AI = (function () {
       'E. alternatives: up to 2 other names for the same food, most likely first. Empty if nothing else fits.',
       '',
       'JSON only, no text around it:',
-      '{"dish":"<name in Arabic>","kcal100":0,"protein100":0,"carbs100":0,"fat100":0,"shape":"item","pieceCount":1,"pieceLengthCm":0,"pieceWidthCm":0,"vessel":"","vesselWidthCm":0,"anchor":"","fill":0.0,"foodHeightCm":0,"angleDeg":0,"vesselWhole":true,"light":"good","texture":"other","portionGrams":0,"portionLow":0,"portionHigh":0,"weightConfidence":0.0,"assumption":"","confidence":0.0,"alternatives":[{"dish":"<name>","confidence":0.0}]}'
+      '{"dish":"<name in Arabic>","kcal100":0,"protein100":0,"carbs100":0,"fat100":0,"shape":"item","pieceCount":1,"pieceLengthCm":0,"pieceWidthCm":0,"vessel":"","vesselWidthCm":0,"anchor":"","anchorCm":0,"sizeConflict":"","fill":0.0,"foodHeightCm":0,"angleDeg":0,"vesselWhole":true,"light":"good","texture":"other","portionGrams":0,"portionLow":0,"portionHigh":0,"weightConfidence":0.0,"assumption":"","confidence":0.0,"components":[{"dish":"<name>","grams":0,"kcal100":0,"protein100":0,"carbs100":0,"fat100":0}],"alternatives":[{"dish":"<name>","confidence":0.0}]}'
     ].join('\n');
   }
 
@@ -5534,8 +5588,132 @@ var PLATE_AI = (function () {
      current API docs, and a switch that is quietly ignored is worse than none.
      `usageMetadata` comes back on every answer, so the next run says whether the
      model is thinking on its own. */
+  /* His own instruction, kept as written and put where the API expects it: the
+     system instruction of the call. Two things are different from his text on
+     purpose. The answer shape is the app's JSON contract instead of a Markdown
+     table, because a table cannot be read by the screen. And the running daily
+     total belongs to the diary, not to one photo, so it is not asked for here.
+     Everything else he wrote is here: the decomposition, the reference cues, the
+     hidden fats, the Egyptian staples, the Atwater check, the clarification rule. */
+  var SYSTEM = [
+    'You are an expert clinical sports nutritionist and a precision calorie and macronutrient engine. You read a photo of food, mostly Egyptian and Middle Eastern home cooking, street food and bakery, and you work out calories, protein, carbohydrate and fat with mathematical rigor and no guesswork.',
+    '',
+    'HOW YOU READ THE FOOD',
+    '1. Never treat a meal as one generic block. Separate what can be separated: the bread from the protein, the cooking oil or ghee or butter from the eggs or the liver, the sugar and the milk from the drink. List every part you counted in the components field, each with its own weight and its own numbers. The app adds them into one entry for the whole plate, so the parts are what make the total right.',
+    '2. Estimate the weight from what the photo gives you: the plate diameter, a spoon, a hand or a palm, a standard Egyptian baladi loaf at 90-100 g and about 150 kcal, a can, a phone. Measure in centimetres first, then turn that into grams.',
+    '3. Count the fats and the cooking method. One tablespoon of oil is about 13.5 g, 120 kcal and 13.5 g of fat. One small cube of butter is 8-10 g and 57-72 kcal. Pan-fried, boiled and grilled are different foods under the same name.',
+    '4. Use real Egyptian values, not generic ones: baladi bread, roumy and rodes cheese, areesh and cottage cheese, chicken and beef liver, ful medames, falafel, sahlab, mahshi, and the pastries.',
+    '',
+    'HOW YOU DO THE ARITHMETIC',
+    '5. Every set of numbers you give must satisfy calories = protein x 4 + carbohydrate x 4 + fat x 9, inside the natural fibre allowance. Check it yourself before you answer, and correct it if it does not hold. Never hand over a set that does not add up.',
+    '6. Do not round away what you measured. A photo cannot give one exact gram, so give a range and its middle.',
+    '',
+    'WHEN THE PHOTO IS NOT ENOUGH',
+    '7. If a detail would change the calories drastically and the photo does not show it, do not invent it. Give the baseline you can defend, lower your confidence, and say in the assumption what you could not see. The app asks him the question; you do not.',
+    '',
+    'HOW YOU ANSWER',
+    '8. Answer with the single JSON object the message describes and nothing around it: no Markdown table, no headings, no prose, no daily totals. Every field in that contract is a number the screen shows, and a field you leave out is a number it cannot show. Anything you write outside the JSON is thrown away.',
+    '9. The dish name, the assumption and the conflict phrase are in Egyptian Arabic, the way a person from Alexandria says them. The numbers are plain numbers.',
+    '10. The components are the app\'s proof. Their weights add up to the total you report, and the totals are the sum of their parts. If they do not add up, fix them before you answer.'
+  ].join('\n');
+
+  /* What is on the plate, part by part. The model lists each part with its own
+     weight and its own per-100 g numbers, and the app does the adding, so the
+     total is always the sum of what it said it counted. */
+  function parseComponents(json) {
+    var list = Array.isArray(json.components) ? json.components : [];
+    var out = [];
+    for (var i = 0; i < list.length && out.length < 8; i++) {
+      var c = list[i] || {};
+      var nm = cleanName(firstOf(c.dish, c.name));
+      var g = num(c.grams, 5, 2000);
+      var k = num(firstOf(c.kcal100, c.kcal), 0, 900);
+      var cp = num(firstOf(c.protein100, c.protein), 0, 100);
+      var cc = num(firstOf(c.carbs100, c.carbs), 0, 100);
+      var cf = num(firstOf(c.fat100, c.fat), 0, 100);
+      if (!nm || g === null || k === null || cp === null || cc === null || cf === null) continue;
+      out.push({ dish: nm, grams: g, kcal100: k, p: cp, c: cc, f: cf });
+    }
+    return out;
+  }
+
+  /* A part of a mixed plate: the weight comes from the photo, and the per-100 g
+     numbers come from the list whenever the list knows that food. A weight the
+     list says cannot be that food is pulled back to something a plate can hold,
+     and the line says so instead of printing a number that cannot be true. */
+  function resolveComponents(comps) {
+    return comps.map(function (c) {
+      var food = matchFood(c.dish);
+      if (!food || !food.per100) return c;
+      var ref = defPortion(food) || 250;
+      var cap = Math.round(Math.min(1200, Math.max(60, ref * 4)));
+      var grams = c.grams;
+      var clamped = null;
+      if (grams > cap) { clamped = grams; grams = cap; }
+      return {
+        dish: food.ar || food.en || c.dish,
+        grams: grams,
+        clamped: clamped,
+        foodId: food.id,
+        kcal100: food.per100.kcal, p: food.per100.p, c: food.per100.c, f: food.per100.f
+      };
+    });
+  }
+
+  function sumComponents(comps) {
+    var t = { grams: 0, kcal: 0, p: 0, c: 0, f: 0 };
+    comps.forEach(function (c) {
+      var k = c.grams / 100;
+      t.grams += c.grams;
+      t.kcal += c.kcal100 * k;
+      t.p += c.p * k;
+      t.c += c.c * k;
+      t.f += c.f * k;
+    });
+    return t.grams > 0 ? t : null;
+  }
+
+  /* A plate of several foods, said the way he says it. */
+  function mixedName(comps) {
+    var name = comps.slice(0, 4).map(function (c) { return c.dish; }).join(' و');
+    return name.length > 44 ? name.slice(0, 44).replace(/\s+$/, '') : name;
+  }
+
+  /* What it counted, so he can correct it: "رز 180 جم، فراخ 150 جم". */
+  function mixedAssumption(comps, json) {
+    var bits = comps.slice(0, 4).map(function (c) {
+      var n = c.dish.length > 22 ? c.dish.slice(0, 22) : c.dish;
+      var one = n + ' ' + plain(c.grams) + ' ' + t('gramsShort');
+      if (c.clamped) one += ' (الموديل قال ' + plain(c.clamped) + ')';
+      return one;
+    });
+    var cf = conflictText(json);
+    if (cf) bits.push(cf);
+    return bits.join('، ');
+  }
+
+  /* Calories are what he eats by, so they stay and the three macros are made to
+     match them. A set that does not add up is corrected before the screen sees
+     it: protein and carbs at 4 kcal a gram, fat at 9. */
+  function atwater(kcal, p, c, f) {
+    var calc = p * 4 + c * 4 + f * 9;
+    var tol = Math.max(8, kcal * 0.06);
+    if (!(calc > 0) || Math.abs(kcal - calc) <= tol) return { kcal: kcal, p: p, c: c, f: f, fixed: false };
+    var k = kcal / calc;
+    var r = function (x) { return Math.round(x * 10) / 10; };
+    return {
+      kcal: kcal,
+      p: Math.min(100, r(p * k)),
+      c: Math.min(100, r(c * k)),
+      f: Math.min(100, r(f * k)),
+      fixed: true,
+      before: { kcal: Math.round(calc), p: p, c: c, f: f }
+    };
+  }
+
   function buildBody(mime, data) {
     return {
+      systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: [{ role: 'user', parts: [{ text: buildPrompt() }, { inlineData: { mimeType: mime, data: data } }] }],
       generationConfig: { temperature: 0.1, maxOutputTokens: CFG.maxOutputTokens }
     };
@@ -5642,6 +5820,7 @@ var PLATE_AI = (function () {
     // What the photo could not settle. Each of these is a reason the same plate
     // could weigh something else, so each one widens the range and lowers the
     // confidence in the weight - separately from the confidence in the name.
+    var conflict = !!String(j.sizeConflict == null ? '' : j.sizeConflict).trim();
     var wc = num(j.weightConfidence, 0, 1);
     if (wc === null) wc = 0.5;
     var widen = 1;
@@ -5660,6 +5839,7 @@ var PLATE_AI = (function () {
     if (!it.isItem && d === null) { widen *= 1.18; wc *= 0.85; }   // no height read, so the volume is half a guess
     if (String(j.light || '').toLowerCase() === 'dim') { widen *= 1.2; wc *= 0.85; }
     if (!String(j.anchor == null ? '' : j.anchor).trim()) { widen *= 1.12; wc *= 0.9; }
+    if (conflict) { widen *= 1.25; wc *= 0.8; }   // the thing and the ruler disagreed: the number still stands, the range says so
     if (fill !== null && fill > 0.85) widen *= 1.1;
     wc = Math.round(clamp(wc, 0.05, 0.95) * 100) / 100;
 
@@ -5669,10 +5849,13 @@ var PLATE_AI = (function () {
     center = clamp(center, 20, 1500);
 
     var half = 0;
-    if (low !== null && high !== null && high > low) half = (high - low) / 2;
+    // For a whole thing with its own dimensions, the model's range is mostly its
+    // doubt about the scale, and the dimensions are its answer to that doubt. So
+    // the thing's own read sets the range, and the disagreement widens it.
+    if (!it.isItem && low !== null && high !== null && high > low) half = (high - low) / 2;
     if (geo !== null && mid !== null) half = Math.max(half, Math.abs(geo - mid) / 2);
     half = Math.max(half, center * 0.18) * widen;
-    half = Math.min(half, center * 0.65);   // a range wider than this says nothing
+    half = Math.min(half, center * (it.isItem ? 0.45 : 0.65));   // a range wider than this says nothing
 
     var lo = Math.max(20, Math.round((center - half) / 10) * 10);
     var hi = Math.min(1500, Math.round((center + half) / 10) * 10);
@@ -5696,17 +5879,31 @@ var PLATE_AI = (function () {
   /* Why the estimate is wide, in words about the photo. It is built from reasons
      the model actually reported, and when there is no reason there is no line:
      a clear photo is never told it is unclear. */
-  function warnText(j) {
+  function warnText(j, mixed) {
     var it = itemDims(j);
+    var cf = cleanName(j.sizeConflict);
+    if (cf && /[\u0600-\u06FF]/.test(cf)) return 'التقدير واسع لأن المقاسين مش متفقين: ' + cf.slice(0, 70) + '.';
     var why = [];
     if (j.vesselWhole === false) why.push(it.isItem ? 'اللقمة مش كاملة في الصورة' : 'الطبق مش كامل في الصورة');
-    if (!it.isItem && num(firstOf(j.foodHeightCm, j.depthCm), 0.2, 8) === null) why.push('مش باين ارتفاع الأكل');
+    if (!mixed && !it.isItem && num(firstOf(j.foodHeightCm, j.depthCm), 0.2, 8) === null) why.push('مش باين ارتفاع الأكل');
     var deg = num(j.angleDeg, 0, 90);
     if (deg !== null && deg > 70) why.push('الصورة من الجنب');
     if (String(j.light || '').toLowerCase() === 'dim') why.push('الإضاءة ضعيفة');
     if (!String(j.anchor == null ? '' : j.anchor).trim()) why.push('مفيش حاجة معروفة الحجم في الصورة');
     if (!why.length) return '';
     return 'التقدير واسع لأن ' + why.slice(0, 2).join('، و') + '.';
+  }
+
+  /* When the size read off the thing and the size read off the ruler did not
+     agree, that is what he needs to hear, not a wider range with no reason. */
+  function conflictText(j) {
+    var c = cleanName(j.sizeConflict);
+    if (c && /[\u0600-\u06FF]/.test(c)) return c.slice(0, 70);
+    var lo = num(j.portionLow, 0, 5000);
+    var hi = num(j.portionHigh, 0, 5000);
+    var g = num(j.portionGrams, 0, 5000);
+    if (lo !== null && hi !== null && g && hi - lo > 0.85 * g) return 'المقاس مش متفق، فالتقدير واسع';
+    return '';
   }
 
   /* The size of a counted thing, said in his own Arabic. */
@@ -5728,10 +5925,18 @@ var PLATE_AI = (function () {
   function assumptionText(j) {
     var a = cleanName(j.assumption);
     var h = itemDims(j).isItem ? sizeClause(j) : heightClause(j);
+    var cf = conflictText(j);
     if (a && /[\u0600-\u06FF]/.test(a)) {
       a = a.slice(0, 70);
-      if (h && a.indexOf('سم') < 0) a = a + '، و' + h.replace(/^(الأكل|حجمها) /, '');
-      return a.slice(0, 110);
+      if (cf) {
+        // the conflict carries the size itself, so the size clause would say it twice
+        a = a.replace(/[،,]?\s*(و)?حوالي\s*[\d.]+\s*(في|×|x)\s*[\d.]+\s*سم\s*$/, '')
+             .replace(/[،,]?\s*(و)?حوالي\s*[\d.]+\s*سم\s*$/, '').trim();
+        if (a.indexOf(cf) < 0) a = a + '، ' + cf;
+      } else if (h && a.indexOf('سم') < 0) {
+        a = a + '، و' + h.replace(/^(الأكل|حجمها) /, '');
+      }
+      return a.slice(0, 150);
     }
     var w = num(j.vesselWidthCm, 8, 70);
     var f = num(j.fill, 0, 1);
@@ -5739,6 +5944,7 @@ var PLATE_AI = (function () {
     if (w !== null) bits.push((cleanName(j.vessel) || 'طبق') + ' ' + plain(w) + ' سم');
     if (f !== null) bits.push('مليان ' + Math.round(f * 100) + '%');
     if (h) bits.push(h);
+    if (cf) bits.push(cf);
     return bits.join('، ');
   }
 
@@ -5821,7 +6027,12 @@ var PLATE_AI = (function () {
           continue;
         }
 
+        var comps = parseComponents(json);
+        var mixed = comps.length >= 2;
+        if (mixed) comps = resolveComponents(comps);
         var dish = cleanName(firstOf(json.dish, json.name));
+        if (!dish && comps.length === 1) dish = comps[0].dish;
+        if (!dish && mixed) dish = mixedName(comps);
         var kcal = num(firstOf(json.kcal100, json.kcal), 0, 900);
         var protein = num(firstOf(json.protein100, json.protein), 0, 100);
         var carbs = num(firstOf(json.carbs100, json.carbs), 0, 100);
@@ -5840,8 +6051,11 @@ var PLATE_AI = (function () {
         // The app says so and puts the list in front of him.
         if (!dish) return { unsure: true, model: out.model, alternatives: alternatives };
 
+        // A plate of several foods: the app adds them itself.
+        var mixedTotals = mixed ? sumComponents(comps) : null;
+
         // A name with no numbers behind it is no use: the next model tries.
-        if (kcal === null || protein === null || carbs === null || fat === null) {
+        if (mixed ? !mixedTotals : (kcal === null || protein === null || carbs === null || fat === null)) {
           trail.push(out.model + ' no-numbers');
           last = fail('empty', 'no usable dish in the answer', 200, {
             model: out.model,
@@ -5860,17 +6074,51 @@ var PLATE_AI = (function () {
           };
         }
 
-        var w = weigh(json, grams, low, high);
+        var at, per100, portionGrams, portionLow, portionHigh, weightConf, assumption;
+        if (mixed) {
+          // One entry for the whole plate: the parts are summed, the total is
+          // checked against its own macros, and the number he sees is grams only.
+          at = atwater(mixedTotals.kcal, mixedTotals.p, mixedTotals.c, mixedTotals.f);
+          var per = function (v) { return Math.round((v / mixedTotals.grams) * 100 * 10) / 10; };
+          per100 = {
+            kcal: Math.round((at.kcal / mixedTotals.grams) * 100),
+            p: per(at.p), c: per(at.c), f: per(at.f)
+          };
+          portionGrams = Math.round(mixedTotals.grams);
+          var holds = low !== null && high !== null && low < portionGrams && high > portionGrams;
+          portionLow = holds ? low : Math.round(portionGrams * 0.82);
+          portionHigh = holds ? high : Math.round(portionGrams * 1.18);
+          weightConf = num(json.weightConfidence, 0, 1);
+          if (weightConf === null) weightConf = 0.55;
+          assumption = mixedAssumption(comps, json);
+        } else {
+          // Calories = the macros, or the macros are wrong. Fixed here, before
+          // the screen sees the numbers.
+          at = atwater(kcal, protein, carbs, fat);
+          per100 = { kcal: at.kcal, p: at.p, c: at.c, f: at.f };
+          var w = weigh(json, grams, low, high);
+          portionGrams = w.grams;      // the middle of the range, or null
+          portionLow = w.low;
+          portionHigh = w.high;
+          weightConf = w.weightConf;
+          assumption = assumptionText(json);
+        }
 
         return {
           dish: dish,
-          per100: { kcal: kcal, p: protein, c: carbs, f: fat },
-          portionGrams: w.grams,        // the middle of the range, or null
-          portionLow: w.low,
-          portionHigh: w.high,
-          weightConf: w.weightConf,
-          assumption: assumptionText(json),
-          warnReason: warnText(json),
+          per100: per100,
+          atwaterFixed: at.fixed,
+          atwaterBefore: at.before || null,
+          mixed: mixed,
+          components: comps.map(function (c) {
+            return { dish: c.dish, grams: c.grams, fromList: !!c.foodId, clamped: c.clamped || null };
+          }),
+          portionGrams: portionGrams,
+          portionLow: portionLow,
+          portionHigh: portionHigh,
+          weightConf: weightConf,
+          assumption: assumption,
+          warnReason: warnText(json, mixed),
           vessel: cleanName(json.vessel),
           confidence: confidence,
           alternatives: alternatives,
