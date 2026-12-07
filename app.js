@@ -1774,7 +1774,7 @@ window.DISH_ALIASES = {
 
 const STORE_KEY = 'kalorie.v1';
 const RING_LEN = 2 * Math.PI * 104;
-const VIEWS = ['home', 'camera', 'result', 'progress', 'settings', 'diary', 'profile', 'onboarding', 'credits'];
+const VIEWS = ['home', 'camera', 'result', 'progress', 'settings', 'diary', 'profile', 'onboarding', 'credits', 'chat'];
 
 const DEFAULT_SETTINGS = {
   lang: 'ar',     // his audience is Egyptian, and the model answers in Arabic
@@ -1894,6 +1894,33 @@ const I18N = {
     entryPhotoSub: 'The camera opens straight away',
     entryList: 'Search the food list',
     entryListSub: '{n} dishes, or add your own',
+    entryChat: 'Tell it what you ate',
+    entryChatSub: 'Type what you ate and it works it out',
+    chatTitle: 'Tell it what you ate',
+    chatSub: 'Type what you ate and it works it out',
+    chatPh: 'Type your food here...',
+    chatBack: 'Back',
+    chatSendAria: 'Send',
+    chatEdit: 'Change the amount',
+    chatUnderstood: 'Got it - fix anything',
+    chatTotal: 'Total',
+    chatSee: 'See the meal',
+    chatRetry: 'Try again',
+    chatHalf: 'Half the amount',
+    chatSame: 'Same amount',
+    chatDouble: 'Double the amount',
+    chatFromWords: 'From words',
+    chatItems: 'From words \u00b7 {n} items',
+    chatItemsOne: 'From words \u00b7 one item',
+    chatChange: 'Change dish',
+    chatErrKey: 'This needs a key. Add it in Settings.',
+    chatErrNet: 'No connection. Try again when the network is back.',
+    chatErrBusy: 'The model is busy right now. Try again in a bit.',
+    chatErrQuota: 'Too many requests on the key right now. Try again in a bit.',
+    chatErrServer: 'Something went wrong working it out. Try again.',
+    chatErrBad: 'I could not work out what you wrote. Try saying it another way.',
+    chatEst: 'estimate',
+    chatOpenSettings: 'Open settings',
     greetingMorning: 'Good morning, Captain',
     greetingAfternoon: 'Good afternoon, Captain',
     greetingEvening: 'Good evening, Captain',
@@ -2025,6 +2052,33 @@ const I18N = {
     entryPhotoSub: 'الكاميرا تفتح على طول',
     entryList: 'دوّر في قايمة الأكل',
     entryListSub: '{n} طبق، أو ضيف أكل من عندك',
+    entryChat: 'احكيلي',
+    entryChatSub: 'اكتب اللي أكلته وأنا أحسبه',
+    chatTitle: 'احكيلي',
+    chatSub: 'اكتب اللي أكلته وأنا أحسبه',
+    chatPh: 'اكتب أكلك هنا...',
+    chatBack: 'رجوع',
+    chatSendAria: 'ابعت',
+    chatEdit: 'عدّل الكمية',
+    chatUnderstood: 'فهمت كده — عدّل أي حاجة',
+    chatTotal: 'الإجمالي',
+    chatSee: 'شوف الوجبة',
+    chatRetry: 'جرّب تاني',
+    chatHalf: 'نص الكمية',
+    chatSame: 'الكمية زي ما هي',
+    chatDouble: 'ضعف الكمية',
+    chatFromWords: 'من الكلام',
+    chatItems: 'من الكلام \u00b7 {n} حاجات',
+    chatItemsOne: 'من الكلام \u00b7 حاجة واحدة',
+    chatChange: 'غيّر الطبق',
+    chatErrKey: 'احكيلي محتاج مفتاح من الإعدادات.',
+    chatErrNet: 'مفيش نت. جرّب تاني لما الشبكة ترجع.',
+    chatErrBusy: 'الموديل مشغول دلوقتي، جرّب تاني بعد شوية.',
+    chatErrQuota: 'الطلبات كتير على المفتاح دلوقتي، جرّب تاني بعد شوية.',
+    chatErrServer: 'حصلت مشكلة في الحساب، جرّب تاني.',
+    chatErrBad: 'مش عارف أحسب اللي كتبته. جرّب تكتبه بطريقة تانية.',
+    chatEst: 'تقدير',
+    chatOpenSettings: 'افتح الإعدادات',
     greetingMorning: 'صباح الخير يا كابتن',
     greetingAfternoon: 'مساء الخير يا كابتن',
     greetingEvening: 'مساء الخير يا كابتن',
@@ -2312,7 +2366,19 @@ const I18N = {
     errBusy: 'Something went wrong with photo recognition. Pick the dish from the list.',
     errBad: 'Something went wrong with photo recognition. Pick the dish from the list.',
     readingSlow: 'Still reading, the connection is slow...',
-    photoUnreadable: 'This photo cannot be opened by the browser. Shoot it with the red button inside the app, or set the phone camera to JPEG.'
+    photoUnreadable: 'This photo could not be read. Pick another photo, or shoot it with the red button inside the app.',
+    heicConverting: 'Getting the photo ready... one moment.',
+    photoRawRead: 'Reading the photo file... one moment.',
+    photoNoPreview: 'This photo will not show in your diary, but the dish was read from it.',
+    dayPrevAria: 'The day before',
+    dayNextAria: 'The day after',
+    dayBackToday: 'Today',
+    dayTodayLabel: 'Today',
+    dayYesterday: 'Yesterday',
+    daySheetTitle: 'Pick a day',
+    dayKcalUnit: 'kcal',
+    totalThatDay: 'kcal that day',
+    diaryEmptyPast: 'No meals were saved on this day.'
   },
   ar: {
     aiOn: 'شغّال', aiOff: 'مقفول',
@@ -2341,7 +2407,19 @@ const I18N = {
     errBusy: 'حصلت مشكلة في التعرّف على الصورة. اختار الطبق من القايمة.',
     errBad: 'حصلت مشكلة في التعرّف على الصورة. اختار الطبق من القايمة.',
     readingSlow: 'لسه بقرا، النت بطيء شوية...',
-    photoUnreadable: 'الصورة دي المتصفح مش قادر يفتحها. صوّر بالزرار الأحمر من جوه التطبيق، أو غيّر صيغة كاميرا الموبايل لـ JPEG.'
+    photoUnreadable: 'الصورة دي مقرتش أفتحها. اختار صورة تانية، أو صوّر بالزرار الأحمر من جوه التطبيق.',
+    heicConverting: 'بجهّز الصورة... لحظة.',
+    photoRawRead: 'بقرا ملف الصورة... لحظة.',
+    photoNoPreview: 'الصورة دي مش هتظهر في اليوميات، بس قريت الطبق منها.',
+    dayPrevAria: 'اليوم اللي قبله',
+    dayNextAria: 'اليوم اللي بعده',
+    dayBackToday: 'النهاردة',
+    dayTodayLabel: 'النهاردة',
+    dayYesterday: 'امبارح',
+    daySheetTitle: 'اختار يوم',
+    dayKcalUnit: 'سعرة',
+    totalThatDay: 'سعرة اليوم ده',
+    diaryEmptyPast: 'مفيش وجبات مسجّلة في اليوم ده.'
   }
 });
 
@@ -2657,7 +2735,7 @@ function closeSheet() {
    of it. A phone that asks for reduced motion, or a browser without the API,
    gets the instant swap it always had. */
 const TAB_ORDER = ['home', 'diary', 'progress', 'profile'];
-const DEEP_VIEWS = ['settings', 'credits', 'result', 'camera', 'onboarding'];
+const DEEP_VIEWS = ['settings', 'credits', 'result', 'camera', 'onboarding', 'chat'];
 const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 let viewTransition = null;
 // The first screen is painted, not travelled to: a transition before the page has
@@ -2690,7 +2768,8 @@ function showView(view) {
     els('.tab').forEach((b) => b.classList.toggle('is-active', b.dataset.nav === view));
 
     if (view === 'home') renderHome();
-    if (view === 'diary') renderDiary();
+    // The diary always opens on today; walking back is a choice he makes there.
+    if (view === 'diary') { ui.diaryDay = dayKey(); renderDiary(); }
     if (view === 'progress') renderProgress();
     if (view === 'settings') renderSettings();
     if (view === 'profile') renderProfile();
@@ -2943,7 +3022,139 @@ function readFile(file) {
    case), nothing is sent and nothing broken is shown.
    ------------------------------------------------------------------------- */
 
-const PHOTO = { maxEdge: 512, quality: 0.8, minBytes: 1500 };
+/* The floor is measured, not guessed. A 512 px food photo re-encoded at q0.8
+   weighs about 15.6 KB here, and even a perfectly flat 512x384 picture still
+   weighs 3.7 KB, which is roughly 4,900 characters as a data URL. A blank
+   canvas comes back as "data:," at six characters. So 1,000 characters sits far
+   below any real photo and far above a failed one, and cannot turn one away. */
+const PHOTO = { maxEdge: 512, quality: 0.8, minChars: 1000 };
+
+/* ---- HEIC ---------------------------------------------------------------
+   Samsung and iPhone cameras save HEIC, and no browser on Android can read
+   one: Chrome has no HEIF decoder, on any version, and never has. So the file
+   is converted inside the page by a decoder fetched from a CDN the first time
+   a HEIC actually appears, then cached for the session. Two mirrors, because
+   one CDN having a bad day must not turn into a dead end. Nothing is pasted
+   and nothing is built: one script tag.
+   ---------------------------------------------------------------------- */
+const HEIC_CDNS = [
+  'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js',
+  'https://unpkg.com/heic2any@0.0.4/dist/heic2any.min.js'
+];
+/* A 50 megapixel frame is about 200 MB of pixels and would kill the tab
+   before any resizing could happen, so the guard runs on the size written in
+   the file itself, before a single pixel is decoded. Above it the original
+   file goes to the model untouched instead. */
+const HEIC_MAX_PIXELS = 12000000;
+
+let heicLib = null;
+let heicLoading = null;
+
+function loadHeic() {
+  if (window.heic2any) { heicLib = window.heic2any; return Promise.resolve(heicLib); }
+  if (heicLib) return Promise.resolve(heicLib);
+  if (heicLoading) return heicLoading;
+  heicLoading = new Promise(function (resolve) {
+    let i = 0;
+    const next = function () {
+      if (i >= HEIC_CDNS.length) return resolve(null);
+      const s = document.createElement('script');
+      s.src = HEIC_CDNS[i++];
+      s.async = true;
+      s.onload = function () {
+        if (window.heic2any) { heicLib = window.heic2any; resolve(heicLib); }
+        else { try { s.remove(); } catch (e) {} next(); }
+      };
+      s.onerror = function () { try { s.remove(); } catch (e) {} next(); };
+      document.head.appendChild(s);
+    };
+    next();
+  });
+  return heicLoading;
+}
+
+/* The extension is not enough: some pickers hand over a file with no type at
+   all, and some rename. So the first bytes are read too, and the brand inside
+   the HEIF container decides. */
+function heicBrand(bytes) {
+  if (!bytes || bytes.length < 12) return false;
+  const tag = String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]);
+  if (tag !== 'ftyp') return false;
+  const brand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+  return ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1', 'heif'].indexOf(brand) >= 0;
+}
+
+async function isHeicFile(file) {
+  const type = String(file.type || '').toLowerCase();
+  if (type === 'image/heic' || type === 'image/heif' || type === 'image/heic-sequence' || type === 'image/heif-sequence') return true;
+  if (/\.(heic|heif|hif)$/i.test(String(file.name || ''))) return true;
+  try {
+    const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    return heicBrand(head);
+  } catch (e) {
+    return false;
+  }
+}
+
+/* The width and height are written in the container's ispe boxes, in the
+   clear, before the picture is decoded. The largest one is the real picture;
+   the small ones are thumbnails. */
+async function heicSize(file) {
+  try {
+    const buf = await file.slice(0, 512 * 1024).arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    const view = new DataView(buf);
+    let best = null;
+    for (let i = 0; i + 16 < bytes.length; i++) {
+      if (bytes[i] === 0x69 && bytes[i + 1] === 0x73 && bytes[i + 2] === 0x70 && bytes[i + 3] === 0x65) {
+        const w = view.getUint32(i + 8);
+        const h = view.getUint32(i + 12);
+        if (w > 0 && h > 0 && w < 100000 && h < 100000 && (!best || w * h > best.w * best.h)) best = { w: w, h: h };
+        i += 12;
+      }
+    }
+    return best;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function heicToJpeg(file) {
+  const lib = await loadHeic();
+  if (!lib) return null;
+  try {
+    const out = await lib({ blob: file, toType: 'image/jpeg', quality: 0.9, multiple: false });
+    const blob = Array.isArray(out) ? out[0] : out;
+    return blob && blob.size ? blob : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/* The one row that says work is happening, in the place the analyzing label
+   already lives. Silence on a 50 megapixel file reads as broken. */
+function photoWorking(on, key) {
+  const row = $('camAnalyzing');
+  if (!row) return;
+  if (on) {
+    row.hidden = false;
+    setAnalyzingLabel(key || 'analyzing');
+    animateProgress();
+  } else {
+    finishProgress();
+    row.hidden = true;
+  }
+}
+
+/* The original file, typed correctly, so the model can read a HEIC itself when
+   the page cannot decode one. */
+async function rawDataUrl(file) {
+  const mime = String(file.type || '').toLowerCase();
+  const type = mime.indexOf('image/') === 0 ? mime : (await isHeicFile(file) ? 'image/heic' : 'image/jpeg');
+  const url = await readFile(file);
+  const comma = url.indexOf(',');
+  return 'data:' + type + ';base64,' + url.slice(comma + 1);
+}
 
 function loadImage(src) {
   return new Promise((resolve) => {
@@ -2975,17 +3186,79 @@ function toJpeg(img, maxEdge, quality) {
   }
   canvas.width = 0;
   canvas.height = 0;
-  if (!out || out.indexOf('data:image/jpeg;base64,') !== 0 || out.length < PHOTO.minBytes) return null;
+  if (!out || out.indexOf('data:image/jpeg;base64,') !== 0 || out.length < PHOTO.minChars) return null;
   return out;
 }
 
-async function preparePhoto(dataUrl) {
-  const img = await loadImage(dataUrl);
-  if (!img) return null;
+/* A file straight off the phone is decoded from the file itself, at a capped
+   width, so several megabytes never turn into a base64 string in memory first.
+   The EXIF orientation is applied on the way in, so a photo taken sideways is
+   neither turned away nor sent lying on its side. An <img> cannot read every
+   file a phone hands over, so the browser's own decoder gets a turn too. */
+function bitmapFrom(blob, resize) {
+  return new Promise(function (resolve) {
+    if (typeof createImageBitmap !== 'function') return resolve(null);
+    const opts = { imageOrientation: 'from-image' };
+    if (resize) opts.resizeWidth = PHOTO.maxEdge;
+    createImageBitmap(blob, opts)
+      .then(function (bmp) { resolve(bmp && bmp.width && bmp.height ? bmp : null); })
+      .catch(function () { resolve(null); });
+  });
+}
+
+/* Whatever the phone hands over goes in, a File or a data URL, and a reason
+   comes back out, so the screen can say what actually happened. */
+async function preparePhoto(input) {
+  let img = null;
+  let url = '';
+  const isFile = input && typeof input !== 'string' && typeof input.size === 'number';
+  if (isFile && await isHeicFile(input)) {
+    photoWorking(true, 'heicConverting');
+    const dims = await heicSize(input);
+    const tooBig = !!(dims && dims.w * dims.h > HEIC_MAX_PIXELS);
+    const jpeg = tooBig ? null : await heicToJpeg(input);
+    photoWorking(false);
+    if (!jpeg) return { error: tooBig ? 'toobig' : 'decode' };
+    input = jpeg;
+  }
+  if (input && typeof input !== 'string' && typeof input.size === 'number') {
+    img = await bitmapFrom(input, true);
+    if (!img) {
+      url = URL.createObjectURL(input);
+      img = await loadImage(url);
+      if (!img) img = await bitmapFrom(input, false);
+    }
+  } else {
+    img = await loadImage(input);
+    if (!img && typeof input === 'string') {
+      img = await bitmapFrom(await (await fetch(input)).blob(), false);
+    }
+  }
+  if (!img) {
+    if (url) { try { URL.revokeObjectURL(url); } catch (e) {} }
+    return { error: 'decode' };
+  }
   const photo = toJpeg(img, PHOTO.maxEdge, PHOTO.quality);
-  if (!photo) return null;
   const thumb = toJpeg(img, 240, 0.7);
+  if (url) { try { URL.revokeObjectURL(url); } catch (e) {} }
+  if (typeof img.close === 'function') { try { img.close(); } catch (e) {} }
+  if (!photo) return { error: 'empty' };
   return { photo: photo, thumb: thumb || null, bytes: Math.round(photo.length * 0.75) };
+}
+
+/* The gallery has to show every photo on the phone. Android greys out a file
+   whose type it cannot map, which reads as "the app only takes JPEGs", so the
+   extensions are spelled out beside the wildcard. index.html is not ours to
+   edit, so the input is corrected here. */
+function photoPickerFix() {
+  const accept = 'image/*,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif,.gif,.bmp,.tif,.tiff,.dng';
+  const gallery = $('fileGallery');
+  if (gallery) {
+    gallery.setAttribute('accept', accept);
+    gallery.removeAttribute('capture');
+  }
+  const cam = $('fileCamera');
+  if (cam) cam.setAttribute('accept', accept);
 }
 
 let progressTimer = null;
@@ -3019,7 +3292,14 @@ async function handlePhoto(dataUrl) {
   stopPreview();
 
   const prepared = await preparePhoto(dataUrl);
-  if (!prepared) {
+  if (!prepared || prepared.error) {
+    /* A file this page cannot decode is not a dead end: the model reads the
+       original bytes itself. The picture will not show afterwards, and the
+       screen says so in one line. */
+    if (dataUrl && typeof dataUrl !== 'string' && typeof dataUrl.size === 'number' && recognitionReady()) {
+      await handleRawPhoto(dataUrl);
+      return;
+    }
     ui.busy = false;
     $('camAnalyzing').hidden = true;
     toast(t('photoUnreadable'), 7000);
@@ -3100,6 +3380,40 @@ async function handlePhoto(dataUrl) {
     thumb: thumb,
     alternatives: []
   });
+}
+
+/* The last way through: the original file goes to the model untouched. Gemini
+   reads HEIC itself, so a 50 megapixel Samsung shot still gets an answer; the
+   one thing it cannot do is show the picture again afterwards. */
+async function handleRawPhoto(file) {
+  $('camEmpty').hidden = true;
+  photoWorking(true, 'photoRawRead');
+  const slow = setTimeout(() => setAnalyzingLabel('readingSlow'), 9000);
+
+  let res = null;
+  let err = null;
+  try {
+    res = await recognizePlate(await rawDataUrl(file));
+  } catch (e) {
+    err = e;
+  }
+
+  clearTimeout(slow);
+  photoWorking(false);
+  ui.busy = false;
+
+  if (res && res.dish) {
+    toast(t('photoNoPreview'), 6000);
+    openResult(aiResult(res, '', null));
+    return;
+  }
+  if (res && res.unsure) {
+    toast(t('photoNoPreview'), 6000);
+    openResult({ foodId: null, oil: 'little', ai: true, pickReason: 'unsure', image: '', thumb: null, alternatives: altIds(res.alternatives) });
+    return;
+  }
+  toast(t(errorKey(err)), 5000);
+  openResult({ foodId: null, oil: 'little', ai: true, pickReason: 'failed', image: '', thumb: null });
 }
 
 /* The dish list is the numbers we trust. If the model's name is a dish we
@@ -3201,29 +3515,35 @@ function aiResult(res, hero, thumb) {
   const parts = res.components || [];
   const unlisted = res.mixed ? !parts.some((c) => c.fromList) : !inList;
   const conf = typeof res.confidence === 'number' ? res.confidence : null;
+  // A meal that came from words has no plate behind it: no range, no percentage
+  // and no oil question, because the amounts are his and the fat is already in
+  // the numbers. What it has instead is the parts he named, one photo each.
+  const fromChat = !!res.fromChat;
   return {
     foodId: food.id,
     grams: res.portionGrams || defPortion(food),
     oil: 'little',                             // the model's per-100 g already counts the fat
     name: foodName(food),
-    confidence: unlisted && conf !== null ? Math.min(conf, 0.4) : conf,
+    confidence: fromChat ? null : (unlisted && conf !== null ? Math.min(conf, 0.4) : conf),
     ai: true,
     unlisted: unlisted,                        // nothing in the list stands behind these numbers
     mixed: !!res.mixed,
     modelPer100: res.per100 || null,           // what the model said, in case he renames it
-    estimate: !inList,                         // the numbers are the model's
-    estGrams: !!res.portionGrams,              // the weight is its read of the plate
+    estimate: fromChat ? true : !inList,       // the numbers are the model's
+    estGrams: fromChat ? false : !!res.portionGrams,   // the weight is its read of the plate
     unitMode: res.portionGrams ? 'g' : undefined,   // the estimate is a weight, not a count of pieces
-    gramsLow: res.portionLow || null,
-    gramsHigh: res.portionHigh || null,
-    weightConf: typeof res.weightConf === 'number' ? res.weightConf : null,
+    gramsLow: fromChat ? null : (res.portionLow || null),
+    gramsHigh: fromChat ? null : (res.portionHigh || null),
+    weightConf: fromChat ? null : (typeof res.weightConf === 'number' ? res.weightConf : null),
     assumption: res.assumption || '',
     warnReason: res.warnReason || '',
     vessel: res.vessel || '',
     image: hero,
     thumb: thumb,
     model: res.model || '',
-    alternatives: altIds(res.alternatives)
+    alternatives: altIds(res.alternatives),
+    fromChat: fromChat,
+    parts: res.parts || null
   };
 }
 
@@ -3377,6 +3697,20 @@ function renderResult() {
   $('btnEditName').hidden = false;
   $('btnEditName').textContent = t('editName');
 
+  // A name long enough to wrap loses the dotted underline: the decoration of
+  // the first line is painted across the letters of the second and eats them.
+  // Measured once the view is on screen: a hidden element reports no line boxes.
+  const dn = $('dishName');
+  if (dn) {
+    dn.classList.remove('is-wrapped');
+    requestAnimationFrame(() => {
+      if (!dn.textContent) return;
+      const rg = document.createRange();
+      rg.selectNodeContents(dn);
+      dn.classList.toggle('is-wrapped', rg.getClientRects().length > 1);
+    });
+  }
+
   // A percentage exists only when the model sent one. No number, no badge.
   const hasConf = typeof r.confidence === 'number';
   $('matchPct').textContent = r.demo ? t('sampleMatch') : (hasConf ? t('match', { n: Math.round(r.confidence * 100) }) : '');
@@ -3388,6 +3722,24 @@ function renderResult() {
   $('dishName').setAttribute('aria-label', r.ai ? t('changeDish') : '');
   $('btnLogLabel').textContent = t(r.entryId ? 'saveChanges' : 'logMeal');
   $('btnDetails').textContent = t('details');
+
+  // A meal that came from words: the hero would be a photo of a dish he may not
+  // have eaten, so it goes, and the header says where the meal came from. The
+  // parts carry their own photos instead, one each.
+  const rview = $('view-result');
+  const oldTop = $('chatResTop');
+  if (oldTop) oldTop.remove();
+  const oldItems = $('chatResItems');
+  if (oldItems) oldItems.remove();
+  rview.classList.toggle('is-text', !!r.fromChat);
+  if (r.fromChat) {
+    rview.insertBefore(chatResTopNode(), rview.firstElementChild);
+    const head = document.querySelector('#view-result .result-head');
+    if (head) head.parentNode.insertBefore(chatResItemsNode(r), head.nextSibling);
+    $('portionChips').hidden = true;      // the amount came from his words, not from a plate
+  } else {
+    $('portionChips').hidden = false;
+  }
 
   // Which numbers are ours and which are the model's. Two separate things: the
   // dish's per-100 g values, and the weight of the portion in the frame.
@@ -4091,19 +4443,163 @@ function renderSettings() {
 
 /* ----------------------------------------------------------------- diary -- */
 
+/* ---- past days ----------------------------------------------------------
+   The diary opens on today and can walk back through the days that still have
+   meals. Everything is read from this phone: state.days holds one list per
+   date and nothing here fetches or writes. The day being read lives in
+   ui.diaryDay, and only the diary looks at it, so today's screen, the meal
+   cards and the camera are exactly as they were.
+   ---------------------------------------------------------------------- */
+function viewedDay() { return ui.diaryDay || dayKey(); }
+
+function dayFromKey(key) {
+  const p = String(key).split('-').map(Number);
+  return new Date(p[0], (p[1] || 1) - 1, p[2] || 1);
+}
+
+function shiftKey(key, n) {
+  const d = dayFromKey(key);
+  d.setDate(d.getDate() + n);
+  return dayKey(d);
+}
+
+function dayLabel(key) {
+  const today = dayKey();
+  const long = fmtDate(dayFromKey(key), { weekday: 'long', month: 'short', day: 'numeric' });
+  if (key === today) return t('dayTodayLabel') + ' · ' + long;
+  if (key === shiftKey(today, -1)) return t('dayYesterday') + ' · ' + long;
+  return long;
+}
+
+function dayBarStyle() {
+  if ($('dayBarStyle')) return;
+  const st = document.createElement('style');
+  st.id = 'dayBarStyle';
+  st.textContent =
+    '.day-bar{display:flex;align-items:center;gap:7px;margin-top:3px;}' +
+    '.day-arrow{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);' +
+      'background:var(--surface);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;}' +
+    '.day-arrow[disabled]{opacity:.3;}' +
+    '.day-arrow svg{width:16px;height:16px;}' +
+    // styles.css mirrors every chevron-left in RTL, which would turn the
+    // forward arrow around; inside this bar it keeps its own direction.
+    '#dayBar .lucide-chevron-left{transform:none;}' +
+    '.day-date{margin:0;cursor:pointer;}' +
+    '.day-today{flex:0 0 auto;margin-inline-start:6px;padding:5px 11px;border-radius:999px;' +
+      'border:1px solid rgba(255,91,58,.32);background:rgba(255,91,58,.12);color:var(--ember);' +
+      'font-size:11.5px;font-weight:800;font-family:inherit;}' +
+    '.day-today[hidden]{display:none;}' +
+    '.day-list{display:flex;flex-direction:column;max-height:50vh;overflow:auto;}' +
+    '.day-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;' +
+      'padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);' +
+      'font-family:inherit;font-size:14px;font-weight:700;color:var(--text);text-align:start;}' +
+    '.day-row + .day-row{margin-top:8px;}' +
+    '.day-row.is-on{border-color:rgba(255,91,58,.5);background:rgba(255,91,58,.08);}' +
+    '.day-row small{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;}';
+  document.head.appendChild(st);
+}
+
+/* The arrows and the date line are built here, once, around the date the page
+   already prints. Nothing in index.html moves. */
+function ensureDayBar() {
+  if ($('dayBar')) return;
+  const dateEl = $('diaryDate');
+  if (!dateEl || !dateEl.parentNode) return;
+  dayBarStyle();
+  const bar = document.createElement('div');
+  bar.id = 'dayBar';
+  bar.className = 'day-bar';
+  const arrow = (id, icon, label) => {
+    const b = document.createElement('button');
+    b.id = id;
+    b.type = 'button';
+    b.className = 'day-arrow';
+    b.setAttribute('aria-label', label);
+    b.innerHTML = '<i data-lucide="' + icon + '"></i>';
+    return b;
+  };
+  const prev = arrow('dayPrev', 'chevron-right', t('dayPrevAria'));
+  const next = arrow('dayNext', 'chevron-left', t('dayNextAria'));
+  const today = document.createElement('button');
+  today.id = 'dayToday';
+  today.type = 'button';
+  today.className = 'day-today';
+  today.textContent = t('dayBackToday');
+
+  dateEl.parentNode.insertBefore(bar, dateEl);
+  bar.appendChild(prev);
+  bar.appendChild(dateEl);
+  bar.appendChild(next);
+  bar.appendChild(today);
+  dateEl.classList.add('day-date');
+  dateEl.setAttribute('role', 'button');
+  dateEl.setAttribute('tabindex', '0');
+  dateEl.addEventListener('click', openDaySheet);
+  dateEl.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openDaySheet(); }
+  });
+  prev.addEventListener('click', () => setDiaryDay(shiftKey(viewedDay(), -1)));
+  next.addEventListener('click', () => setDiaryDay(shiftKey(viewedDay(), 1)));
+  today.addEventListener('click', () => setDiaryDay(dayKey()));
+  icons();
+}
+
+function setDiaryDay(key) {
+  if (!key || key > dayKey()) return;    // no days that have not happened
+  ui.diaryDay = key;
+  renderDiary();
+}
+
+/* Every day this phone has meals for, newest first, with that day's calories
+   beside it so he can see which day he wants before opening it. */
+function openDaySheet() {
+  dayBarStyle();
+  const today = dayKey();
+  const keys = Object.keys(state.days)
+    .filter((k) => k <= today && (state.days[k] || []).length)
+    .sort()
+    .reverse();
+  if (keys.indexOf(today) < 0) keys.unshift(today);
+  const on = viewedDay();
+  openSheet(
+    '<h2>' + t('daySheetTitle') + '</h2>' +
+    '<div class="day-list">' + keys.map((k) => {
+      const tot = totalsFor(k);
+      return '<button class="day-row' + (k === on ? ' is-on' : '') + '" data-day="' + k + '">' +
+        '<span>' + esc(dayLabel(k)) + '</span>' +
+        '<small>' + fmt(tot.kcal) + ' ' + t('dayKcalUnit') + '</small>' +
+      '</button>';
+    }).join('') + '</div>'
+  );
+  els('#sheet [data-day]').forEach((b) => {
+    b.addEventListener('click', () => { closeSheet(); setDiaryDay(b.dataset.day); });
+  });
+}
+
 function renderDiary() {
-  const key = dayKey();
+  ensureDayBar();
+  const key = viewedDay();
+  const today = dayKey();
   const tot = totalsFor(key);
-  $('diaryDate').textContent = fmtDate(new Date(), { weekday: 'long', month: 'short', day: 'numeric' });
+  $('diaryDate').textContent = dayLabel(key);
+  const label = document.querySelector('#view-diary .diary-total-label');
+  if (label) label.textContent = t(key === today ? 'totalToday' : 'totalThatDay');
   $('diaryTotal').textContent = fmt(tot.kcal);
   $('diaryMacros').innerHTML = MACROS.map((m) =>
     '<div class="diary-macro"><b class="' + m.cls + '">' + fmt(Math.round(tot[m.key])) + '</b><small>' + t(m.label) + '</small></div>'
   ).join('');
 
+  if ($('dayNext')) $('dayNext').disabled = key >= today;
+  if ($('dayToday')) $('dayToday').hidden = key === today;
+
   const entries = dayEntries(key);
   const list = $('diaryList');
   if (!entries.length) {
-    list.innerHTML = '<div class="empty-card"><p>' + t('diaryEmpty') + '</p><small>' + t('noMealsSub') + '</small></div>';
+    // "tap + and shoot your first plate" belongs to today, not to a day he is
+    // only looking back at.
+    list.innerHTML = key === today
+      ? '<div class="empty-card"><p>' + t('diaryEmpty') + '</p><small>' + t('noMealsSub') + '</small></div>'
+      : '<div class="empty-card"><p>' + t('diaryEmptyPast') + '</p></div>';
   } else {
     list.innerHTML = entries.map((e) => {
       const thumb = mealThumbHtml(e);
@@ -4176,6 +4672,13 @@ function openAddSheet() {
       '<small>' + t('entryPhotoSub') + '</small></span>' +
       '<span class="entry-go"><i data-lucide="chevron-left"></i></span>' +
     '</button>' +
+    '<button class="entry-card" data-entry="chat">' +
+      '<span class="entry-ico"><i data-lucide="message-circle"></i></span>' +
+      '<span class="entry-text"><span class="chat-entry-title"><strong>' + t('entryChat') + '</strong>' +
+      aiChipHtml() + '</span>' +
+      '<small>' + t('entryChatSub') + '</small></span>' +
+      '<span class="entry-go"><i data-lucide="chevron-left"></i></span>' +
+    '</button>' +
     '<button class="entry-card" data-entry="list">' +
       '<span class="entry-ico"><i data-lucide="search"></i></span>' +
       '<span class="entry-text"><strong>' + t('entryList') + '</strong>' +
@@ -4194,6 +4697,8 @@ function openAddSheet() {
       // one frame later, so the camera is already the screen behind it. The card
       // opens itself once; after that this returns straight away.
       requestAnimationFrame(() => showCamTips());
+    } else if (card.dataset.entry === 'chat') {
+      openChat();
     } else {
       ui.result = null;          // a fresh add, not a correction of the last one
       openDishPicker({});
@@ -4663,9 +5168,17 @@ function confirmSheet(title, text, onYes) {
 /* ------------------------------------------------------------- mutations -- */
 
 function removeEntry(id) {
-  const key = dayKey();
-  const list = state.days[key] || [];
-  const at = list.findIndex((e) => e.id === id);
+  /* A card can belong to a day that is not today, so the entry is looked for
+     on the day being read first and then in every other day. */
+  let key = ui.view === 'diary' ? viewedDay() : dayKey();
+  let list = state.days[key] || [];
+  let at = list.findIndex((e) => e.id === id);
+  if (at < 0) {
+    for (const k in state.days) {
+      const i = (state.days[k] || []).findIndex((e) => e.id === id);
+      if (i >= 0) { key = k; list = state.days[k]; at = i; break; }
+    }
+  }
   if (at >= 0) {
     list.splice(at, 1);
     if (!list.length) delete state.days[key];
@@ -4677,7 +5190,14 @@ function removeEntry(id) {
 }
 
 function editEntry(id) {
-  const e = (state.days[dayKey()] || []).find((x) => x.id === id);
+  let e = (state.days[viewedDay()] || []).find((x) => x.id === id);
+  if (!e) e = (state.days[dayKey()] || []).find((x) => x.id === id);
+  if (!e) {
+    for (const k in state.days) {
+      e = (state.days[k] || []).find((x) => x.id === id);
+      if (e) break;
+    }
+  }
   if (!e) return;
   openResult({
     entryId: e.id,
@@ -5044,16 +5564,11 @@ function bindEvents() {
   });
 }
 
-async function onFilePicked(ev) {
+function onFilePicked(ev) {
   const file = ev.target.files && ev.target.files[0];
   ev.target.value = '';
   if (!file) return;
-  try {
-    const dataUrl = await readFile(file);
-    handlePhoto(dataUrl);
-  } catch (e) {
-    toast(t('noResults'));
-  }
+  handlePhoto(file);
 }
 
 /* The flash is the least reliable thing in the app, and the old check was the
@@ -5432,11 +5947,397 @@ function onPfClick(ev) {
 
 /* ------------------------------------------------------------------- init -- */
 
+/* ------------------------------------------------------------------ chat -- */
+
+/* «احكيلي»: the numbers the camera gets, from a sentence instead of a photo.
+   The screen is built here because app.js is the only file he pastes. Nothing
+   in this block runs until he opens the chat, except ensureChatView(), which
+   only appends an empty section and one style tag. */
+
+const CHAT_CSS = [
+  'body[data-view="chat"] .tabbar{display:none;}',
+  '#view-chat{padding:0;}',
+  '.chat-top{display:flex;align-items:center;gap:11px;padding:calc(16px + var(--safe-top)) var(--pad) 0;}',
+  '.chat-back{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--text);flex:0 0 auto;padding:0;cursor:pointer;}',
+  '.chat-back svg{width:18px;height:18px;}',
+  '.chat-head{min-width:0;}',
+  '.chat-title{display:flex;align-items:center;gap:7px;}',
+  '.chat-title h1{margin:0;font-size:25px;font-weight:700;letter-spacing:-0.02em;line-height:1.15;}',
+  '.chat-head p{margin:4px 0 0;font-size:12.5px;font-weight:600;color:var(--muted);}',
+  '.ai-chip{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;background:rgba(255,91,58,0.12);border:1px solid rgba(255,91,58,0.34);color:var(--ember);font-size:10px;font-weight:800;letter-spacing:0.04em;flex:0 0 auto;}',
+  '.ai-chip svg{width:11px;height:11px;}',
+  '.chat-entry-title{display:flex;align-items:center;gap:7px;}',
+  '.chat-thread{flex:1;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:16px var(--pad) 132px;}',
+  '.chat-me{align-self:flex-start;max-width:84%;background:var(--ember);color:#fff;padding:12px 15px;border-radius:20px 20px 20px 6px;font-size:14.5px;line-height:1.55;font-weight:600;overflow-wrap:break-word;}',
+  '.chat-ai{align-self:stretch;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:12px 12px 10px;}',
+  '.chat-ai-head{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--muted);margin:2px 4px 6px;}',
+  '.chat-ai-head svg{width:14px;height:14px;color:var(--ember);}',
+  '.chat-item{display:flex;align-items:center;gap:11px;padding:10px 2px;border-top:1px solid var(--line);}',
+  '.chat-ai .chat-item:first-of-type{border-top:0;}',
+  '.chat-res-items .chat-item:first-of-type{border-top:0;}',
+  '.chat-item img{width:46px;height:46px;border-radius:13px;object-fit:cover;background:var(--tint);flex:0 0 auto;}',
+  '.chat-item-main{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;}',
+  '.chat-item-main b{font-size:14.5px;font-weight:700;}',
+  '.chat-item-sub{display:flex;align-items:center;gap:6px;}',
+  '.chat-item-sub span{font-size:12px;font-weight:600;color:var(--muted);}',
+  '.chat-item-sub b{font-size:14.5px;font-weight:700;}',
+  '.chat-tag{font-size:10px;font-weight:800;color:var(--sun-ink);background:var(--sun-bg);padding:2px 7px;border-radius:999px;flex:0 0 auto;}',
+  '.chat-item-kcal{font-size:15px;font-weight:800;white-space:nowrap;min-width:64px;text-align:end;}',
+  '.chat-item-kcal small{font-size:10.5px;font-weight:700;color:var(--muted);margin-inline-start:2px;}',
+  '.chat-edit{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);display:grid;place-items:center;color:var(--muted);padding:0;flex:0 0 auto;cursor:pointer;}',
+  '.chat-edit svg{width:14px;height:14px;}',
+  '.chat-edit.is-on{border-color:rgba(255,91,58,0.45);color:var(--ember);background:rgba(255,91,58,0.10);}',
+  '.chat-chips{display:flex;flex-wrap:wrap;gap:7px;padding:2px 4px 10px;}',
+  '.chat-chips[hidden]{display:none;}',
+  '.chat-chip{font:inherit;font-size:12.5px;font-weight:700;padding:8px 13px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);cursor:pointer;}',
+  '.chat-chip.is-on{background:rgba(255,91,58,0.12);border-color:rgba(255,91,58,0.45);color:var(--ember);}',
+  '.chat-total{display:flex;align-items:baseline;gap:6px;justify-content:flex-end;margin-top:8px;padding-top:11px;border-top:1px solid var(--line-2);}',
+  '.chat-total span{font-size:12.5px;font-weight:700;color:var(--muted);}',
+  '.chat-total b{font-size:23px;font-weight:800;letter-spacing:-0.02em;}',
+  '.chat-total small{font-size:11px;font-weight:700;color:var(--muted);}',
+  '.chat-go{width:100%;margin-top:11px;height:46px;border-radius:14px;border:0;background:var(--ember);color:#fff;font:inherit;font-size:14.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;}',
+  '.chat-go svg{width:18px;height:18px;}',
+  '.chat-typing{align-self:flex-end;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:20px 20px 6px 20px;padding:15px 16px;display:flex;align-items:center;gap:5px;}',
+  '.chat-typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);display:block;animation:chatDot 1.2s infinite ease-in-out;}',
+  '.chat-typing i:nth-child(2){animation-delay:-0.18s;}',
+  '.chat-typing i:nth-child(3){animation-delay:-0.36s;}',
+  '@keyframes chatDot{0%,80%,100%{transform:translateY(0);opacity:0.32;}40%{transform:translateY(-4px);opacity:1;}}',
+  '@media (prefers-reduced-motion: reduce){.chat-typing i{animation:none;opacity:0.6;}}',
+  '.chat-err{align-self:flex-end;max-width:88%;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:20px 20px 6px 20px;padding:12px 14px;display:flex;flex-direction:column;gap:9px;align-items:flex-start;}',
+  '.chat-err span{font-size:13px;line-height:1.55;font-weight:600;color:var(--text);}',
+  '.chat-err button{font:inherit;font-size:12.5px;font-weight:800;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,91,58,0.45);background:rgba(255,91,58,0.10);color:var(--ember);cursor:pointer;}',
+  '.chat-composer{position:fixed;left:0;right:0;bottom:0;padding:10px var(--pad) calc(14px + var(--safe-bottom));background:linear-gradient(to top, var(--ground) 64%, rgba(0,0,0,0));}',
+  '.chat-field{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 18px;box-shadow:var(--shadow-lg);}',
+  '.chat-field input{border:0;background:transparent;flex:1;font:inherit;font-size:14px;color:var(--text);outline:none;min-width:0;}',
+  '.chat-field input::placeholder{color:var(--muted-2);}',
+  '.chat-send{width:46px;height:46px;border-radius:50%;background:var(--ember);color:#fff;border:0;display:grid;place-items:center;flex:0 0 auto;cursor:pointer;transition:opacity 0.15s;}',
+  '.chat-send svg{width:20px;height:20px;}',
+  '.chat-send[disabled]{opacity:0.45;}',
+  '#view-result.is-text .result-hero{display:none;}',
+  '#view-result.is-text .result-body{padding-top:0;}',
+  '.chat-res-top{display:flex;align-items:center;gap:9px;padding:calc(14px + var(--safe-top)) var(--pad) 6px;}',
+  '.chat-res-back{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--text);flex:0 0 auto;padding:0;cursor:pointer;}',
+  '.chat-res-back svg{width:18px;height:18px;}',
+  '.chat-res-pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:rgba(255,91,58,0.12);border:1px solid rgba(255,91,58,0.35);color:var(--ember);font-size:11.5px;font-weight:800;}',
+  '.chat-res-pill svg{width:14px;height:14px;}',
+  '.chat-res-change{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--text);font:inherit;font-size:12px;font-weight:700;cursor:pointer;}',
+  '.chat-res-change svg{width:14px;height:14px;}',
+  '.chat-res-items{margin:12px 0 0;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:6px 12px;}',
+  '.chat-res-items-head{font-size:11.5px;font-weight:800;color:var(--muted);padding:9px 2px 3px;}',
+  /* The dotted underline is the "tap me to fix the name" mark. On a name that
+     wraps it is drawn across the second line and cuts the letters instead of
+     sitting under them, so a wrapped name loses it and keeps the تعديل الاسم
+     button beside it as the way in. */
+  '.dish-name.is-wrapped{text-decoration:none;}'
+];
+
+let chatBooted = false;
+let chatThread = [];        // his words, the dots, the answer or the error
+let chatBusy = false;
+let chatOpen = -1;          // which item's chips are open on the last answer
+
+/* The AI marker that says this is a conversation, not a form. */
+function aiChipHtml() {
+  return '<span class="ai-chip"><i data-lucide="sparkles"></i><span>AI</span></span>';
+}
+
+function ensureChatView() {
+  if (chatBooted) return;
+  chatBooted = true;
+
+  const style = document.createElement('style');
+  style.id = 'chatStyle';
+  style.textContent = CHAT_CSS.join('\n');
+  document.head.appendChild(style);
+
+  const sec = document.createElement('section');
+  sec.className = 'view view--chat';
+  sec.id = 'view-chat';
+  sec.innerHTML =
+    '<header class="chat-top">' +
+      '<button class="chat-back" id="chatBack" aria-label="' + esc(t('chatBack')) + '"><i data-lucide="chevron-left"></i></button>' +
+      '<div class="chat-head">' +
+        '<div class="chat-title"><h1>' + esc(t('chatTitle')) + '</h1>' + aiChipHtml() + '</div>' +
+        '<p>' + esc(t('chatSub')) + '</p>' +
+      '</div>' +
+    '</header>' +
+    '<div class="chat-thread" id="chatThread"></div>' +
+    '<div class="chat-composer"><div class="chat-field">' +
+      '<input id="chatInput" type="text" autocomplete="off" enterkeyhint="send" placeholder="' + esc(t('chatPh')) + '">' +
+      '<button class="chat-send" id="chatSend" aria-label="' + esc(t('chatSendAria')) + '"><i data-lucide="send"></i></button>' +
+    '</div></div>';
+  const host = $('view-camera') ? $('view-camera').parentNode : document.body;
+  host.appendChild(sec);
+
+  $('chatBack').addEventListener('click', () => navigate('home'));
+  $('chatSend').addEventListener('click', () => sendChat());
+  $('chatInput').addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); sendChat(); }
+  });
+  $('chatThread').addEventListener('click', onChatClick);
+
+  // The result screen's own header, for a meal that came from words.
+  document.addEventListener('click', (ev) => {
+    const node = ev.target && ev.target.closest ? ev.target.closest('#chatResBack, #chatResChange') : null;
+    if (!node) return;
+    if (node.id === 'chatResBack') navigate('chat');
+    else openDishPicker({ forChange: true });
+  });
+
+  renderChat();
+  icons();
+}
+
+function openChat() {
+  ensureChatView();
+  navigate('chat');
+  setTimeout(() => {
+    const input = $('chatInput');
+    if (input && !chatBusy) { try { input.focus(); } catch (e) { /* no keyboard */ } }
+  }, 240);
+}
+
+/* His words, the dots, the answer. Everything he and the app said, in order. */
+function renderChat() {
+  const th = $('chatThread');
+  if (!th) return;
+  const last = chatThread[chatThread.length - 1];
+  th.innerHTML = chatThread.map((m, i) => {
+    if (m.role === 'me') return '<div class="chat-me">' + esc(m.text) + '</div>';
+    if (m.role === 'typing') return '<div class="chat-typing" id="chatTyping"><i></i><i></i><i></i></div>';
+    if (m.role === 'err') {
+      const act = m.code === 'key' ? 'key' : 'retry';
+      return '<div class="chat-err"><span>' + esc(m.text) + '</span>' +
+        '<button data-chat="' + act + '" data-i="' + i + '" data-text="' + esc(m.retry || '') + '">' +
+        esc(t(m.code === 'key' ? 'chatOpenSettings' : 'chatRetry')) + '</button></div>';
+    }
+    return chatReplyHtml(m.res, m === last);
+  }).join('');
+  setChatBusy(chatBusy);
+  icons();
+  th.scrollTop = th.scrollHeight;
+}
+
+function setChatBusy(on) {
+  const b = $('chatSend');
+  if (b) b.disabled = !!on;
+}
+
+/* The answer as rows, never as a wall of text: one row per part, its own photo,
+   the amount he said, and its own calories. */
+function chatReplyHtml(res, isLast) {
+  const parts = res.parts || [];
+  const tot = chatTotals(res);
+  const rows = parts.map((p, i) => {
+    const sub = amountText(p);
+    const img = p.thumb ? '<img src="' + esc(p.thumb) + '" alt="">' : '';
+    const open = isLast && chatOpen === i;
+    const tag = p.foodId ? '' : '<span class="chat-tag">' + esc(t('chatEst')) + '</span>';
+    return '<div class="chat-item">' + img +
+        '<div class="chat-item-main"><div class="chat-item-sub"><b>' + esc(p.dish) + '</b>' + tag + '</div>' +
+        '<div class="chat-item-sub"><span>' + esc(sub) + '</span></div></div>' +
+        '<b class="chat-item-kcal">' + fmt(p.kcal) + '<small>' + t('kcalUnit') + '</small></b>' +
+        '<button class="chat-edit' + (open ? ' is-on' : '') + '" data-chat="edit" data-i="' + i + '" aria-label="' + esc(t('chatEdit')) + '"><i data-lucide="pencil"></i></button>' +
+      '</div>' +
+      '<div class="chat-chips" data-chips="' + i + '"' + (open ? '' : ' hidden') + '>' + chatChipHtml(p, i) + '</div>';
+  }).join('');
+  return '<div class="chat-ai">' +
+      '<div class="chat-ai-head"><i data-lucide="sparkles"></i><span>' + esc(t('chatUnderstood')) + '</span></div>' +
+      rows +
+      '<div class="chat-total"><span>' + esc(t('chatTotal')) + '</span><b>' + fmt(Math.round(tot.kcal)) + '</b><small>' + t('kcalUnit') + '</small></div>' +
+      (isLast ? '<button class="chat-go" data-chat="open"><span>' + esc(t('chatSee')) + '</span><i data-lucide="chevron-left"></i></button>' : '') +
+    '</div>';
+}
+
+/* His words for the amount, then the amount itself in the unit that fits it:
+   millilitres for a drink, grams for food. The same line in the chat card and
+   on the result screen, so the two can never disagree. */
+function amountText(p) {
+  const unit = t(p && p.unit === 'ml' ? 'mlShort' : 'gramsShort');
+  return [p.said, fmt(p.grams) + ' ' + unit].filter(Boolean).join(' \u00b7 ');
+}
+
+/* How he can fix an amount without retyping the sentence: the dish's own counts
+   when the list knows it, halves and doubles when it does not. */
+function chatChipHtml(p, i) {
+  const out = [];
+  const push = (label, g) => {
+    const on = Math.abs(p.grams - g) < 0.5;
+    out.push('<button class="chat-chip' + (on ? ' is-on' : '') + '" data-chat="pick" data-i="' + i +
+      '" data-grams="' + Math.round(g) + '">' + esc(label) + '</button>');
+  };
+  const food = p.foodId ? getFood(p.foodId) : null;
+  if (food && food.piece) {
+    const counts = (food.counts && food.counts.length) ? food.counts : [1, 2, 3];
+    counts.forEach((n) => push(countText(food, 'piece', n), n * food.piece));
+  } else {
+    push(t('chatHalf'), p.grams / 2);
+    push(t('chatSame'), p.grams);
+    push(t('chatDouble'), p.grams * 2);
+  }
+  return out.join('');
+}
+
+function chatTotals(res) {
+  const tot = { grams: 0, kcal: 0, p: 0, c: 0, f: 0 };
+  (res.parts || []).forEach((p) => {
+    const k = p.grams / 100;
+    tot.grams += p.grams;
+    tot.kcal += p.per100.kcal * k;
+    tot.p += p.per100.p * k;
+    tot.c += p.per100.c * k;
+    tot.f += p.per100.f * k;
+  });
+  return tot;
+}
+
+function onChatClick(ev) {
+  const btn = ev.target && ev.target.closest ? ev.target.closest('[data-chat]') : null;
+  if (!btn) return;
+  const act = btn.dataset.chat;
+  const last = chatThread[chatThread.length - 1];
+
+  if (act === 'edit') {
+    const i = Number(btn.dataset.i);
+    chatOpen = chatOpen === i ? -1 : i;
+    renderChat();
+    return;
+  }
+  if (act === 'pick') {
+    const i = Number(btn.dataset.i);
+    const g = Number(btn.dataset.grams);
+    const p = last && last.res && last.res.parts[i];
+    if (!p || !(g > 0)) return;
+    p.grams = g;
+    p.kcal = Math.round((p.per100.kcal * g) / 100);
+    // His words described the old amount. Once he picks another one, the row
+    // shows the words of the chip he picked: never "two eggs" beside 55 g.
+    p.said = (btn.textContent || '').trim();
+    chatOpen = i;
+    renderChat();
+    return;
+  }
+  if (act === 'open') { openChatResult(); return; }
+  if (act === 'key') { openAiSheet(); return; }
+  if (act === 'retry') {
+    const text = btn.dataset.text || '';
+    if (!text || chatBusy) return;
+    // remove the error this button belongs to, wherever it sits in the thread
+    const at = Number(btn.dataset.i);
+    if (chatThread[at] && chatThread[at].role === 'err') chatThread.splice(at, 1);
+    renderChat();
+    sendChat(text, true);
+  }
+}
+
+/* One sentence in, the same answer the camera would have given. The dots go up
+   with his message and come down the moment there is an answer or a failure:
+   they never outlive the wait they stand for. */
+async function sendChat(forced, again) {
+  if (chatBusy) return;
+  const input = $('chatInput');
+  const text = String(typeof forced === 'string' ? forced : (input ? input.value : '')).replace(/\s+/g, ' ').trim();
+  if (!text) return;
+  if (input && typeof forced !== 'string') input.value = '';
+  if (!again) chatThread.push({ role: 'me', text: text });
+  chatBusy = true;
+  chatOpen = -1;
+  chatThread.push({ role: 'typing' });
+  renderChat();
+
+  let out = null;
+  let err = null;
+  try {
+    if (typeof PLATE_AI === 'undefined' || !PLATE_AI.ready()) throw { code: 'key' };
+    out = await PLATE_AI.recognizeText(text);
+    if (!out) throw { code: 'bad' };
+  } catch (e) { err = e || { code: 'bad' }; }
+
+  chatThread.pop();
+  if (out) chatThread.push({ role: 'ai', res: out });
+  else {
+    const code = (err && err.code) || 'bad';
+    chatThread.push({ role: 'err', code: code, text: chatErrorText(code), retry: text });
+  }
+  chatBusy = false;
+  renderChat();
+}
+
+function chatErrorText(code) {
+  if (code === 'key') return t('chatErrKey');
+  if (code === 'network' || code === 'timeout') return t('chatErrNet');
+  if (code === 'busy') return t('chatErrBusy');
+  if (code === 'quota') return t('chatErrQuota');
+  if (code === 'server' || code === 'model' || code === 'empty') return t('chatErrServer');
+  return t('chatErrBad');
+}
+
+/* The reply becomes the same meal the camera makes: one entry, the parts summed,
+   the macros checked against the calories, and the result screen to review it. */
+function openChatResult() {
+  const last = chatThread[chatThread.length - 1];
+  if (!last || last.role !== 'ai' || !last.res) return;
+  const res = last.res;
+  const tot = chatTotals(res);
+  if (!(tot.grams > 0)) return;
+  const per = (v) => Math.round((v / tot.grams) * 100 * 10) / 10;
+  const at = PLATE_AI.atwater(tot.kcal, tot.p, tot.c, tot.f);
+  const parts = (res.parts || []).map((p) => ({
+    dish: p.dish, grams: Math.round(p.grams), kcal: Math.round(p.kcal),
+    said: p.said || '', unit: p.unit || 'g', thumb: p.thumb || ''
+  }));
+  const out = Object.assign({}, res, {
+    mixed: parts.length >= 2,
+    per100: { kcal: Math.round((at.kcal / tot.grams) * 100 * 10) / 10, p: per(at.p), c: per(at.c), f: per(at.f) },
+    portionGrams: Math.round(tot.grams),
+    parts: parts,
+    fromChat: true
+  });
+  const opts = aiResult(out, '', null);
+  opts.fromChat = true;
+  opts.parts = parts;
+  opts.thumb = (parts[0] && parts[0].thumb) || null;
+  ui.result = null;               // a fresh add, never a correction of the last one
+  openResult(opts);
+}
+
+function chatResTopNode() {
+  const top = document.createElement('div');
+  top.className = 'chat-res-top';
+  top.id = 'chatResTop';
+  top.innerHTML = '<button class="chat-res-back" id="chatResBack" aria-label="' + esc(t('chatBack')) + '"><i data-lucide="chevron-left"></i></button>' +
+    '<span class="chat-res-pill"><i data-lucide="message-circle"></i><span>' + esc(t('chatFromWords')) + '</span></span>' +
+    '<button class="chat-res-change" id="chatResChange"><i data-lucide="search"></i><span>' + esc(t('chatChange')) + '</span></button>';
+  return top;
+}
+
+/* What he said, part by part, on the result screen. Never a hero photo: one
+   picture per part is the only picture that cannot claim the wrong dish. */
+function chatResItemsNode(r) {
+  const parts = r.parts || [];
+  const rows = parts.map((p) => {
+    const sub = amountText(p);
+    const img = p.thumb ? '<img src="' + esc(p.thumb) + '" alt="">' : '';
+    return '<div class="chat-item">' + img +
+      '<div class="chat-item-main"><b>' + esc(p.dish) + '</b>' +
+      '<div class="chat-item-sub"><span>' + esc(sub) + '</span></div></div>' +
+      '<b class="chat-item-kcal">' + fmt(p.kcal) + '<small>' + t('kcalUnit') + '</small></b></div>';
+  }).join('');
+  const box = document.createElement('div');
+  box.className = 'chat-res-items';
+  box.id = 'chatResItems';
+  box.innerHTML = '<div class="chat-res-items-head">' +
+    esc(t(parts.length === 1 ? 'chatItemsOne' : 'chatItems', { n: parts.length })) + '</div>' + rows;
+  return box;
+}
+
 function init() {
   const params = new URLSearchParams(location.search);
   if (params.get('seed') === 'demo') seedDemo();
 
   bindEvents();
+  ensureChatView();
+  photoPickerFix();
 
   applyTheme();
   document.documentElement.lang = state.settings.lang;
@@ -6250,7 +7151,223 @@ var PLATE_AI = (function () {
     throw last || fail('empty', 'no model answered', 0, {});
   }
 
-  return { recognizePlate: recognizePlate, ready: ready, key: key };
+  /* ------------------------------------------------------------ the chat -- */
+
+  /* Same kitchen, same list, same arithmetic: only the way in changed. There is
+     no plate to measure, so the weight of each part comes from what he said and
+     from the standard Egyptian portion for that food. */
+  var TEXT_SYSTEM = [
+    'THIS CALL HAS NO PHOTO.',
+    'He typed what he ate instead of photographing it. There is no vessel, no ruler and no angle to read, so the weight of each part comes from what he said and from the standard Egyptian portion for that food.',
+    'Everything else you were told still holds: separate the parts, use the app\'s own dish names, count the hidden fats, and make the macros add up to the calories.',
+    'The answer is the JSON contract in the message: the parts, one short meal name, the confidence and one short Arabic line. Never ask him a question and never write prose: the app asks.'
+  ].join('\n');
+
+  function buildTextPrompt(said) {
+    return [
+      'He wrote what he ate, in Egyptian Arabic: "' + said + '"',
+      'The rules for how you read the food and do the arithmetic are in your instructions. This message is the contract for the fields the app reads.',
+      '',
+      '1. Split what he wrote into the parts he actually named: the bread, the egg, the tea. Every part gets its own entry in components, with its own weight in grams and its own per-100 g numbers.',
+      '2. The weight comes from what he said and from the standard Egyptian portion for that food, never from a plate you cannot see. Sizes to check yourself against: a baladi loaf 90 g, a fino roll 60 g, a slice of toast 30 g, an egg 55 g, a boiled potato 120 g, a cup of tea or coffee 240 ml, a glass of juice 250 ml, a tablespoon of sugar 12 g, a tablespoon of oil 13.5 g, a spoon of honey 21 g, a piece of white cheese 30 g, a ful sandwich 200 g. If he said two, use two of them.',
+      '2b. unit: "ml" for anything he drinks, "g" for anything he eats. The amount of a drink is its volume, never its weight: a cup of tea or coffee 240, a glass of juice 250, a can 330, a bottle 500. A drink is never grams.',
+      '3. said: the words he used for that amount, exactly as he wrote them, in Arabic: "رغيفين", "كوباية", "معلقة". The app shows them beside the grams.',
+      '4. If he named something the app does not know, a home dish or a brand, still give it numbers, and say in assumption that it is an estimate.',
+      '5. dish: one short name for the whole meal in Egyptian Arabic, the way he would say it, with no meal word in front of it: "عيش بلدي وبيض وشاي بلبن", not "فطار: ...".',
+      '6. confidence: 0 to 1, how sure you are of the parts and the amounts. Lower it when he was vague about how much.',
+      '7. assumption: one short sentence in Egyptian Arabic naming the amounts you settled on. Under 60 characters.',
+      '',
+      'JSON only, no text around it:',
+      '{"dish":"<meal name in Arabic>","components":[{"dish":"<part>","grams":0,"unit":"g","kcal100":0,"protein100":0,"carbs100":0,"fat100":0,"said":"<his words for the amount>"}],"confidence":0.0,"assumption":"<one short Arabic line>"}'
+    ].join('\n');
+  }
+
+  function buildTextBody(said) {
+    return {
+      systemInstruction: { parts: [{ text: SYSTEM }, { text: TEXT_SYSTEM }] },
+      contents: [{ role: 'user', parts: [{ text: buildTextPrompt(said) }] }],
+      generationConfig: { temperature: 0.1, maxOutputTokens: 1200 }
+    };
+  }
+
+  /* A drink is measured the way it is drunk: millilitres, never grams. The
+     model's own unit wins when it names one; when it does not, the name of the
+     thing decides, so an unlisted drink cannot come back in grams and undo what
+     the list already does for its own drinks. */
+  var DRINK_WORDS = ['شاي', 'قهوة', 'قهوه', 'نسكافيه', 'نسكافية', 'عصير', 'لبن', 'حليب', 'مياه', 'ميه', 'مية', 'ماء', 'كولا', 'بيبسي', 'سودا', 'مشروب', 'سموذي', 'شيك', 'كركديه', 'تمر هندي', 'عرقسوس', 'خروب', 'سوبيا', 'ينسون', 'قرفة', 'حلبة', 'كابتشينو', 'لاتيه', 'اسبرسو', 'امريكانو', 'موكا', 'شوكليت', 'ريد بول', 'فيمتو', 'شربات', 'قصب', 'نعناع', 'كوباية'];
+  var EATEN_WORDS = ['أرز', 'رز', 'مكرونة', 'كيك', 'بسكويت', 'جبن', 'عيش', 'خبز', 'ساندويتش', 'سلطة', 'شوربة', 'لحمة', 'فراخ', 'سمك', 'بطاطس', 'فول', 'طعمية', 'محشي', 'بيض', 'زبادي', 'مهلبية', 'بسبوسة', 'كنافة', 'حلويات'];
+
+  function readUnit(v) {
+    var u = String(v == null ? '' : v).toLowerCase().trim();
+    if (!u) return '';
+    if (u.indexOf('ml') >= 0 || u.indexOf('millilit') >= 0 || u.indexOf('مل') >= 0) return 'ml';
+    if (u.indexOf('gram') >= 0 || u.indexOf('جم') >= 0 || u.indexOf('جرام') >= 0 || u === 'g') return 'g';
+    return '';
+  }
+
+  function looksDrink(name, said) {
+    var s = String(name || '') + ' ' + String(said || '');
+    var i;
+    for (i = 0; i < EATEN_WORDS.length; i++) if (s.indexOf(EATEN_WORDS[i]) >= 0) return false;
+    for (i = 0; i < DRINK_WORDS.length; i++) if (s.indexOf(DRINK_WORDS[i]) >= 0) return true;
+    return false;
+  }
+
+  /* The parts he named, each with its own weight and its own numbers. */
+  function parseTextComponents(json) {
+    var list = Array.isArray(json.components) ? json.components : [];
+    var out = [];
+    for (var i = 0; i < list.length && out.length < 10; i++) {
+      var c = list[i] || {};
+      var nm = cleanName(firstOf(c.dish, c.name));
+      var g = num(c.grams, 5, 2000);
+      var k = num(firstOf(c.kcal100, c.kcal), 0, 900);
+      var cp = num(firstOf(c.protein100, c.protein), 0, 100);
+      var cc = num(firstOf(c.carbs100, c.carbs), 0, 100);
+      var cf = num(firstOf(c.fat100, c.fat), 0, 100);
+      if (!nm || g === null || k === null || cp === null || cc === null || cf === null) continue;
+      out.push({ dish: nm, grams: g, said: cleanName(c.said), kcal100: k, p: cp, c: cc, f: cf, unit: readUnit(c.unit) });
+    }
+    return out;
+  }
+
+  /* The list's own numbers win when the list knows the dish, exactly as they do
+     for a photo. `said` rides along so the row can show his own words for the
+     amount he gave. */
+  function resolveTextComponents(comps) {
+    return comps.map(function (c) {
+      var food = matchFood(c.dish);
+      var out = { dish: c.dish, grams: c.grams, said: c.said, kcal100: c.kcal100, p: c.p, c: c.c, f: c.f, unit: c.unit || '' };
+      if (!food || !food.per100) {
+        if (!out.unit) out.unit = looksDrink(c.dish, c.said) ? 'ml' : 'g';
+        return out;
+      }
+      out.unit = food.unit === 'ml' ? 'ml' : 'g';   // the list's own unit wins, as its numbers do
+      var ref = defPortion(food) || 250;
+      var cap = Math.round(Math.min(1200, Math.max(60, ref * 3)));
+      if (c.grams > cap) { out.clamped = c.grams; out.grams = cap; }
+      out.dish = food.ar || food.en || c.dish;
+      out.foodId = food.id;
+      out.kcal100 = food.per100.kcal;
+      out.p = food.per100.p; out.c = food.per100.c; out.f = food.per100.f;
+      return out;
+    });
+  }
+
+  /* One body, the same chain of models, the same rules for giving up. */
+  async function askText(body) {
+    var apiKey = key();
+    var started = Date.now();
+    var trail = [];
+    var last = null;
+
+    for (var i = 0; i < CFG.models.length; i++) {
+      var plan = CFG.models[i];
+      var left = CFG.deadlineMs - (Date.now() - started);
+      if (left < 3000) break;
+      var slice = Math.min(plan.ms, left);
+      var controller = new AbortController();
+      var timer = setTimeout(controller.abort.bind(controller), slice);
+      var t0 = Date.now();
+      try {
+        var out = await callModel(plan.id, apiKey, body, controller.signal);
+        var cand = (out.data.candidates && out.data.candidates[0]) || null;
+        var pieces = (cand && cand.content && cand.content.parts) || [];
+        var text = pieces.map(function (p) { return p.text || ''; }).join('');
+        var json = readJson(text);
+        if (!json) {
+          trail.push(out.model + ' empty/' + ((cand && cand.finishReason) || 'none'));
+          last = fail('empty', 'no JSON in the answer', 200, {
+            model: out.model,
+            body: (text ? text.slice(0, 120) : '(empty answer)')
+          });
+          continue;
+        }
+        return { json: json, model: out.model };
+      } catch (e) {
+        if (e.name === 'AbortError') {
+          trail.push(plan.id + ' ' + (Date.now() - t0) + 'ms');
+          last = fail('timeout', 'no answer in time', 0, { model: plan.id, body: 'no answer in ' + (Date.now() - t0) + 'ms' });
+          continue;
+        }
+        if (!e.code) {
+          trail.push(plan.id + ' offline');
+          last = fail('network', 'no connection', 0, { model: plan.id, body: String((e && e.message) || 'the request did not go out').slice(0, 120) });
+          continue;
+        }
+        if (e.code === 'model' || e.code === 'bad' || e.code === 'empty' || e.code === 'busy') {
+          trail.push(plan.id + ' ' + (e.status || e.code));
+          last = e;
+          continue;
+        }
+        throw e;   // a refused key, a full quota or a server error ends the chain
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    if (last && last.diag && trail.length) last.diag.trail = trail.join(' \u00b7 ');
+    throw last || fail('empty', 'no model answered', 0, {});
+  }
+
+  /* What he said, turned into the same shape a photo gives back, so the result
+     screen, the diary and the totals never learn which way the meal arrived. */
+  async function recognizeText(text) {
+    if (!ready()) return null;
+    var said = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+    if (!said) return null;
+
+    var out = await askText(buildTextBody(said));
+    var json = out.json;
+    var comps = resolveTextComponents(parseTextComponents(json));
+    if (!comps.length) throw fail('bad', 'nothing he named could be read', 200, { body: 'no usable component' });
+
+    var tot = sumComponents(comps);
+    if (!tot || !(tot.grams > 0)) throw fail('bad', 'no weight', 200, { body: 'the parts added up to nothing' });
+
+    var at = atwater(tot.kcal, tot.p, tot.c, tot.f);
+    var per = function (v) { return Math.round((v / tot.grams) * 100 * 10) / 10; };
+    var parts = comps.map(function (c) {
+      var food = c.foodId ? getFood(c.foodId) : null;
+      var img = c.foodId && window.DISH_IMAGES ? window.DISH_IMAGES[c.foodId] : null;
+      return {
+        dish: c.dish,
+        grams: Math.round(c.grams),
+        unit: c.unit || 'g',
+        said: c.said || '',
+        clamped: c.clamped || null,
+        foodId: c.foodId || null,
+        kcal: Math.round((c.kcal100 * c.grams) / 100),
+        per100: { kcal: c.kcal100, p: c.p, c: c.c, f: c.f },
+        thumb: img && img.thumb ? img.thumb : ''
+      };
+    });
+    var dish = cleanName(json.dish) || mixedName(comps);
+
+    return {
+      dish: dish,
+      per100: { kcal: Math.round((at.kcal / tot.grams) * 100 * 10) / 10, p: per(at.p), c: per(at.c), f: per(at.f) },
+      atwaterFixed: at.fixed,
+      mixed: parts.length >= 2,
+      components: comps.map(function (c) {
+        return { dish: c.dish, grams: c.grams, fromList: !!c.foodId, clamped: c.clamped || null };
+      }),
+      parts: parts,
+      portionGrams: Math.round(tot.grams),
+      portionLow: null,
+      portionHigh: null,
+      weightConf: null,
+      assumption: cleanName(json.assumption),
+      warnReason: '',
+      vessel: '',
+      confidence: conf(json.confidence),
+      alternatives: [],
+      model: out.model,
+      fromChat: true
+    };
+  }
+
+
+  return { recognizePlate: recognizePlate, recognizeText: recognizeText, atwater: atwater, ready: ready, key: key };
 })();
 
 /* The names the rest of this file already calls. This block sits at the end of
