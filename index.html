@@ -193,6 +193,7 @@
     </div>
 
     <div class="result-body">
+      <p class="result-credit" id="resultCredit" hidden></p>
       <div class="result-head">
         <h1 class="dish-name" id="dishName">Ful with egg</h1>
         <button class="link-btn" id="btnEditName" data-i18n="editName">Edit name</button>
@@ -319,6 +320,11 @@
     </header>
 
     <div class="list">
+      <button class="row" id="rowCredits">
+        <i data-lucide="image"></i>
+        <span data-i18n="creditsTitle">Credits</span>
+        <span class="row-value" id="creditsCount">0</span>
+      </button>
       <button class="row" id="langEn">
         <i data-lucide="globe"></i>
         <span data-i18n="language">Language</span>
@@ -418,6 +424,18 @@
   </section>
 
   <!-- ============================ NAVBAR ============================ -->
+  <!-- =========================== CREDITS =========================== -->
+  <section class="view view--credits" id="view-credits">
+    <header class="topbar">
+      <button class="icon-btn" id="btnCreditsBack" aria-label="Back">
+        <i data-lucide="chevron-left"></i>
+      </button>
+      <div><h1 data-i18n="creditsTitle">Credits</h1></div>
+    </header>
+    <p class="sub" data-i18n="creditsNote">Dish photos come from Wikimedia Commons and are used under the licence shown next to each dish.</p>
+    <div class="list" id="creditsList"></div>
+  </section>
+
   <nav class="tabbar" id="tabbar">
     <button class="tab is-active" data-nav="home">
       <i data-lucide="house"></i><span data-i18n="navHome">Home</span>
@@ -444,6 +462,7 @@
 <script src="https://unpkg.com/lucide@0.462.0/dist/umd/lucide.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
 <script src="foods.js"></script>
+<script src="images.js"></script>
 <script src="recognize.js"></script>
 <script src="app.js"></script>
 </body>
