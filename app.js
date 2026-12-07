@@ -93,12 +93,20 @@ function applyPlan(body) {
   return plan;
 }
 
-/* Cooking adjustment, per 100 g, against a lightly oiled home version. */
-const OIL = {
-  none:   { kcal: -36, fat: -4 },
-  little: { kcal: 0,   fat: 0 },
-  lots:   { kcal: 63,  fat: 7 }
+/* Oil is a property of the dish, not of the app. A dish carries food.oil: the
+   grams of oil per 100 that its listed numbers already contain (the home-cooked
+   "light oil" version). No food.oil means no oil row at all. The three steps
+   are multiples of that dish's own oil. To make "lots" heavier, change 2. */
+const OIL_STEPS = { none: 0, little: 1, lots: 2 };
+const OIL_KCAL_PER_G = 9;
+const SPOON_G = 14;          // one tablespoon of oil, in grams
+
+const PKEY = {
+  plate: 'portionPlate', half: 'portionHalf', spoon: 'portionSpoon', loaf: 'portionLoaf',
+  piece: 'portionPiece', skewer: 'portionSkewer', slice: 'portionSlice', bunch: 'portionBunch',
+  bowl: 'portionBowl', cup: 'portionCup', halfCup: 'portionHalfCup'
 };
+const CHIP_ORDER = ['plate', 'cup', 'halfCup', 'bowl', 'piece', 'skewer', 'slice', 'bunch', 'half', 'spoon', 'loaf'];
 
 const MACROS = [
   { key: 'protein', label: 'protein', cls: 'is-protein', bar: 'bar-protein', icon: 'beef' },
@@ -152,8 +160,11 @@ const I18N = {
     calories: 'Calories',
     gramsShort: 'g',
     portionPlate: '1 plate', portionHalf: '½ plate', portionSpoon: 'Spoon', portionLoaf: 'Loaf',
+    portionPiece: 'Piece', portionSkewer: 'Skewer', portionSlice: 'Slice', portionBunch: 'Bunch',
+    portionBowl: 'Bowl', portionCup: 'Cup', portionHalfCup: 'Half cup', portionServing: 'Serving',
+    mlShort: 'ml', per100ml: 'Per 100 ml', oilSpoons: 'about {n} spoon',
     cookedQ: 'How was it cooked?',
-    oilNone: 'No oil', oilLittle: 'A little oil', oilLots: 'Lots / ghee',
+    oilNone: 'No oil', oilLittle: 'A little oil', oilLots: 'Lots of oil',
     logMeal: 'Log meal', saveChanges: 'Save changes', details: 'Details',
     estimateNote: 'Estimates from typical home cooking. Adjust grams and oil to match your plate.',
     progressTitle: 'Progress',
@@ -184,10 +195,10 @@ const I18N = {
     changeDish: 'Change dish', searchDish: 'Search a dish', noResults: 'No dish found',
     cancel: 'Cancel', save: 'Save', reset: 'Erase',
     resetTodayQ: 'This clears every meal logged today. Sure?',
-    resetAllQ: 'This clears every day and resets your settings. Sure?',
+    resetAllQ: 'This clears every day, the dishes you added and your settings. Your AI key stays saved. Sure?',
     detailsTitle: 'What is inside', per100: 'Per 100 g', portionWeights: 'Portion weights',
     sourceNote: 'Typical home-cooking averages, not lab data. Edit foods.js to change them.',
-    oilNote: 'The oil setting moves fat and calories by about {kcal} kcal per 100 g.',
+    oilNote: 'Each oil step moves about {kcal} kcal per 100 {u} for this dish.',
     mealBreakfast: 'Breakfast', mealLunch: 'Lunch', mealDinner: 'Dinner', mealSnack: 'Snack',
     altTitle: 'Other guesses', altsHint: 'Pick the dish. If it is not right, change it.',
     deleteMeal: 'Delete this meal', startOver: 'Start over', more: 'Options',
@@ -239,8 +250,11 @@ const I18N = {
     calories: 'سعرات',
     gramsShort: 'جم',
     portionPlate: 'طبق', portionHalf: 'نص طبق', portionSpoon: 'معلقة', portionLoaf: 'رغيف',
+    portionPiece: 'قطعة', portionSkewer: 'سيخ', portionSlice: 'شريحة', portionBunch: 'عنقود',
+    portionBowl: 'طبق', portionCup: 'كوباية', portionHalfCup: 'نص كوباية', portionServing: 'حصة',
+    mlShort: 'مل', per100ml: 'في 100 مل', oilSpoons: 'حوالي {n} معلقة',
     cookedQ: 'إزاي اتطبخ؟',
-    oilNone: 'من غير زيت', oilLittle: 'زيت خفيف', oilLots: 'كتير / سمنة',
+    oilNone: 'بدون زيت', oilLittle: 'زيت خفيف', oilLots: 'زيت كتير',
     logMeal: 'سجّل الوجبة', saveChanges: 'احفظ التعديل', details: 'التفاصيل',
     estimateNote: 'تقديرات من الطبخ البيتي العادي. عدّل الجرامات والزيت على حسب طبقك.',
     progressTitle: 'التقدم',
@@ -271,10 +285,10 @@ const I18N = {
     changeDish: 'غيّر الطبق', searchDish: 'دوّر على طبق', noResults: 'مفيش طبق بالاسم ده',
     cancel: 'إلغاء', save: 'احفظ', reset: 'امسح',
     resetTodayQ: 'هتمسح كل الوجبات المسجلة النهاردة. متأكد؟',
-    resetAllQ: 'هتمسح كل الأيام والإعدادات. متأكد؟',
+    resetAllQ: 'هتمسح كل الأيام والأطباق اللي ضفتها والإعدادات. مفتاح الذكاء الاصطناعي هيفضل محفوظ. متأكد؟',
     detailsTitle: 'اللي جوّه الطبق', per100: 'في 100 جم', portionWeights: 'أوزان الحصص',
     sourceNote: 'متوسطات للطبخ البيتي، مش قياسات معمل. عدّلها من foods.js.',
-    oilNote: 'اختيار الزيت بيغيّر الدهون والسعرات بحوالي {kcal} سعرة في 100 جم.',
+    oilNote: 'كل درجة زيت بتغيّر الطبق ده بحوالي {kcal} سعرة في كل 100 {u}.',
     mealBreakfast: 'فطار', mealLunch: 'غداء', mealDinner: 'عشا', mealSnack: 'سناك',
     altTitle: 'توقعات تانية', altsHint: 'اختار الطبق. ولو مش صح غيّره.',
     deleteMeal: 'امسح الوجبة دي', startOver: 'ابدأ من جديد', more: 'خيارات',
@@ -375,7 +389,9 @@ const I18N = {
     foodNameAr: 'Name in Arabic',
     foodNameEn: 'Name in English (optional)',
     foodKcal: 'Calories in one plate',
-    foodGrams: 'Plate weight in grams',
+    foodGrams: 'Portion size (g or ml)',
+    foodUnit: 'Measured in', foodUnitG: 'Grams', foodUnitMl: 'Millilitres',
+    foodPiece: 'One piece weighs, in grams (optional)',
     foodMacros: 'Protein, carbs and fat are optional',
     editFood: 'Edit this food',
     deleteFood: 'Delete',
@@ -396,7 +412,9 @@ const I18N = {
     foodNameAr: 'الاسم بالعربي',
     foodNameEn: 'الاسم بالإنجليزي (اختياري)',
     foodKcal: 'سعرات الصحن',
-    foodGrams: 'وزن الصحن بالجرام',
+    foodGrams: 'حجم الحصة (جرام أو مللي)',
+    foodUnit: 'بيتقاس بـ', foodUnitG: 'جرام', foodUnitMl: 'مللي',
+    foodPiece: 'وزن الحبة الواحدة بالجرام (اختياري)',
     foodMacros: 'البروتين والكارب والدهون اختياري',
     editFood: 'عدّل الأكل ده',
     deleteFood: 'امسح',
@@ -526,10 +544,10 @@ const fmtTime = (ts) => fmtDate(new Date(ts), { hour: 'numeric', minute: '2-digi
 
 function mealType(d) {
   const h = d.getHours();
-  if (h < 11) return 'breakfast';
-  if (h < 16) return 'lunch';
-  if (h < 21) return 'dinner';
-  return 'snack';
+  if (h >= 5 && h < 11) return 'breakfast';
+  if (h >= 11 && h < 16) return 'lunch';
+  if (h >= 16 && h < 21) return 'dinner';
+  return 'snack';                    // 21:00 to 04:59
 }
 
 const mealKey = (m) => 'meal' + m.charAt(0).toUpperCase() + m.slice(1);
@@ -554,7 +572,14 @@ function loadState() {
   try { s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { s = null; }
   if (!s || typeof s !== 'object') s = {};
   s.settings = Object.assign({}, DEFAULT_SETTINGS, s.settings || {});
-  s.days = s.days || {};
+  if (!s.days || typeof s.days !== 'object' || Array.isArray(s.days)) s.days = {};
+  Object.keys(s.days).forEach((k) => {
+    s.days[k] = Array.isArray(s.days[k]) ? s.days[k].filter((e) => e && typeof e === 'object') : [];
+  });
+  ['kcal', 'protein', 'carbs', 'fat'].forEach((k) => {
+    const n = Number(s.settings[k]);
+    s.settings[k] = (isFinite(n) && n > 0) ? n : DEFAULT_SETTINGS[k];
+  });
   s.custom = Array.isArray(s.custom) ? s.custom : [];
   s.ai = Array.isArray(s.ai) ? s.ai : [];
   return s;
@@ -601,31 +626,83 @@ function entryName(entry) {
 }
 
 function dayEntries(key = dayKey()) {
-  return (state.days[key] || []).slice().sort((a, b) => a.ts - b.ts);
+  return (state.days[key] || []).filter((e) => e && typeof e === 'object').sort((a, b) => (a.ts || 0) - (b.ts || 0));
 }
 
 function totalsFor(key) {
   const t0 = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
   for (const e of state.days[key] || []) {
-    t0.kcal += e.kcal || 0;
-    t0.protein += e.protein || 0;
-    t0.carbs += e.carbs || 0;
-    t0.fat += e.fat || 0;
+    if (!e || typeof e !== 'object') continue;
+    t0.kcal += Number(e.kcal) || 0;
+    t0.protein += Number(e.protein) || 0;
+    t0.carbs += Number(e.carbs) || 0;
+    t0.fat += Number(e.fat) || 0;
   }
   return t0;
 }
 
 /* Calories and macros for a weight and an oil choice. */
 function calcFood(food, grams, oil) {
-  const o = OIL[oil] || OIL.little;
   const f = grams / 100;
   const r1 = (n) => Math.round(n * 10) / 10;
+  const base = hasOil(food) ? food.oil : 0;
+  const mult = OIL_STEPS[oil] == null ? 1 : OIL_STEPS[oil];
+  const d = base * (mult - 1);                 // grams of oil added or removed, per 100
   return {
-    kcal: Math.max(0, Math.round((food.per100.kcal + o.kcal) * f)),
+    kcal: Math.max(0, Math.round((food.per100.kcal + OIL_KCAL_PER_G * d) * f)),
     protein: Math.max(0, r1(food.per100.p * f)),
     carbs: Math.max(0, r1(food.per100.c * f)),
-    fat: Math.max(0, r1((food.per100.f + o.fat) * f))
+    fat: Math.max(0, r1((food.per100.f + d) * f))
   };
+}
+
+function hasOil(food) { return !!food && typeof food.oil === 'number' && food.oil > 0; }
+function unitWord(food) { return food && food.unit === 'ml' ? t('mlShort') : t('gramsShort'); }
+const plain = (n) => String(Math.round(Number(n || 0) * 10) / 10);
+
+/* The portion a dish opens on. */
+function defPortion(food) {
+  const p = (food && food.portions) || {};
+  if (p.plate) return p.plate;
+  if (p.slice) return p.slice;
+  if (p.bunch) return p.bunch;
+  if (p.bowl) return p.bowl;
+  if (p.skewer) return p.skewer;
+  if (p.cup) return p.cup;
+  if (food && food.piece) return ((food.counts && food.counts[0]) || 1) * food.piece;
+  if (p.piece) return p.piece;
+  return 200;
+}
+
+function portionLabel(food, k) {
+  if (k === 'piece' && food.pieceName) return food.pieceName;
+  if (k === 'plate' && food.unit === 'ml') return t('portionServing');
+  return t(PKEY[k] || 'portionPlate');
+}
+
+/* "حبة", "حبتين", "5 حبات" or "2.5 سيخ" */
+function countText(food, key, n) {
+  n = Math.round(n * 10) / 10;
+  if (key === 'piece' && food.pieceName) {
+    if (n === 1) return food.pieceName;
+    if (n === 2) return food.pieceName2 || food.pieceName;
+    return plain(n) + ' ' + (food.pieceNameN || food.pieceName);
+  }
+  return plain(n) + ' ' + portionLabel(food, key);
+}
+
+function spoonsText(food, grams, step) {
+  const g = food.oil * (grams / 100) * OIL_STEPS[step];
+  const n = Math.round((g / SPOON_G) * 2) / 2;
+  if (n <= 0) return '—';
+  return t('oilSpoons', { n: plain(n) });
+}
+
+function parseNum(v) {
+  const s = String(v == null ? '' : v)
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u066B,]/g, '.');
+  return parseFloat(s);
 }
 
 /* ----------------------------------------------------------------- toast -- */
@@ -642,6 +719,7 @@ function toast(msg, ms) {
 /* ----------------------------------------------------------------- sheet -- */
 
 function openSheet(html) {
+  ui.sheetHandler = null;          // one handler at a time, never stacked
   $('sheet').innerHTML = '<div class="sheet-handle"></div>' + html;
   $('sheetBackdrop').hidden = false;
   icons();
@@ -649,6 +727,7 @@ function openSheet(html) {
 }
 
 function closeSheet() {
+  ui.sheetHandler = null;
   $('sheetBackdrop').hidden = true;
   $('sheet').innerHTML = '';
 }
@@ -656,6 +735,7 @@ function closeSheet() {
 /* -------------------------------------------------------------- routing -- */
 
 function showView(view) {
+  if (view === 'result' && !ui.result) view = 'home';   // Back must never land on a dead result
   if (ui.view === 'camera' && view !== 'camera') stopPreview();
   ui.view = view;
   document.body.dataset.view = view;
@@ -773,7 +853,7 @@ function mealCardHtml(e) {
     thumb +
     '<span class="meal-main">' +
       '<span class="meal-title">' + esc(t(mealKey(e.meal))) + ' · ' + esc(entryName(e)) + '</span>' +
-      '<span class="meal-sub">' + fmtTime(e.ts) + ' · ' + fmt(e.grams) + ' ' + t('gramsShort') + '</span>' +
+      '<span class="meal-sub">' + fmtTime(e.ts) + ' · ' + fmt(e.grams) + ' ' + unitWord(getFood(e.foodId)) + '</span>' +
     '</span>' +
     '<span class="meal-kcal">' + fmt(e.kcal) + '</span>' +
     '</button>';
@@ -997,7 +1077,7 @@ async function handlePhoto(dataUrl) {
       const food = inList || makeAiFood(res);      // otherwise the model's own
       openResult({
         foodId: food.id,
-        grams: res.portionGrams || food.portions.plate || 200,
+        grams: res.portionGrams || defPortion(food),
         oil: 'little',                             // the model's per-100 g already counts the fat
         name: foodName(food),
         confidence: typeof res.confidence === 'number' ? res.confidence : null,
@@ -1041,7 +1121,7 @@ async function handlePhoto(dataUrl) {
 
   openResult({
     foodId: food.id,
-    grams: food.portions.plate || 200,
+    grams: defPortion(food),
     oil: 'little',
     name: foodName(food),
     confidence: null,
@@ -1129,7 +1209,7 @@ function errorKey(e) {
 function openResult(opts) {
   ui.result = Object.assign({ entryId: null, customName: null, manual: false }, opts);
   const food = getFood(ui.result.foodId);
-  if (food && !ui.result.grams) ui.result.grams = food.portions.plate || 200;
+  if (food && !ui.result.grams) ui.result.grams = defPortion(food);
   renderResult();
   navigate('result');
 }
@@ -1170,12 +1250,16 @@ function renderResult() {
   const est = !!r.estimate;
   $('estPill').hidden = !est || !!r.manual;
   $('gramsEst').hidden = !r.estGrams || !!r.manual;
-  $('cookedQ').hidden = est;      // an estimate already counts the fat it saw
-  $('oilSeg').hidden = est;
+  // The oil row exists only for a dish that is cooked with oil, and never for
+  // an estimate (it already counts the fat the model saw).
+  const showOil = !est && hasOil(food);
+  if (!hasOil(food)) r.oil = 'little';
+  $('cookedQ').hidden = !showOil;
+  $('oilSeg').hidden = !showOil;
+  r.unitMode = food.piece ? (r.unitMode || 'pc') : 'g';
 
   renderChips(food);
-  els('#oilSeg button').forEach((b) => b.classList.toggle('is-active', b.dataset.oil === r.oil));
-  recalc();
+  recalc(true);
   icons();
 }
 
@@ -1198,7 +1282,7 @@ function renderPickChips() {
   const guessed = (r.alternatives || []).map((a) => getFood(a.foodId)).filter(Boolean);
   const list = guessed.length ? guessed : PICK_SUGGESTIONS.map((id) => getFood(id)).filter(Boolean);
   $('pickChips').innerHTML = list.map((f) => {
-    const kcal = calcFood(f, f.portions.plate || 200, 'little').kcal;
+    const kcal = calcFood(f, defPortion(f), 'little').kcal;
     return '<button class="pick-chip" data-pick="' + f.id + '">' +
       '<span>' + esc(foodName(f)) + '</span>' +
       '<small>' + fmt(kcal) + ' ' + t('kcalUnit') + '</small></button>';
@@ -1230,23 +1314,35 @@ function renderPickState() {
   $('mProtein').textContent = '\u2014';
   $('mCarbs').textContent = '\u2014';
   $('mFat').textContent = '\u2014';
-  $('gramsVal').textContent = '\u2014';
+  $('gramsVal').value = '\u2014';
   renderPickChips();
   icons();
 }
 
 function renderChips(food) {
   const r = ui.result;
-  const order = ['plate', 'half', 'spoon', 'loaf'];
-  const labels = { plate: 'portionPlate', half: 'portionHalf', spoon: 'portionSpoon', loaf: 'portionLoaf' };
-  const chips = order.filter((k) => food.portions && food.portions[k]);
-  $('portionChips').innerHTML = chips.map((k) => {
-    const on = Math.abs(r.grams - food.portions[k]) < 0.5;
-    return '<button class="chip' + (on ? ' is-active' : '') + '" data-portion="' + k + '">' + t(labels[k]) + '</button>';
-  }).join('');
+  const ports = food.portions || {};
+  const pc = !!food.piece && r.unitMode === 'pc';
+  const html = [];
+  const chip = (label, grams) => {
+    const on = Math.abs(r.grams - grams) < 0.5;
+    html.push('<button class="chip' + (on ? ' is-active' : '') + '" data-grams="' + grams + '">' + esc(label) + '</button>');
+  };
+  if (food.piece) {
+    (food.counts || [1, 2]).forEach((n) => {
+      const g = Math.round(n * food.piece * 10) / 10;
+      chip(countText(food, 'piece', n) + (pc ? '' : ' \u00b7 ' + fmt(g)), g);
+    });
+  }
+  CHIP_ORDER.forEach((k) => {
+    if (!ports[k]) return;
+    if (food.piece && k === 'piece') return;
+    chip(portionLabel(food, k), ports[k]);
+  });
+  $('portionChips').innerHTML = html.join('');
 }
 
-function recalc() {
+function recalc(force) {
   const r = ui.result;
   if (!r) return;
   const food = getFood(r.foodId);
@@ -1257,10 +1353,44 @@ function recalc() {
   $('mProtein').textContent = fmt(c.protein);
   $('mCarbs').textContent = fmt(c.carbs);
   $('mFat').textContent = fmt(c.fat);
-  $('gramsVal').textContent = fmt(r.grams);
+
+  const pc = !!food.piece && r.unitMode === 'pc';
+  const shown = pc ? r.grams / food.piece : r.grams;
+  const field = $('gramsVal');
+  if (force || document.activeElement !== field) field.value = plain(shown);
+  $('gramsUnit').textContent = pc ? food.pieceName : unitWord(food);
+
+  // the same amount said the other way
+  let eq = '';
+  if (pc) eq = '= ' + fmt(r.grams) + ' ' + unitWord(food);
+  else if (food.piece) eq = '= ' + countText(food, 'piece', r.grams / food.piece);
+  else if (food.unit === 'ml') eq = '= ' + plain(r.grams / ((food.portions && food.portions.cup) || 240)) + ' ' + t('portionCup');
+  else {
+    const key = ['piece', 'skewer', 'slice'].find((k) => food.portions && food.portions[k]);
+    if (key) eq = '= ' + countText(food, key, r.grams / food.portions[key]);
+  }
+  $('gramsEq').textContent = eq;
+  $('gramsEq').hidden = !eq;
+
+  const seg = $('unitSeg');
+  seg.hidden = !food.piece;
+  if (food.piece) {
+    seg.innerHTML =
+      '<button data-unit="pc" class="' + (pc ? 'is-active' : '') + '">' + esc(food.pieceName) + '</button>' +
+      '<button data-unit="g" class="' + (!pc ? 'is-active' : '') + '">' + esc(unitWord(food)) + '</button>';
+  }
+
   els('#portionChips .chip').forEach((b) => {
-    b.classList.toggle('is-active', Math.abs(r.grams - (food.portions[b.dataset.portion] || -1)) < 0.5);
+    b.classList.toggle('is-active', Math.abs(r.grams - Number(b.dataset.grams)) < 0.5);
   });
+
+  if (hasOil(food)) {
+    $('oilSeg').innerHTML = ['none', 'little', 'lots'].map((k) =>
+      '<button data-oil="' + k + '" class="' + (r.oil === k ? 'is-active' : '') + '">' +
+        '<span>' + t({ none: 'oilNone', little: 'oilLittle', lots: 'oilLots' }[k]) + '</span>' +
+        '<small>' + spoonsText(food, r.grams, k) + '</small></button>'
+    ).join('');
+  }
 }
 
 function logMeal() {
@@ -1590,7 +1720,7 @@ function renderDiary() {
         thumb +
         '<span class="meal-main">' +
           '<span class="meal-title">' + esc(entryName(e)) + '</span>' +
-          '<span class="meal-sub">' + t(mealKey(e.meal)) + ' · ' + fmtTime(e.ts) + ' · ' + fmt(e.grams) + ' ' + t('gramsShort') + '</span>' +
+          '<span class="meal-sub">' + t(mealKey(e.meal)) + ' · ' + fmtTime(e.ts) + ' · ' + fmt(e.grams) + ' ' + unitWord(getFood(e.foodId)) + '</span>' +
         '</span>' +
         '<span class="meal-kcal">' + fmt(e.kcal) + '</span>' +
         '<button class="row-del" data-del="' + e.id + '" aria-label="Delete"><i data-lucide="trash-2"></i></button>' +
@@ -1624,7 +1754,7 @@ function openAddSheet() {
     '</button>'
   );
 
-  sheet.addEventListener('click', (ev) => {
+  ui.sheetHandler = (ev) => {
     const card = ev.target.closest('[data-entry]');
     if (!card) return;
     closeSheet();
@@ -1635,7 +1765,7 @@ function openAddSheet() {
       ui.result = null;          // a fresh add, not a correction of the last one
       openDishPicker({});
     }
-  });
+  };
 }
 
 function openDishPicker(opts) {
@@ -1650,7 +1780,7 @@ function openDishPicker(opts) {
   const altHtml = altRows.length ? (
     '<p class="alt-title">' + t('altTitle') + '</p>' +
     '<div class="alt-chips">' + altRows.map((x) => {
-      const kcal = calcFood(x.food, x.food.portions.plate || 200, 'little').kcal;
+      const kcal = calcFood(x.food, defPortion(x.food), 'little').kcal;
       const pct = typeof x.conf === 'number' ? ' \u00b7 ' + Math.round(x.conf * 100) + '%' : '';
       return '<button class="alt-chip" data-alt="' + x.food.id + '">' +
         '<span>' + esc(foodName(x.food)) + '</span>' +
@@ -1686,7 +1816,7 @@ function openDishPicker(opts) {
       const hay = normText(f.ar + ' ' + f.en + ' ' + f.id);
       if (hay.indexOf(query) >= 0) return true;
       return hay.split(' ').some((w) => w.indexOf(query) === 0);
-    }).slice(0, 80);
+    });
 
     if (!foods.length) {
       results.innerHTML = '<p class="sub" style="padding:12px 4px">' + t('noResults') + '</p>' +
@@ -1696,7 +1826,7 @@ function openDishPicker(opts) {
     }
 
     results.innerHTML = foods.map((f) => {
-      const grams = (f.portions && f.portions.plate) || 200;
+      const grams = defPortion(f);
       const kcal = calcFood(f, grams, 'little').kcal;
       const other = state.settings.lang === 'ar' ? (f.en || '') : (f.ar || '');
       const otherTxt = (other && other !== foodName(f)) ? esc(other) + ' \u00b7 ' : '';
@@ -1704,7 +1834,7 @@ function openDishPicker(opts) {
         '<span><span class="dish-option-name">' + esc(foodName(f)) +
           (f.custom ? ' <em class="mine">' + t('customTag') + '</em>' : '') + '</span>' +
         '<span class="dish-option-meta">' + otherTxt +
-          '<span dir="ltr">' + fmt(grams) + ' ' + t('gramsShort') + '</span></span></span>' +
+          '<span dir="ltr">' + fmt(grams) + ' ' + unitWord(f) + '</span></span></span>' +
         '<span class="dish-option-kcal">' + fmt(kcal) + '</span>' +
         '</button>';
       if (!f.custom) return row;
@@ -1750,14 +1880,14 @@ function chooseFood(food, opts) {
     if (r.estimate) r.oil = 'little';   // the list's values assume a little oil
     r.estimate = false;       // a listed dish, with the list's numbers
     r.estGrams = false;       // and the weight is the one on screen
-    if (!r.grams) r.grams = food.portions.plate || 200;
+    if (!r.grams) r.grams = defPortion(food);
     renderResult();
     return;
   }
 
   openResult({
     foodId: food.id,
-    grams: food.portions.plate || 200,
+    grams: defPortion(food),
     oil: 'little',
     name: foodName(food),
     confidence: 0.8,
@@ -1781,6 +1911,7 @@ function openFoodForm(existing, opts) {
   const f = existing || null;
   const per = f ? f.per100 : { kcal: '', p: '', c: '', f: '' };
   const grams = f ? ((f.portions && f.portions.plate) || 100) : 100;
+  let ffUnit = f && f.unit === 'ml' ? 'ml' : 'g';
 
   openSheet(
     '<h2>' + t(f ? 'editFood' : 'addFood') + '</h2>' +
@@ -1796,6 +1927,12 @@ function openFoodForm(existing, opts) {
         '<label class="ff"><span>' + t('foodGrams') + '</span>' +
           '<input id="ffGrams" type="number" inputmode="numeric" min="1" step="1" value="' + esc(grams) + '"></label>' +
       '</div>' +
+      '<div class="ff"><span>' + t('foodUnit') + '</span>' +
+        '<div class="unit-seg is-form" id="ffUnit">' +
+          '<button type="button" data-u="g">' + t('foodUnitG') + '</button>' +
+          '<button type="button" data-u="ml">' + t('foodUnitMl') + '</button></div></div>' +
+      '<label class="ff"><span>' + t('foodPiece') + '</span>' +
+        '<input id="ffPiece" type="number" inputmode="decimal" min="0" step="0.1" value="' + esc(f && f.piece ? f.piece : '') + '"></label>' +
       '<p class="ff-note">' + t('foodMacros') + '</p>' +
       '<div class="ff3">' +
         '<label class="ff"><span>' + t('protein') + '</span>' +
@@ -1814,6 +1951,13 @@ function openFoodForm(existing, opts) {
   );
 
   $('ffCancel').addEventListener('click', closeSheet);
+  els('#ffUnit button').forEach((b) => {
+    b.classList.toggle('is-active', b.dataset.u === ffUnit);
+    b.addEventListener('click', () => {
+      ffUnit = b.dataset.u;
+      els('#ffUnit button').forEach((x) => x.classList.toggle('is-active', x === b));
+    });
+  });
   if (f) {
     $('ffDelete').addEventListener('click', () => {
       deleteFood(f.id);
@@ -1838,12 +1982,26 @@ function openFoodForm(existing, opts) {
       f: round(((Number($('ffF').value) || 0) / g) * 100)
     };
 
+    const pcw = Number($('ffPiece').value) || 0;
+    const applyUnit = (x) => {
+      if (ffUnit === 'ml') x.unit = 'ml'; else delete x.unit;
+      if (pcw > 0) {
+        x.piece = pcw; x.counts = pcw < 30 ? [5, 10] : [1, 2];
+        x.pieceName = x.pieceName || '\u062d\u0628\u0629';
+        x.pieceName2 = x.pieceName2 || '\u062d\u0628\u062a\u064a\u0646';
+        x.pieceNameN = x.pieceNameN || '\u062d\u0628\u0627\u062a';
+      } else {
+        delete x.piece; delete x.counts; delete x.pieceName; delete x.pieceName2; delete x.pieceNameN;
+      }
+    };
+
     let food = f;
     if (food) {
       food.ar = ar || en;
       food.en = en || ar;
       food.per100 = per100;
       food.portions = { plate: g };
+      applyUnit(food);
     } else {
       food = {
         id: 'c-' + uid(),
@@ -1854,6 +2012,7 @@ function openFoodForm(existing, opts) {
         per100: per100,
         portions: { plate: g }
       };
+      applyUnit(food);
       state.custom.push(food);
     }
     save();
@@ -1873,14 +2032,14 @@ function openDetails() {
   const oilRow = { none: t('oilNone'), little: t('oilLittle'), lots: t('oilLots') }[r.oil];
 
   const portions = Object.keys(food.portions || {}).map((k) =>
-    '<dt>' + t({ plate: 'portionPlate', half: 'portionHalf', spoon: 'portionSpoon', loaf: 'portionLoaf' }[k]) + '</dt><dd>' + fmt(food.portions[k]) + ' ' + t('gramsShort') + '</dd>'
+    '<dt>' + esc(portionLabel(food, k)) + '</dt><dd>' + fmt(food.portions[k]) + ' ' + unitWord(food) + '</dd>'
   ).join('');
 
   openSheet(
     '<h2>' + t('detailsTitle') + '</h2>' +
-    '<p class="sub">' + esc(foodName(food)) + ' · ' + esc(oilRow) + '</p>' +
+    '<p class="sub">' + esc(foodName(food)) + (hasOil(food) ? ' · ' + esc(oilRow) : '') + '</p>' +
     '<div class="detail-grid">' +
-      '<dt style="color:var(--muted)">' + t('per100') + '</dt><dd></dd>' +
+      '<dt style="color:var(--muted)">' + t(food.unit === 'ml' ? 'per100ml' : 'per100') + '</dt><dd></dd>' +
       '<dt>' + t('calories') + '</dt><dd>' + fmt(food.per100.kcal) + ' ' + t('kcalUnit') + '</dd>' +
       '<dt>' + t('protein') + '</dt><dd>' + fmt(food.per100.p) + ' ' + t('gramsShort') + '</dd>' +
       '<dt>' + t('carbs') + '</dt><dd>' + fmt(food.per100.c) + ' ' + t('gramsShort') + '</dd>' +
@@ -1889,7 +2048,7 @@ function openDetails() {
       portions +
     '</div>' +
     '<p class="sub" style="margin-top:16px">' +
-      (r.estimate ? t('aiEstimateNote') : t('oilNote', { kcal: 36 }) + ' ' + t('sourceNote')) +
+      (r.estimate ? t('aiEstimateNote') : (hasOil(food) ? t('oilNote', { kcal: Math.round(OIL_KCAL_PER_G * food.oil), u: unitWord(food) }) + ' ' : '') + t('sourceNote')) +
     '</p>' +
     (r.meta ? '<p class="pick-diag" style="margin-top:10px">' + esc(String(r.model || '')) +
       ' · tokens ' + (r.meta.in || 0) + '+' + (r.meta.out || 0) + ' · thoughts ' + (r.meta.thoughts || 0) + '</p>' : '') +
@@ -1913,7 +2072,7 @@ function openMore() {
     '</div>'
   );
 
-  $('sheet').addEventListener('click', (ev) => {
+  ui.sheetHandler = (ev) => {
     const btn = ev.target.closest('[data-more]');
     if (!btn) return;
     const action = btn.dataset.more;
@@ -1925,7 +2084,7 @@ function openMore() {
       ui.result = null;
       navigate('home');
     }
-  });
+  };
 }
 
 function openNumSheet(kind) {
@@ -1993,14 +2152,14 @@ function openGoalSheet() {
     '</div>'
   );
 
-  $('sheet').addEventListener('click', (ev) => {
+  ui.sheetHandler = (ev) => {
     const btn = ev.target.closest('[data-goal]');
     if (!btn) return;
     state.settings.goal = btn.dataset.goal;
     save();
     closeSheet();
     renderSettings();
-  });
+  };
 }
 
 function confirmSheet(title, text, onYes) {
@@ -2238,31 +2397,60 @@ function bindEvents() {
   $('btnLog').addEventListener('click', logMeal);
   $('btnDetails').addEventListener('click', openDetails);
 
-  $('gMinus').addEventListener('click', () => {
-    ui.result.grams = clamp(ui.result.grams - 10, 5, 2000);
+  const stepGrams = (dir) => {
+    const r = ui.result;
+    if (!r) return;
+    const food = getFood(r.foodId);
+    if (!food) return;
+    const pc = !!food.piece && r.unitMode === 'pc';
+    const step = pc ? food.piece : 10;
+    r.grams = clamp(Math.round((r.grams + dir * step) * 10) / 10, pc ? food.piece / 2 : 1, 5000);
+    recalc(true);
+  };
+  $('gMinus').addEventListener('click', () => stepGrams(-1));
+  $('gPlus').addEventListener('click', () => stepGrams(1));
+
+  // The big number is a field: tap it and type, 1000 g is four digits, not 70 taps.
+  const gf = $('gramsVal');
+  gf.addEventListener('focus', () => { try { gf.select(); } catch (e) { /* ignore */ } });
+  gf.addEventListener('input', () => {
+    const r = ui.result;
+    if (!r) return;
+    const food = getFood(r.foodId);
+    if (!food) return;
+    const v = parseNum(gf.value);
+    if (!(v > 0)) return;
+    const pc = !!food.piece && r.unitMode === 'pc';
+    r.grams = clamp(Math.round((pc ? v * food.piece : v) * 10) / 10, 1, 5000);
     recalc();
+    els('#portionChips .chip').forEach((b) => b.classList.toggle('is-active', Math.abs(r.grams - Number(b.dataset.grams)) < 0.5));
   });
-  $('gPlus').addEventListener('click', () => {
-    ui.result.grams = clamp(ui.result.grams + 10, 5, 2000);
-    recalc();
+  gf.addEventListener('blur', () => recalc(true));
+  gf.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); gf.blur(); } });
+
+  $('unitSeg').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-unit]');
+    if (!btn || !ui.result) return;
+    ui.result.unitMode = btn.dataset.unit;
+    const food = getFood(ui.result.foodId);
+    if (food) renderChips(food);
+    recalc(true);
   });
 
   $('portionChips').addEventListener('click', (ev) => {
-    const chip = ev.target.closest('[data-portion]');
+    const chip = ev.target.closest('[data-grams]');
     if (!chip || !ui.result) return;
-    const food = getFood(ui.result.foodId);
-    const grams = food && food.portions[chip.dataset.portion];
-    if (!grams) return;
-    ui.result.grams = grams;
-    recalc();
+    const g = Number(chip.dataset.grams);
+    if (!(g > 0)) return;
+    ui.result.grams = g;
+    recalc(true);
   });
 
   $('oilSeg').addEventListener('click', (ev) => {
     const btn = ev.target.closest('[data-oil]');
     if (!btn || !ui.result) return;
     ui.result.oil = btn.dataset.oil;
-    els('#oilSeg button').forEach((b) => b.classList.toggle('is-active', b === btn));
-    recalc();
+    recalc(true);
   });
 
   // Tapping the dish name in AI mode is the correction: pick another dish and
@@ -2341,7 +2529,8 @@ function bindEvents() {
 
   $('rowResetAll').addEventListener('click', () => {
     confirmSheet(t('resetAll'), t('resetAllQ'), () => {
-      state = { settings: Object.assign({}, DEFAULT_SETTINGS), days: {} };
+      const keepKey = (state.settings && state.settings.geminiKey) || '';
+      state = { settings: Object.assign({}, DEFAULT_SETTINGS, { geminiKey: keepKey }), days: {}, custom: [], ai: [] };
       save();
       applyTheme();
       applyLang();
@@ -2351,6 +2540,9 @@ function bindEvents() {
 
   $('sheetBackdrop').addEventListener('click', (ev) => {
     if (ev.target === $('sheetBackdrop')) closeSheet();
+  });
+  $('sheet').addEventListener('click', (ev) => {
+    if (typeof ui.sheetHandler === 'function') ui.sheetHandler(ev);
   });
 
   document.addEventListener('keydown', (ev) => {
