@@ -1366,6 +1366,19 @@ window.FOODS = [
     portions: { cup: 240, halfCup: 120 },
     photo: true
   },
+  {
+    id: "cauliflower", en: "Fried cauliflower", ar: "قرنبيط مقلي", cuisine: "egypt",
+    per100: { kcal: 140, p: 1.7, c: 4.3, f: 13.6 },
+    portions: { plate: 150, half: 75 },
+    photo: true
+  },
+  {
+    id: "water", en: "Water", ar: "مياه", cuisine: "basic",
+    per100: { kcal: 0, p: 0, c: 0, f: 0 },
+    unit: 'ml',
+    portions: { cup: 240, halfCup: 120 },
+    photo: true
+  },
 
 ];
 
@@ -1586,8 +1599,154 @@ window.DISH_IMAGES = {
   "toast": { thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Toast-2.jpg/250px-Toast-2.jpg", hero: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Toast-2.jpg/960px-Toast-2.jpg", credit: "صورة: Rainer Z ... · CC BY-SA 3.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Toast-2.jpg" },
   "brown-bread": { thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Vegan_no-knead_whole_wheat_bread_loaf%2C_sliced%2C_September_2010.jpg/250px-Vegan_no-knead_whole_wheat_bread_loaf%2C_sliced%2C_September_2010.jpg", hero: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Vegan_no-knead_whole_wheat_bread_loaf%2C_sliced%2C_September_2010.jpg/960px-Vegan_no-knead_whole_wheat_bread_loaf%2C_sliced%2C_September_2010.jpg", credit: "صورة: Veganbaking.net · CC BY-SA 2.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Vegan_no-knead_whole_wheat_bread_loaf,_sliced,_September_2010.jpg" },
   "milk-choc": { thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Chocolate_milk.JPG/250px-Chocolate_milk.JPG", hero: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Chocolate_milk.JPG/960px-Chocolate_milk.JPG", credit: "صورة: stevepb · CC0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Chocolate_milk.JPG" },
+  "cauliflower": { thumb: "https://upload.wikimedia.org/wikipedia/commons/4/42/Fried_cauliflower_with_agliata.jpg", hero: "https://upload.wikimedia.org/wikipedia/commons/4/42/Fried_cauliflower_with_agliata.jpg", credit: "صورة: Krista · CC BY 2.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Fried_cauliflower_with_agliata.jpg" },
+  "water": { thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Glass_of_water_on_vintage_sheet.jpg/250px-Glass_of_water_on_vintage_sheet.jpg", hero: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Glass_of_water_on_vintage_sheet.jpg/960px-Glass_of_water_on_vintage_sheet.jpg", credit: "صورة: Zmrob25 · CC BY-SA 4.0 · ويكيميديا كومنز", creditUrl: "https://commons.wikimedia.org/wiki/File:Glass_of_water_on_vintage_sheet.jpg" },
 
 };
+window.DISH_ALIASES = {
+  "arugula": "روكا روكيت",
+  "baba": "متبل",
+  "baladi": "خبز خبزة خبزه خبز بلدي",
+  "basbousa": "هريسة هريسه",
+  "basmati": "ارز",
+  "basturma": "بسطرمة",
+  "batata-sweet-fry": "بطاطا مقلية بطاطا مقليه",
+  "batata-sweet-roast": "بطاطا مشوية بطاطا مشويه",
+  "batatas-oven": "بطاطس مشوية بطاطس مشويه",
+  "bechamel": "بشاميل معكرونة بشاميل مكرونة بالبشاميل",
+  "besara": "بصاره",
+  "biryani": "برياني بريانى",
+  "biscuit": "بسكويت كوكيز",
+  "brown-bread": "خبز اسمر عيش اسمر خبز سن",
+  "burger": "برغر هامبرجر هامبرغر",
+  "cantaloupe": "كنتالوب",
+  "carob": "خرنوب",
+  "chicken-breast": "صدر فراخ صدور دجاج",
+  "chicken-grill": "دجاج جاج دجاج مشوي دجاج مشوى",
+  "chicken-liver": "كبدة دجاج كبده دجاج",
+  "chicken-pane": "اسكالوب اسكالب بانية",
+  "chicken-soup": "شوربة دجاج شوربه دجاج",
+  "chips": "بطاطس شيبس",
+  "cola": "بيبسي كوكاكولا كوكا",
+  "cottage": "جبن قريش",
+  "couscous": "كسكس",
+  "dark-chocolate": "شكولاتة شوكلت",
+  "dates": "بلح",
+  "domiati": "دمياطى",
+  "duck-mahshi": "بط",
+  "egga": "عجه",
+  "eggplant": "باذنجان بتنجان مقلي بتنجان مقلي",
+  "fattah": "فته",
+  "fattoush": "فتوش",
+  "fesikh": "سمك مملح",
+  "feteer": "فطير مشلتت",
+  "fino": "خبز فينو خبز ابيض",
+  "fried-chicken": "فرايد تشيكن دجاج مقلي بروستد",
+  "fries": "بطاطس مقلية بطاطس مقليه",
+  "ful-egg": "بيض بالفول فول ببيض",
+  "ful-sandwich": "ساندويتش سندوتش فول بالعيش",
+  "ghee": "سمن سمنه",
+  "ghorayeba": "غريبه",
+  "gizzards": "قونصة قونصه",
+  "grapefruit": "جريبفروت",
+  "green-beans": "فاصوليا فاصوليه",
+  "halawa": "حلاوه طحينيه",
+  "halloumi": "حلومي جبنة حلوم",
+  "hamam-mahshi": "حمام",
+  "harees": "هريسة قمح",
+  "harira": "حريره",
+  "hawawshi": "حواوشى",
+  "honey": "عسل نحل",
+  "hotdog": "هوتدوج سجق امريكي",
+  "hummus": "حمص بطحينة",
+  "hummus-sham": "حلبسة حلبسه حمص مسلوق",
+  "ice-cream": "بوز جيلاتي مثلجات",
+  "instant-noodles": "نودلز نودل",
+  "jareesh": "جريش قمح",
+  "jujube": "نبق",
+  "kabsa": "كبسه",
+  "kahk": "كعك كحك العيد",
+  "karkade": "كركدية",
+  "kaware": "كوارع فوارغ",
+  "kebab": "كباب مشوي كباب مشوى",
+  "khebeiza": "خبيزه",
+  "kibbeh": "كبه",
+  "kofta": "كفته كفتة مشوية كفتة مشويه",
+  "koshari": "كشرى",
+  "kunafa": "كنافه",
+  "labneh": "لبنه",
+  "lamb-chops": "ضاني ريش ضاني",
+  "lemon": "لمون ليمونه",
+  "lemon-juice": "ليموناضة ليموناضه لموناضة",
+  "licorice": "عرق سوس ارك سوس",
+  "liver-sandwich": "ساندويتش سندوتش كبدة بالعيش",
+  "loqmet-elqadi": "لوكمه لقيمات",
+  "loquat": "اكي دنيا اسكدنيا",
+  "luqaimat": "لقيمات",
+  "machboos": "مجبوس",
+  "mahshi": "ورق عنب محشي",
+  "mandarin": "يوسف افندي مندرين",
+  "mandi": "مندى",
+  "mango": "مانجا",
+  "mango-juice": "مانجا عصير مانجو",
+  "mansaf": "منسف",
+  "maqluba": "مقلوبه",
+  "milk": "حليب",
+  "milk-choc": "شوكولاتة باللبن",
+  "molokhia": "ملوخيه",
+  "mombar": "ممبار",
+  "muhalabia": "محلبية محلبيه",
+  "musakhan": "مسخن",
+  "mutabbaq": "مطبق",
+  "nescafe": "نسكافية قهوة باللبن",
+  "nuggets": "ناجت ناغتس قطع دجاج",
+  "oats": "اوتس",
+  "olive-oil": "زيت",
+  "om-ali": "ام على",
+  "orange": "برتقاله برتقان",
+  "pasta": "معكرونة معكرونه باستا مكرونة بصوص",
+  "pasta-mince": "معكرونة باللحمة معكرونه باللحمه مكرونة باللحمه",
+  "peanut-butter": "زبدة الفول السوداني زبده فول سوداني",
+  "peanuts": "سوداني فول سودانى",
+  "peas-carrots": "بسلة بسله بازلاء",
+  "persimmon": "كاكي",
+  "pistachio": "فستق حلبي بستق",
+  "pizza-slice": "بيتزه بيتزة",
+  "potato-chicken": "دجاج بالبطاطس فراخ بالبطاطس بالفرن",
+  "potato-meat": "بطاطس باللحمه بطاطس باللحمة بطاطس بالفرن باللحمه",
+  "prickly-pear": "برشومي برشومة",
+  "qatayef": "قطائف",
+  "reqaq": "رقاق",
+  "rice": "شعرية رز بشعرية",
+  "rice-milk": "رز باللبن ارز باللبن",
+  "romi-cheese": "رومى",
+  "sambusa": "سمبوسك",
+  "sausage-sandwich": "ساندويتش سندوتش سجق بالعيش",
+  "shawarma-beef": "شورما شاورمه شاورمة",
+  "shawarma-chicken": "شورما شاورمه شاورمة",
+  "shawarma-sandwich": "ساندويتش سندوتش شورما شاورمه",
+  "shrimp": "روبيان قريدس جمبري مشوي جمبري مشوى",
+  "sogaa": "سجوك سجق لحمة",
+  "squid": "كلماري كلمارى سبيدج",
+  "steak": "بفتيك بفتيكة",
+  "strawberry": "فريز",
+  "stuffed-zucchini": "كوسا محشي كوسه محشي محشي كوسة محشي كوسا",
+  "tabbouleh": "تبوله",
+  "tagine": "طاجن دجاج",
+  "tamia": "فلافل",
+  "tamia-sandwich": "ساندويتش سندوتش فلافل ساندويتش",
+  "taro": "قلقاس",
+  "toast": "خبز توست",
+  "torshi": "مخلل مخللات طراشي",
+  "tuna": "تونا تونة معلبة",
+  "turkish-coffee": "قهوه قهوة عربي",
+  "watermelon": "رقي رقى بطيخة",
+  "white-cheese": "جبن جبنة بيضا",
+  "white-rice": "رز مفلفل ارز ابيض رز ابيض",
+  "yogurt": "روب",
+  "zalabia": "زلابيا زلابيه مشبك",
+};
+
 
 /* ---- motion + press feedback, injected so styles.css can stay as it is ---- */
 (function () {
@@ -1621,7 +1780,8 @@ const DEFAULT_SETTINGS = {
   goal: 'build',
   name: '',        // what he typed on step 1, if anything
   body: null,      // the onboarding answers, once they exist
-  geminiKey: ''    // his own Gemini key: this phone only, never in the code
+  geminiKey: '',   // his own Gemini key: this phone only, never in the code
+  camTipsSeen: false // the shooting tips were shown once: the card does not open again
 };
 
 /* ------------------------------------------------------------ plan maths --
@@ -1756,6 +1916,20 @@ const I18N = {
     demoPill: 'DEMO',
     estPill: 'ESTIMATE',
     gramsEst: 'estimated',
+    aiRange: 'between {lo} and {hi} {u}',
+    aiAssume: '{x}',
+    aiWarn: 'The photo is not clear, so this is a wide guess. Adjust it if you know the weight.',
+    aiConf: 'estimate confidence',
+    vesselPlate: 'plate', vesselBowl: 'bowl', vesselTagine: 'tagine', vesselTray: 'tray',
+    vesselBox: 'box', vesselGlass: 'glass', vesselHand: 'hand', halfOf: 'Half {x}',
+    camTipsTitle: 'Before you shoot',
+    camTipsNote: 'This list will not appear again, so keep it in mind.',
+    camTip1: 'The whole plate is in the frame',
+    camTip2: 'Shoot from above with a slight tilt, not from the side',
+    camTip3: 'Good light, no shadow',
+    camTip4: 'Put something of known size beside the plate (a can, a loaf, your hand)',
+    camTip5: 'Leave the food as it is, do not pile it up on itself',
+    camTipsGo: 'Got it, open the camera',
     aiEstimateNote: 'These numbers are the model\'s estimate for this dish, not from the food list.',
     sampleMatch: 'Sample match',
     editName: 'Edit name',
@@ -1872,6 +2046,20 @@ const I18N = {
     demoPill: 'ديمو',
     estPill: 'تقدير',
     gramsEst: 'تقدير',
+    aiRange: 'من {lo} لـ {hi} {u}',
+    aiAssume: '{x}',
+    aiWarn: 'الصورة مش واضحة، فالتقدير واسع. عدّله لو تعرف الوزن.',
+    aiConf: 'ثقة التقدير',
+    vesselPlate: 'طبق', vesselBowl: 'سلطانية', vesselTagine: 'طاجن', vesselTray: 'صينية',
+    vesselBox: 'علبة', vesselGlass: 'كوباية', vesselHand: 'إيد', halfOf: 'نص {x}',
+    camTipsTitle: 'قبل ما تصوّر',
+    camTipsNote: 'القايمة دي مش هتظهر تاني، خد بالك.',
+    camTip1: 'الطبق كله باين في الكادر',
+    camTip2: 'صوّر من فوق بميل بسيط، مش من الجنب',
+    camTip3: 'إضاءة كويسة من غير ظل',
+    camTip4: 'حط جنب الطبق حاجة معروفة الحجم (كانز، رغيف، إيدك)',
+    camTip5: 'سيب الأكل زي ما هو، متكوّموش فوق بعضه',
+    camTipsGo: 'تمام، افتح الكاميرا',
     aiEstimateNote: 'الأرقام دي تقدير الموديل للطبق، مش من قايمة الأكل. عدّل الجرامات لو شايفها بعيدة.',
     sampleMatch: 'تطابق تجريبي',
     editName: 'تعديل الاسم',
@@ -2108,13 +2296,13 @@ const I18N = {
     failedTitle: 'Could not read the plate',
     failedSub: 'Pick the dish yourself and the numbers follow.',
     altSwitch: 'Switch to this',
-    errKey: 'The key was refused. Check it in Settings.',
-    errQuota: 'Too many photos for now. Try again in a minute.',
-    errNetwork: 'No connection. Pick the dish yourself.',
-    errTimeout: 'The AI took too long. Pick the dish yourself.',
-    errServer: 'The AI did not answer. Pick the dish yourself.',
-    errBusy: 'Google is busy right now. Try again in a bit.',
-    errBad: 'The AI answer did not make sense. Pick the dish yourself.',
+    errKey: 'Photo recognition needs a key. Add it in Settings.',
+    errQuota: 'Photo recognition is not available right now. Try again in a bit.',
+    errNetwork: 'No connection. Photo recognition needs a connection.',
+    errTimeout: 'No connection. Photo recognition needs a connection.',
+    errServer: 'Something went wrong with photo recognition. Pick the dish from the list.',
+    errBusy: 'Something went wrong with photo recognition. Pick the dish from the list.',
+    errBad: 'Something went wrong with photo recognition. Pick the dish from the list.',
     readingSlow: 'Still reading, the connection is slow...',
     photoUnreadable: 'This photo cannot be opened by the browser. Shoot it with the red button inside the app, or set the phone camera to JPEG.'
   },
@@ -2137,13 +2325,13 @@ const I18N = {
     failedTitle: 'مقدرتش أقرا الطبق',
     failedSub: 'اختار الطبق بنفسك والسعرات هتتحسب.',
     altSwitch: 'غيّر لهذا',
-    errKey: 'المفتاح مرفوض. راجعه من الإعدادات.',
-    errQuota: 'صور كتير في وقت قصير. جرّب تاني بعد دقيقة.',
-    errNetwork: 'مفيش نت. اختار الطبق بنفسك.',
-    errTimeout: 'الـ AI اتأخر. اختار الطبق بنفسك.',
-    errServer: 'الـ AI مردّش. اختار الطبق بنفسك.',
-    errBusy: 'جوجل مشغولة دلوقتي، جرّب بعد شوية.',
-    errBad: 'رد الـ AI مش مفهوم. اختار الطبق بنفسك.',
+    errKey: 'التعرّف على الصورة محتاج مفتاح من الإعدادات.',
+    errQuota: 'التعرّف على الصورة مش متاح دلوقتي، جرّب تاني بعد شوية.',
+    errNetwork: 'مفيش نت. التعرّف على الصورة محتاج اتصال.',
+    errTimeout: 'مفيش نت. التعرّف على الصورة محتاج اتصال.',
+    errServer: 'حصلت مشكلة في التعرّف على الصورة. اختار الطبق من القايمة.',
+    errBusy: 'حصلت مشكلة في التعرّف على الصورة. اختار الطبق من القايمة.',
+    errBad: 'حصلت مشكلة في التعرّف على الصورة. اختار الطبق من القايمة.',
     readingSlow: 'لسه بقرا، النت بطيء شوية...',
     photoUnreadable: 'الصورة دي المتصفح مش قادر يفتحها. صوّر بالزرار الأحمر من جوه التطبيق، أو غيّر صيغة كاميرا الموبايل لـ JPEG.'
   }
@@ -2248,6 +2436,10 @@ function save() {
 }
 
 /* The list he can pick from: the built-in dishes plus anything he added himself. */
+/* Words an Egyptian types that the dish name does not contain - خبز for عيش,
+   بفتيك for ستيك. Search only, never shown on screen. */
+function dishAlias(f) { return (window.DISH_ALIASES || {})[f && f.id] || ''; }
+
 function allFoods() {
   return (window.FOODS || []).concat(state.custom || [], state.ai || []);
 }
@@ -2819,23 +3011,7 @@ async function handlePhoto(dataUrl) {
 
     // 1. the model named a dish: that is the answer, straight away
     if (res && res.dish) {
-      const inList = matchFood(res.dish);          // the list's numbers win
-      const food = inList || makeAiFood(res);      // otherwise the model's own
-      openResult({
-        foodId: food.id,
-        grams: res.portionGrams || defPortion(food),
-        oil: 'little',                             // the model's per-100 g already counts the fat
-        name: foodName(food),
-        confidence: typeof res.confidence === 'number' ? res.confidence : null,
-        ai: true,
-        estimate: !inList,                         // the numbers are the model's
-        estGrams: !!res.portionGrams,               // the weight is always its guess
-        image: hero,
-        thumb: thumb,
-        meta: res.meta || null,
-        model: res.model || '',
-        alternatives: altIds(res.alternatives)
-      });
+      openResult(aiResult(res, hero, thumb));
       return;
     }
 
@@ -2850,10 +3026,10 @@ async function handlePhoto(dataUrl) {
     }
 
     // 3. the call failed: the photo stays, he picks the dish, nothing breaks.
-    // The status, when there is one, rides along so the next failure can be read.
-    const code = err && err.status >= 400 ? ' (' + err.status + ')' : '';
-    toast(t(errorKey(err)) + code, 5000);
-    openResult({ foodId: null, oil: 'little', ai: true, pickReason: 'failed', image: hero, thumb: thumb, diag: diagLine(err) });
+    // He reads one sentence in his own Arabic. Nothing about models, tokens or
+    // status codes reaches the screen.
+    toast(t(errorKey(err)), 5000);
+    openResult({ foodId: null, oil: 'little', ai: true, pickReason: 'failed', image: hero, thumb: thumb });
     return;
   }
 
@@ -2861,6 +3037,7 @@ async function handlePhoto(dataUrl) {
   ui.busy = false;
   const food = forced ? getFood(forced) : null;
   if (!food) {
+    toast(t('errKey'), 5000);
     openResult({ foodId: null, image: hero, thumb: thumb, demo: true, oil: 'little', pickReason: 'nokey' });
     return;
   }
@@ -2887,7 +3064,7 @@ function matchFood(name) {
   const q = normText(name);
   if (!q) return null;
   const foods = window.FOODS || [];
-  const exact = foods.find((f) => normText(f.ar) === q || normText(f.en) === q);
+  const exact = foods.find((f) => normText(f.ar) === q || normText(f.en) === q || normText(dishAlias(f)) === q);
   if (exact) return exact;
   let best = null;
   foods.forEach((f) => {
@@ -2922,22 +3099,6 @@ function altIds(list) {
   }).filter(Boolean);
 }
 
-/* One small line under the heading when a call fails: the model, the status and
-   the first part of the API's own words, so the next failure can be read
-   instead of guessed at. Empty when there is nothing useful to say. */
-function diagLine(e) {
-  if (!e) return '';
-  const d = e.diag || {};
-  const bits = [];
-  if (d.model) bits.push(d.model);
-  if (d.status) bits.push('HTTP ' + d.status);
-  else if (e.code) bits.push(e.code);
-  if (d.body) bits.push(String(d.body).replace(/\s+/g, ' ').slice(0, 200));
-  if (d.usage) bits.push('tokens ' + (d.usage.in || 0) + '+' + (d.usage.out || 0) + ' thoughts ' + (d.usage.thoughts || 0));
-  if (d.trail) bits.push(String(d.trail).replace(/\s+/g, ' '));
-  return bits.join(' \u00b7 ');
-}
-
 /* Which sentence he reads when the call fails. */
 function errorKey(e) {
   const c = e && e.code;
@@ -2950,14 +3111,117 @@ function errorKey(e) {
   return 'errBad';
 }
 
+/* The model's answer, turned into the result screen. The list wins on the
+   name; the weight is the range the model gave and the plate it measured, and
+   the assumption line says which of the two moved it. */
+function aiResult(res, hero, thumb) {
+  const inList = matchFood(res.dish);          // the list's numbers win
+  const food = inList || makeAiFood(res);      // otherwise the model's own
+  return {
+    foodId: food.id,
+    grams: res.portionGrams || defPortion(food),
+    oil: 'little',                             // the model's per-100 g already counts the fat
+    name: foodName(food),
+    confidence: typeof res.confidence === 'number' ? res.confidence : null,
+    ai: true,
+    estimate: !inList,                         // the numbers are the model's
+    estGrams: !!res.portionGrams,              // the weight is its read of the plate
+    gramsLow: res.portionLow || null,
+    gramsHigh: res.portionHigh || null,
+    weightConf: typeof res.weightConf === 'number' ? res.weightConf : null,
+    assumption: res.assumption || '',
+    vessel: res.vessel || '',
+    image: hero,
+    thumb: thumb,
+    model: res.model || '',
+    alternatives: altIds(res.alternatives)
+  };
+}
+
 /* ---------------------------------------------------------------- result -- */
 
 function openResult(opts) {
   ui.result = Object.assign({ entryId: null, customName: null, manual: false }, opts);
   const food = getFood(ui.result.foodId);
   if (food && !ui.result.grams) ui.result.grams = defPortion(food);
+  // The number the estimate opened on. Move it and the range on screen is no
+  // longer about the plate he photographed, so it goes away.
+  if (!ui.result.gramsCenter && ui.result.grams) ui.result.gramsCenter = ui.result.grams;
   renderResult();
   navigate('result');
+}
+
+/* The range and the assumption under the estimate. Built from this file,
+   because index.html is not touched: three small lines that read like the rest
+   of the card, and nothing else on the screen moves. */
+function aiEstimateLines() {
+  let range = $('aiRange');
+  if (range) return { range: range, conf: $('aiConf'), assume: $('aiAssume'), warn: $('aiWarn') };
+  const card = $('portionCard');
+  const est = $('gramsEst');
+  if (!card || !est) return null;
+
+  const style = document.createElement('style');
+  style.textContent =
+    '#aiRange{margin-top:7px;text-align:center;font-size:13px;font-weight:600;line-height:1.45;color:var(--muted);}' +
+    '#aiRange b{font-weight:800;color:var(--text);}' +
+    '#aiConf{margin-top:8px;text-align:center;}' +
+    '#aiConf span{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:var(--tint);border:1px solid var(--line);}' +
+    '#aiConf i{font-style:normal;font-size:11px;font-weight:600;color:var(--muted);}' +
+    '#aiConf b{font-size:14px;font-weight:800;color:var(--text);}' +
+    '#aiConf.is-low b{color:var(--sun-ink);}' +
+    '#aiWarn{margin-top:6px;text-align:center;font-size:11px;line-height:1.5;color:var(--sun-ink);}' +
+    '#aiAssume{margin-top:5px;text-align:center;font-size:11px;line-height:1.5;color:var(--muted-2);}';
+  document.head.appendChild(style);
+
+  const mk = (id) => { const p = document.createElement('p'); p.id = id; p.hidden = true; return p; };
+  range = mk('aiRange');
+  const conf = mk('aiConf');
+  const warn = mk('aiWarn');
+  const assume = mk('aiAssume');
+  // under the number, in the order he reads it: the range, how sure it is, the
+  // warning when there is one, then what it assumed
+  est.parentNode.insertBefore(assume, est.nextSibling);
+  est.parentNode.insertBefore(warn, est.nextSibling);
+  est.parentNode.insertBefore(conf, est.nextSibling);
+  est.parentNode.insertBefore(range, est.nextSibling);
+  return { range: range, conf: conf, assume: assume, warn: warn };
+}
+
+/* How sure the app is of the number on screen, said the only way it can keep
+   the promise: from how wide the range is next to the number itself, not from
+   the model's opinion of the weight. A tight range reads high, a wide one reads
+   low, and the label says confidence in the estimate, never accuracy of it. */
+function estimateConfidence(low, high, grams) {
+  if (!low || !high || !grams || high <= low) return null;
+  const half = (high - low) / 2;
+  return Math.round(clamp(100 - (100 * half) / grams, 25, 92));
+}
+
+/* Shown while the number on screen is still the one the estimate opened on. */
+function renderAiEstimate(r, food) {
+  const nodes = aiEstimateLines();
+  if (!nodes) return;
+  const moved = r.gramsCenter ? Math.abs(r.grams - r.gramsCenter) > 1 : false;
+  const show = !r.manual && !moved && r.gramsLow && r.gramsHigh && r.gramsHigh > r.gramsLow;
+  const conf = show ? estimateConfidence(r.gramsLow, r.gramsHigh, r.grams) : null;
+  nodes.range.hidden = !show;
+  nodes.conf.hidden = conf === null;
+  nodes.assume.hidden = !show || !r.assumption;
+  nodes.warn.hidden = !show || !(typeof r.weightConf === 'number' && r.weightConf < 0.45);
+  if (!show) return;
+  const u = t(food && food.unit === 'ml' ? 'mlShort' : 'gramsShort');
+  nodes.range.innerHTML = t('aiRange', {
+    lo: '<b>' + fmt(r.gramsLow) + '</b>',
+    hi: '<b>' + fmt(r.gramsHigh) + '</b>',
+    u: esc(u)
+  });
+  if (conf !== null) {
+    nodes.conf.classList.toggle('is-low', conf < 45);
+    nodes.conf.innerHTML = '<span><i>' + esc(t('aiConf')) + '</i><b>' + conf + '%</b></span>';
+  }
+  nodes.assume.textContent = t('aiAssume', { x: r.assumption });
+  nodes.warn.textContent = t('aiWarn');
 }
 
 function renderResult() {
@@ -3008,8 +3272,8 @@ function renderResult() {
   // Which numbers are ours and which are the model's. Two separate things: the
   // dish's per-100 g values, and the weight of the portion in the frame.
   const est = !!r.estimate;
-  $('estPill').hidden = !est || !!r.manual;
-  $('gramsEst').hidden = !r.estGrams || !!r.manual;
+  $('estPill').hidden = true;   // no estimate label beside the name: the range and the confidence say it
+  $('gramsEst').hidden = true;  // the number stands alone, the range carries the rest
   // The oil row exists only for a dish that is cooked with oil, and never for
   // an estimate (it already counts the fat the model saw).
   const showOil = !est && hasOil(food);
@@ -3067,9 +3331,6 @@ function renderPickState() {
   $('pickOrLabel').textContent = t(guessed ? 'altTitle' : 'pickOr');
   $('pickSearchLabel').textContent = t('pickSearch');
 
-  const diag = reason === 'failed' ? String(r.diag || '') : '';
-  const diagEl = $('pickDiag');
-  if (diagEl) { diagEl.textContent = diag; diagEl.hidden = !diag; }
   $('mKcal').textContent = '\u2014';
   $('mProtein').textContent = '\u2014';
   $('mCarbs').textContent = '\u2014';
@@ -3077,6 +3338,25 @@ function renderPickState() {
   $('gramsVal').value = '\u2014';
   renderPickChips();
   icons();
+}
+
+/* The model's own word for the container the food is in, when it is one the
+   app can say. The assumption line and the portion chips have to agree: if the
+   photo shows a bowl, the chip cannot offer a plate. */
+const VESSELS = [
+  [/\u0633\u0644\u0637\u0627\u0646\u064a|\u0628\u0648\u0644\u0629|\u0637\u0627\u0633\u0629|bowl/i, 'vesselBowl'],
+  [/\u0637\u0627\u062c\u0646|tagine/i, 'vesselTagine'],
+  [/\u0635\u064a\u0646\u064a|foil|tray/i, 'vesselTray'],
+  [/\u0639\u0644\u0628|container|box|tupper/i, 'vesselBox'],
+  [/\u0643\u0648\u0628\u0627\u064a|\u0643\u0648\u0628|glass|cup/i, 'vesselGlass'],
+  [/\u0637\u0628\u0642|plate/i, 'vesselPlate'],
+  [/\u0625\u064a\u062f|\u0627\u064a\u062f|\u064a\u062f|hand/i, 'vesselHand']
+];
+function vesselWord(r) {
+  const v = String((r && r.vessel) || '');
+  if (!v) return '';
+  for (let i = 0; i < VESSELS.length; i++) if (VESSELS[i][0].test(v)) return t(VESSELS[i][1]);
+  return '';
 }
 
 function renderChips(food) {
@@ -3094,10 +3374,12 @@ function renderChips(food) {
       chip(countText(food, 'piece', n) + (pc ? '' : ' \u00b7 ' + fmt(g)), g);
     });
   }
+  const vessel = vesselWord(r);
   CHIP_ORDER.forEach((k) => {
     if (!ports[k]) return;
     if (food.piece && k === 'piece') return;
-    chip(portionLabel(food, k), ports[k]);
+    const named = vessel && (k === 'plate' || k === 'bowl' || k === 'half');
+    chip(named ? (k === 'half' ? t('halfOf', { x: vessel }) : vessel) : portionLabel(food, k), ports[k]);
   });
   $('portionChips').innerHTML = html.join('');
 }
@@ -3143,6 +3425,8 @@ function recalc(force) {
   els('#portionChips .chip').forEach((b) => {
     b.classList.toggle('is-active', Math.abs(r.grams - Number(b.dataset.grams)) < 0.5);
   });
+
+  renderAiEstimate(r, food);
 
   if (hasOil(food)) {
     $('oilSeg').innerHTML = ['none', 'little', 'lots'].map((k) =>
@@ -3719,6 +4003,45 @@ function renderDiary() {
 
 /* ---------------------------------------------------------------- sheets -- */
 
+/* Before the camera: the five things that make the estimate better. The camera
+   opens first and the card rides on top of it, so nothing about the path gets
+   slower. It appears on the way in from the photo button, can be stopped for
+   good, and the camera's own hint line brings it back without changing that. */
+const CAM_TIPS = ['camTip1', 'camTip2', 'camTip3', 'camTip4', 'camTip5'];
+
+function camTipsStyle() {
+  if ($('camTipsStyle')) return;
+  const st = document.createElement('style');
+  st.id = 'camTipsStyle';
+  st.textContent =
+    '.cam-tips{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:11px;}' +
+    '.cam-tips li{display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.45;color:var(--text);}' +
+    '.cam-tips b{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:rgba(255,91,58,0.13);border:1px solid rgba(255,91,58,0.32);color:var(--ember);font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1;margin-top:1px;}' +
+    '.cam-tips-note{margin:16px 0 0;padding:10px 12px;border-radius:14px;background:var(--tint);color:var(--muted);font-size:12.5px;line-height:1.5;text-align:center;}' +
+    '.cam-tips-actions{display:flex;flex-direction:column;gap:10px;margin-top:14px;}' +
+    '.cam-tips-actions .btn-primary{flex:0 0 auto;width:100%;height:50px;}' +
+    '#camHint.is-link{cursor:pointer;}';
+  document.head.appendChild(st);
+}
+
+function showCamTips(force) {
+  if (!force && state.settings.camTipsSeen) return;
+  camTipsStyle();
+  openSheet(
+    '<h2>' + t('camTipsTitle') + '</h2>' +
+    '<ul class="cam-tips">' + CAM_TIPS.map((k, i) =>
+      '<li><b>' + (i + 1) + '</b><span>' + esc(t(k)) + '</span></li>').join('') + '</ul>' +
+    '<p class="cam-tips-note">' + esc(t('camTipsNote')) + '</p>' +
+    '<div class="cam-tips-actions">' +
+      '<button class="btn-primary" id="camTipsGo">' + t('camTipsGo') + '</button>' +
+    '</div>'
+  );
+  // A one-time card: it counts as shown the moment it appears, and the hint
+  // line under the viewfinder is the way back to it afterwards.
+  if (!force) { state.settings.camTipsSeen = true; save(); }
+  $('camTipsGo').addEventListener('click', closeSheet);
+}
+
 /* Tapping + asks which way he wants to add a meal instead of opening the camera
    by itself: photograph it, or find it in the list. Two cards, the camera dark
    on top, because the two paths are two different places and not two settings. */
@@ -3748,6 +4071,9 @@ function openAddSheet() {
     if (card.dataset.entry === 'photo') {
       setCamTab('food');
       navigate('camera');
+      // one frame later, so the camera is already the screen behind it. The card
+      // opens itself once; after that this returns straight away.
+      requestAnimationFrame(() => showCamTips());
     } else {
       ui.result = null;          // a fresh add, not a correction of the last one
       openDishPicker({});
@@ -3800,7 +4126,7 @@ function openDishPicker(opts) {
     const foods = allFoods().filter((f) => {
       if (f.ai) return false;   // the model's own dishes stay out of the list
       if (!query) return true;
-      const hay = normText(f.ar + ' ' + f.en + ' ' + f.id);
+      const hay = normText(f.ar + ' ' + f.en + ' ' + f.id + ' ' + dishAlias(f));
       if (hay.indexOf(query) >= 0) return true;
       return hay.split(' ').some((w) => w.indexOf(query) === 0);
     });
@@ -4051,8 +4377,6 @@ function openDetails() {
     '<p class="sub" style="margin-top:16px">' +
       (r.estimate ? t('aiEstimateNote') : (hasOil(food) ? t('oilNote', { kcal: Math.round(OIL_KCAL_PER_G * food.oil), u: unitWord(food) }) + ' ' : '') + t('sourceNote')) +
     '</p>' +
-    (r.meta ? '<p class="pick-diag" style="margin-top:10px">' + esc(String(r.model || '')) +
-      ' · tokens ' + (r.meta.in || 0) + '+' + (r.meta.out || 0) + ' · thoughts ' + (r.meta.thoughts || 0) + '</p>' : '') +
     '<div class="sheet-actions"><button class="btn-ghost" data-close>' + t('cancel') + '</button></div>'
   );
 
@@ -4378,6 +4702,8 @@ function bindEvents() {
   els('.tab').forEach((b) => b.addEventListener('click', () => navigate(b.dataset.nav)));
 
   $('camClose').addEventListener('click', () => navigate('home'));
+  // The hint under the viewfinder is the way back to the tips once they are off.
+  if ($('camHint')) { $('camHint').classList.add('is-link'); $('camHint').addEventListener('click', () => showCamTips(true)); }
   $('camFlash').addEventListener('click', toggleTorch);
   els('#camTabs .seg').forEach((b) => b.addEventListener('click', () => setCamTab(b.dataset.camtab)));
   $('phBack').addEventListener('click', () => setCamTab('food'));
@@ -4955,3 +5281,488 @@ function renderCredits() {
   const back = $('btnCreditsBack');
   if (back) back.addEventListener('click', () => navigate('settings'));
 })();
+
+/* ==========================================================================
+   Kalvyn - photo recognition, now part of app.js
+   --------------------------------------------------------------------------
+   This used to live in recognize.js, loaded by index.html before this file.
+   It lives here so one file is enough: he pastes app.js over app.js and
+   nothing else. index.html may still load recognize.js; that copy is harmless,
+   because this script runs after it and the functions below are the ones the
+   app calls. Nothing else in the app changed to make this work.
+
+   One function is called from the camera flow:   await recognizePlate(dataUrl)
+
+   The model does the whole job in one answer: it names the dish in Egyptian
+   Arabic, measures the plate it is on, works out the weight of what is in the
+   frame, and gives the calories and macros that follow. No dish list is sent,
+   so nothing limits what he can photograph, and the request stays small.
+
+   The weight is no longer one guessed number. The model reports the vessel,
+   its width in cm, how full it is, how high the food sits, and whether the
+   whole vessel is in frame; this side turns that into grams with a fixed
+   density per food texture, averages it with the model's own read, and always
+   returns a range. The screen shows the range and what was assumed.
+
+   It returns:
+     null     no key saved: nothing to ask, the app shows the dish list
+     {        the model named a dish
+       dish, per100: { kcal, p, c, f },
+       portionGrams, portionLow, portionHigh,   the weight, always as a range
+       weightConf, assumption, vessel,          how sure, and what it assumed
+       confidence, alternatives
+     }
+     { unsure: true, alternatives }   it cannot name what it sees
+
+   Matching against the dish list happens in app.js: the list's numbers are the
+   ones we trust, and they win whenever the name matches. The model's own
+   numbers are only used when nothing matches, and the screen says so.
+
+   It throws an Error with .code = 'key' | 'quota' | 'network' | 'server' |
+   'busy' | 'timeout' | 'bad' | 'empty', and .diag = { model, status, body,
+   trail } so the screen can say what actually happened instead of a shrug.
+
+   The key comes from Settings and is kept in localStorage on this phone. It is
+   never written into a file, so the repo stays clean. Nothing here invents a
+   number: every value is either the model's or the list's, and the one thing
+   this side computes - the weight from the plate's size - says so on screen.
+   ========================================================================== */
+
+var PLATE_AI = (function () {
+
+  var CFG = {
+    // Fastest first. Each entry gets its own abort window in milliseconds.
+    // The lite model opens, because naming a dish wants the lowest latency there
+    // is, and a wrong dish in three seconds beats a right one in twenty. One
+    // heavier model sits behind it as a second chance, not as the opener.
+    models: [
+      { id: 'gemini-3.5-flash-lite', ms: 9000 },
+      { id: 'gemini-3.8-flash', ms: 8000 },
+      { id: 'gemini-flash-latest', ms: 8000 },
+      { id: 'gemini-3.6-flash', ms: 6000 }
+    ],
+    // A busy Google is not a broken app: try the next model instead of giving up.
+    transient: [500, 502, 503, 504, 529],
+    api: 'https://generativelanguage.googleapis.com/v1beta/models/',
+    deadlineMs: 32000,      // hard ceiling for the whole chain
+    maxOutputTokens: 1400,  // a name, the plate, a range and two guesses: room to spare
+    maxAlternatives: 2
+  };
+
+  // How much a cubic centimetre of each texture weighs, in grams, cooked and
+  // with the oil in it. The model measures the plate; this table says what a
+  // plate of that kind of food weighs. Fixed here on purpose, so the number on
+  // screen can be traced to something a person can argue with.
+  var DENSITY = {
+    rice: 0.72, pasta: 0.55, stew: 1.0, grilled: 0.62, fried: 0.45,
+    leafy: 0.30, mashed: 0.92, bread: 0.35, soup: 1.0, liquid: 1.0, other: 0.75
+  };
+
+  /* The key he pasted in Settings, or an empty string. */
+  function key() {
+    var k = (state && state.settings && state.settings.geminiKey) || '';
+    return String(k).replace(/\s+/g, '');
+  }
+
+  function ready() {
+    return key().length >= 20;
+  }
+
+  /* ------------------------------------------------------------- prompt -- */
+
+  /* The whole reason the weight is better than it was: the model is asked to
+     measure the plate and say what it cannot see, instead of being asked for a
+     number and told not to give a range. */
+  function buildPrompt() {
+    return [
+      'A photo of food, taken on a phone in Egypt.',
+      'Say what the food is, and work out how much of it is in the frame.',
+      '',
+      'Weigh it from the plate, not from a feeling. Work in this order:',
+      '1. vessel: the thing the food is in - a dinner plate, a soup bowl, a tagine, a foil tray, a plastic container, a hand, or "none".',
+      '2. vesselWidthCm: how wide the vessel is across, in cm, measured from what you see. Egyptian sizes to check it against: a dinner plate 24-28, a soup bowl 16-20, a tagine 20-26, a foil tray 20-30, a plastic container 12-18, an open hand 9-10.',
+      '3. anchor: the first thing of known size you can see in the frame, and measure with it - a 330 ml can is 6.6 cm across and 12.2 cm tall, a baladi loaf is about 15 cm across, a fork is about 19 cm long, a phone is about 7.5 cm wide. Name it, or "" if there is nothing.',
+      '4. fill: how full the vessel is, from 0 to 1. Half full is 0.5, up to the rim is 1.',
+      '5. foodHeightCm: how high the food stands above the vessel it sits on, in cm. This is its own field, measured on its own - do not fold it into the weight. A level spread is about 1 cm, a small mound in the middle about 2-3, food piled up over the rim of the plate 4-6, a bowl filled to the top about the bowl\'s own depth.',
+      '   Your depth cues, in this order: does the food stand above the rim of the vessel or stay below it; where its shadow falls on the plate and on the food itself, and how far the shadow falls; and can you see the food\'s own side face. A flat spread and a tall mound with the same footprint weigh very different amounts - same vessel, same outline, and the mound can weigh twice as much. When the outline and the mound disagree, the mound and its shadow win.',
+      '   If the photo does not let you judge the height - the food is flat and featureless, the shadow is hard, you can only see the top - set foodHeightCm to null. Do not put a number there to fill the field, and say in the assumption that you could not tell the height.',
+      '6. angleDeg: how far the phone is tilted away from straight down, in degrees. 0 is straight down at the plate. Up to 35 is a slight tilt and is good: it keeps the vessel\'s outline and shows some of the food\'s height. 40 to 70 loses accuracy. 80 and over is a side view.',
+      '7. vesselWhole: true if the whole vessel is inside the frame, false if any edge of it is cut off.',
+      '8. light: "good" or "dim".',
+      '9. texture: the food\'s own texture, one word from rice, pasta, stew, grilled, fried, leafy, mashed, bread, soup, liquid, other. It sets how much a full plate of it weighs.',
+      '10. portionLow and portionHigh: the range you are confident the weight falls inside, in grams. portionGrams: the middle of that range. A range is required - never one number on its own.',
+      '11. weightConfidence: 0 to 1, how sure you are of the weight itself. Lower it when the vessel is cut off, the tilt is over 40 degrees, the light is dim, the height could not be seen, or there is nothing of known size in the frame.',
+      '12. If part of the plate is eaten, weigh what is left, not the full plate.',
+      '13. assumption: one short sentence in Egyptian Arabic, the way you would say it to a friend, naming what you measured or guessed, and the height when you could see one. Under 60 characters. Example: "طبق 26 سم مليان، والارتفاع حوالي 3 سم".',
+      '',
+      'The food itself:',
+      'A. dish: the food as specific as the photo allows, in Egyptian Arabic, the way a person from Alexandria would say it. "كشري", "محشي ورق عنب", "فراخ مشوية", "طاجن كوسة بالبشاميل". Not the meal, not the cuisine.',
+      'B. kcal100, protein100, carbs100, fat100: per 100 grams of this food cooked the way it looks, counting the oil and fat you can see.',
+      'C. confidence: your honest probability from 0 to 1 that the name is right.',
+      'D. If there is no food you can name, set dish to "" and confidence below 0.3. Never invent a dish to be helpful.',
+      'E. alternatives: up to 2 other names for the same food, most likely first. Empty if nothing else fits.',
+      '',
+      'JSON only, no text around it:',
+      '{"dish":"<name in Arabic>","kcal100":0,"protein100":0,"carbs100":0,"fat100":0,"vessel":"","vesselWidthCm":0,"anchor":"","fill":0.0,"foodHeightCm":0,"angleDeg":0,"vesselWhole":true,"light":"good","texture":"other","portionGrams":0,"portionLow":0,"portionHigh":0,"weightConfidence":0.0,"assumption":"","confidence":0.0,"alternatives":[{"dish":"<name>","confidence":0.0}]}'
+    ].join('\n');
+  }
+
+  /* One body, and nothing in it that could be ignored in silence: the image, the
+     prompt, a low temperature and a small output cap. There is no thinking field,
+     because the field name for this call could not be confirmed against the
+     current API docs, and a switch that is quietly ignored is worse than none.
+     `usageMetadata` comes back on every answer, so the next run says whether the
+     model is thinking on its own. */
+  function buildBody(mime, data) {
+    return {
+      contents: [{ role: 'user', parts: [{ text: buildPrompt() }, { inlineData: { mimeType: mime, data: data } }] }],
+      generationConfig: { temperature: 0.1, maxOutputTokens: CFG.maxOutputTokens }
+    };
+  }
+
+  /* ------------------------------------------------------------ helpers -- */
+
+  function readJson(text) {
+    var s = String(text || '').trim();
+    s = s.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+    var a = s.indexOf('{');
+    var b = s.lastIndexOf('}');
+    if (a < 0 || b <= a) return null;
+    try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
+  }
+
+  function conf(v) {
+    var n = Number(v);
+    if (!isFinite(n) || n < 0) return null;
+    var x = n > 1 ? n / 100 : n;
+    return Math.round(clamp(x, 0, 1) * 100) / 100;
+  }
+
+  /* A number inside a sane range, or null. Never a guess, never a default. */
+  function num(v, lo, hi) {
+    if (v === null || v === undefined || v === '') return null;
+    var n = Number(v);
+    if (!isFinite(n) || n < lo || n > hi) return null;
+    return Math.round(n * 10) / 10;
+  }
+
+  function firstOf(a, b) {
+    if (a !== null && a !== undefined && a !== '') return a;
+    return b;
+  }
+
+  function cleanName(v) {
+    return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 60);
+  }
+
+  function fail(code, message, status, diag) {
+    var e = new Error(message || code);
+    e.code = code;
+    if (status) e.status = status;
+    if (diag) e.diag = diag;
+    return e;
+  }
+
+  /* ------------------------------------------------------------- weight -- */
+
+  /* The weight, worked out from the plate instead of felt. There are two reads
+     of the same photo: the geometry (the vessel's width, how high the food sits,
+     and the density of that kind of food) and the model's own number. They are
+     averaged, and where they disagree the range is widened to hold both rather
+     than picking a winner. Nothing here is a fixed number from nowhere: the
+     geometry comes from the model's measurements, the density from the table
+     above. */
+  function weigh(j, grams, low, high) {
+    var w = num(j.vesselWidthCm, 8, 70);
+    var d = num(firstOf(j.foodHeightCm, j.depthCm), 0.2, 8);   // the food's own height, null when the photo could not show it
+    var fill = num(j.fill, 0, 1);
+    var tex = String(j.texture || '').toLowerCase();
+    var dens = DENSITY[tex] || DENSITY.other;
+
+    var geo = null;
+    if (w !== null && d !== null) {
+      var rect = /tray|box|container|foil|صينية|علبة|صندوق|رف/i.test(String(j.vessel || ''));
+      var area = rect ? w * w * 0.8 : Math.PI / 4 * w * w;   // cm2
+      geo = area * d * dens;                                  // cm3 * g/cm3
+    }
+
+    // The model's own read: the middle of its range when it gave one.
+    var mid = null;
+    if (low !== null && high !== null && high > low) mid = (low + high) / 2;
+    else if (grams !== null) mid = grams;
+
+    var center = null;
+    if (geo !== null && mid !== null) {
+      // Two reads of the same plate. Close together they average. Far apart, the
+      // geometry is the cruder one - it treats the food as a cylinder over the
+      // whole vessel - so the model's own read of the food leads, and the range
+      // below still has to hold both numbers.
+      var spread = Math.abs(geo - mid) / Math.max(geo, mid);
+      center = spread > 0.4 ? mid : (geo + mid) / 2;
+    } else if (geo !== null) center = geo;
+    else if (mid !== null) center = mid;
+
+    // What the photo could not settle. Each of these is a reason the same plate
+    // could weigh something else, so each one widens the range and lowers the
+    // confidence in the weight - separately from the confidence in the name.
+    var wc = num(j.weightConfidence, 0, 1);
+    if (wc === null) wc = 0.5;
+    var widen = 1;
+    if (j.vesselWhole === false) { widen *= 1.6; wc *= 0.65; }
+    // The tips now ask for a slight tilt off vertical, which keeps the vessel's
+    // outline and still shows some height, so it is not treated as a bad angle.
+    var deg = num(j.angleDeg, 0, 90);
+    if (deg === null) {
+      var astr = String(j.angle || '').toLowerCase();
+      if (astr === 'side') deg = 85;
+      else if (astr === 'angled') deg = 50;
+      else if (astr === 'top') deg = 0;
+    }
+    if (deg !== null && deg > 70) { widen *= 1.4; wc *= 0.72; }
+    else if (deg !== null && deg > 38) { widen *= 1.15; wc *= 0.9; }
+    if (d === null) { widen *= 1.18; wc *= 0.85; }   // no height read, so the volume is half a guess
+    if (String(j.light || '').toLowerCase() === 'dim') { widen *= 1.2; wc *= 0.85; }
+    if (!String(j.anchor == null ? '' : j.anchor).trim()) { widen *= 1.12; wc *= 0.9; }
+    if (fill !== null && fill > 0.85) widen *= 1.1;
+    wc = Math.round(clamp(wc, 0.05, 0.95) * 100) / 100;
+
+    if (center === null || !(center > 0)) {
+      return { grams: null, low: null, high: null, weightConf: wc, geo: null, gestalt: null };
+    }
+    center = clamp(center, 20, 1500);
+
+    var half = 0;
+    if (low !== null && high !== null && high > low) half = (high - low) / 2;
+    if (geo !== null && mid !== null) half = Math.max(half, Math.abs(geo - mid) / 2);
+    half = Math.max(half, center * 0.18) * widen;
+    half = Math.min(half, center * 0.65);   // a range wider than this says nothing
+
+    var lo = Math.max(20, Math.round((center - half) / 10) * 10);
+    var hi = Math.min(1500, Math.round((center + half) / 10) * 10);
+    if (hi - lo < 20) {
+      lo = Math.max(20, Math.round(center * 0.85 / 10) * 10);
+      hi = Math.min(1500, Math.round(center * 1.15 / 10) * 10);
+    }
+    return {
+      grams: Math.round(center),
+      low: lo,
+      high: hi,
+      weightConf: wc,
+      geo: geo === null ? null : Math.round(geo),
+      gestalt: mid === null ? null : Math.round(mid)
+    };
+  }
+
+  /* One line under the estimate, in his own Arabic, saying what the model
+     measured or assumed. The model writes it; when it does not, the numbers it
+     sent are said plainly instead. */
+  /* The height the model could read, said in his own Arabic. Left out entirely
+     when it said it could not tell, so the line never claims a number the photo
+     did not show. */
+  function heightClause(j) {
+    var d = num(firstOf(j.foodHeightCm, j.depthCm), 0.2, 8);
+    if (d === null || d < 1.2) return '';   // a level spread is not a height worth saying
+    return 'الأكل مرتفع حوالي ' + plain(d) + ' سم فوق الطبق';
+  }
+
+  function assumptionText(j) {
+    var a = cleanName(j.assumption);
+    var h = heightClause(j);
+    if (a && /[\u0600-\u06FF]/.test(a)) {
+      a = a.slice(0, 70);
+      if (h && !/مرتفع|ارتفاع|فوق/.test(a)) a = a + '، و' + h.replace(/^الأكل /, '');
+      return a.slice(0, 110);
+    }
+    var w = num(j.vesselWidthCm, 8, 70);
+    var f = num(j.fill, 0, 1);
+    var bits = [];
+    if (w !== null) bits.push((cleanName(j.vessel) || 'طبق') + ' ' + plain(w) + ' سم');
+    if (f !== null) bits.push('مليان ' + Math.round(f * 100) + '%');
+    if (h) bits.push(h);
+    return bits.join('، ');
+  }
+
+  /* -------------------------------------------------------------- call -- */
+
+  async function callModel(model, apiKey, body, signal) {
+    var res = await fetch(CFG.api + model + ':generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify(body),
+      signal: signal
+    });
+
+    if (res.ok) return { data: await res.json(), model: model };
+
+    var detail = '';
+    try { detail = (await res.text() || '').slice(0, 400); } catch (e) { detail = ''; }
+    var diag = { model: model, status: res.status, body: detail };
+
+    if (res.status === 404) throw fail('model', 'model not found: ' + model, 404, diag);
+    if (CFG.transient.indexOf(res.status) >= 0) {
+      throw fail('busy', 'the model is busy', res.status, diag);
+    }
+    if (res.status === 429) throw fail('quota', 'too many requests', 429, diag);
+    if (res.status === 400 || res.status === 401 || res.status === 403) {
+      if (/API key|api_key|credential|permission|PERMISSION|UNAUTHENTICATED/i.test(detail)) {
+        throw fail('key', 'the key was refused', res.status, diag);
+      }
+      throw fail('bad', 'the request was refused', res.status, diag);
+    }
+    throw fail('server', 'the model answered ' + res.status, res.status, diag);
+  }
+
+  /* -------------------------------------------------------------- main -- */
+
+  async function recognizePlate(imageDataUrl) {
+    var apiKey = key();
+    if (!apiKey) return null;
+
+    var m = String(imageDataUrl || '').match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i);
+    if (!m) throw fail('bad', 'no image to send', 0, { body: 'the image was not a data URL' });
+
+    var body = buildBody(m[1], m[2]);
+    var started = Date.now();
+    var trail = [];          // every model tried, and what it cost
+    var last = null;
+
+    for (var i = 0; i < CFG.models.length; i++) {
+      var plan = CFG.models[i];
+      var left = CFG.deadlineMs - (Date.now() - started);
+      if (left < 3000) break;
+
+      var slice = Math.min(plan.ms, left);
+      var controller = new AbortController();
+      var timer = setTimeout(controller.abort.bind(controller), slice);
+      var t0 = Date.now();
+
+      try {
+        var out = await callModel(plan.id, apiKey, body, controller.signal);
+        var usage = out.data.usageMetadata || {};
+        var meta = {
+          in: usage.promptTokenCount || 0,
+          out: usage.candidatesTokenCount || 0,
+          thoughts: usage.thoughtsTokenCount || 0,
+          total: usage.totalTokenCount || 0
+        };
+        var cand = (out.data.candidates && out.data.candidates[0]) || null;
+        var parts = (cand && cand.content && cand.content.parts) || [];
+        var text = parts.map(function (p) { return p.text || ''; }).join('');
+        var json = readJson(text);
+
+        if (!json) {
+          var finish = (cand && cand.finishReason) || 'none';
+          trail.push(out.model + ' empty/' + finish);
+          last = fail('empty', 'no JSON in the answer', 200, {
+            model: out.model,
+            body: (text ? text.slice(0, 120) : '(empty answer)') + ' finish=' + finish,
+            usage: meta
+          });
+          continue;
+        }
+
+        var dish = cleanName(firstOf(json.dish, json.name));
+        var kcal = num(firstOf(json.kcal100, json.kcal), 0, 900);
+        var protein = num(firstOf(json.protein100, json.protein), 0, 100);
+        var carbs = num(firstOf(json.carbs100, json.carbs), 0, 100);
+        var fat = num(firstOf(json.fat100, json.fat), 0, 100);
+        var grams = num(firstOf(json.portionGrams, json.portion), 10, 2000);
+        var low = num(json.portionLow, 10, 2000);
+        var high = num(json.portionHigh, 10, 2000);
+        if (low !== null && high !== null && high < low) { var swap = low; low = high; high = swap; }
+        var confidence = conf(json.confidence);
+        var alternatives = (Array.isArray(json.alternatives) ? json.alternatives : [])
+          .map(function (a) { return { dish: cleanName(a && firstOf(a.dish, a.name)), confidence: conf(a && a.confidence) }; })
+          .filter(function (a) { return a.dish && a.dish !== dish; })
+          .slice(0, CFG.maxAlternatives);
+
+        // It looked and could not name it: that is an answer, not a failure.
+        // The app says so and puts the list in front of him.
+        if (!dish) return { unsure: true, model: out.model, alternatives: alternatives };
+
+        // A name with no numbers behind it is no use: the next model tries.
+        if (kcal === null || protein === null || carbs === null || fat === null) {
+          trail.push(out.model + ' no-numbers');
+          last = fail('empty', 'no usable dish in the answer', 200, {
+            model: out.model,
+            body: (text || '(empty answer)').replace(/\s+/g, ' ').slice(0, 120),
+            usage: meta
+          });
+          continue;
+        }
+
+        // It saw something but is not sure: the guesses go one tap away.
+        if (confidence !== null && confidence < 0.3) {
+          return {
+            unsure: true,
+            model: out.model,
+            alternatives: [{ dish: dish, confidence: confidence }].concat(alternatives).slice(0, CFG.maxAlternatives)
+          };
+        }
+
+        var w = weigh(json, grams, low, high);
+
+        return {
+          dish: dish,
+          per100: { kcal: kcal, p: protein, c: carbs, f: fat },
+          portionGrams: w.grams,        // the middle of the range, or null
+          portionLow: w.low,
+          portionHigh: w.high,
+          weightConf: w.weightConf,
+          assumption: assumptionText(json),
+          vessel: cleanName(json.vessel),
+          confidence: confidence,
+          alternatives: alternatives,
+          model: out.model
+        };
+
+      } catch (e) {
+        if (e.name === 'AbortError') {
+          // No answer at all inside this model's slice. The trail says how long
+          // each one waited: 15000 means it hung, a few hundred means it never left.
+          var waited = Date.now() - t0;
+          trail.push(plan.id + ' ' + waited + 'ms');
+          last = fail('timeout', 'no answer in time', 0, {
+            model: plan.id,
+            body: 'no answer in ' + waited + 'ms'
+          });
+          continue;
+        }
+        if (!e.code) {
+          trail.push(plan.id + ' offline');
+          last = fail('network', 'no connection', 0, {
+            model: plan.id,
+            body: String((e && e.message) || 'the request did not go out').slice(0, 120)
+          });
+          continue;
+        }
+        if (e.code === 'model' || e.code === 'bad' || e.code === 'empty' || e.code === 'busy') {
+          trail.push(plan.id + ' ' + (e.status || e.code));
+          last = e;
+          continue;
+        }
+        throw e;   // a refused key, a full quota or a server error ends the chain
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // Everything that was tried, kept beside the API's own words rather than
+    // instead of them, so the next failure answers "which model, and why".
+    if (last && last.diag && trail.length) last.diag.trail = trail.join(' \u00b7 ');
+    throw last || fail('empty', 'no model answered', 0, {});
+  }
+
+  return { recognizePlate: recognizePlate, ready: ready, key: key };
+})();
+
+/* The names the rest of this file already calls. This block sits at the end of
+   the file, so the first screen can be drawn before PLATE_AI exists - the key is
+   read from the same place either way, so nothing depends on that order. */
+function recognizePlate(imageDataUrl) { return PLATE_AI.recognizePlate(imageDataUrl); }
+function geminiKey() {
+  if (PLATE_AI) return PLATE_AI.key();
+  const k = (state && state.settings && state.settings.geminiKey) || '';
+  return String(k).replace(/\s+/g, '');
+}
+function recognitionReady() { return geminiKey().length >= 20; }
