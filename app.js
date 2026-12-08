@@ -1964,6 +1964,8 @@ const I18N = {
     chatErrNet: 'No connection. Try again when the network is back.',
     chatErrBusy: 'The model is busy right now. Try again in a bit.',
     chatErrQuota: 'Too many requests on the key right now. Try again in a bit.',
+    chatErrQuotaMonth: 'The month\'s photo and chat allowance is used up. Pro gives you 300 a month.',
+    chatErrQuotaDay: 'That is today\'s messages. Pro gives you 50 a day.',
     chatErrServer: 'Something went wrong working it out. Try again.',
     chatErrBad: 'I did not understand that. Say it again and name the food you ate, like: I ate koshari and chicken.',
     chatEst: 'estimate',
@@ -2163,6 +2165,8 @@ const I18N = {
     chatErrNet: 'مفيش نت. جرّب تاني لما الشبكة ترجع.',
     chatErrBusy: 'الموديل مشغول دلوقتي، جرّب تاني بعد شوية.',
     chatErrQuota: 'الطلبات كتير على المفتاح دلوقتي، جرّب تاني بعد شوية.',
+    chatErrQuotaMonth: 'خلص عدد الصور والأسئلة بتاع الشهر ده. برو بيديك 300 في الشهر.',
+    chatErrQuotaDay: 'خلص عدد رسايل النهاردة. برو بيديك 50 في اليوم.',
     chatErrServer: 'حصلت مشكلة في الحساب، جرّب تاني.',
     chatErrBad: 'مش فاهم اللي كتبته. اكتبه تاني وقوللي اسم الأكل اللي أكلته، زي: أكلت كشري وفراخ.',
     chatEst: 'تقدير',
@@ -2478,6 +2482,8 @@ const I18N = {
     altSwitch: 'Switch to this',
     errKey: 'Photo recognition is not set up yet. Pick the dish from the list.',
     errQuota: 'Photo recognition is not available right now. Try again in a bit.',
+    errQuotaMonth: 'The month\'s photo allowance is used up. Pro gives you 300 a month.',
+    errQuotaDay: 'That is today\'s messages. Pro gives you 50 a day.',
     errNetwork: 'No connection. Photo recognition needs a connection.',
     errTimeout: 'Photo recognition took too long to answer. Try again.',
     errServer: 'Something went wrong with photo recognition. Pick the dish from the list.',
@@ -2508,6 +2514,8 @@ const I18N = {
     altSwitch: 'غيّر لهذا',
     errKey: 'التعرّف على الصورة لسه مش متظبط. اختار الطبق من القايمة.',
     errQuota: 'التعرّف على الصورة مش متاح دلوقتي، جرّب تاني بعد شوية.',
+    errQuotaMonth: 'خلص عدد الصور بتاع الشهر ده. برو بيديك 300 في الشهر.',
+    errQuotaDay: 'خلص عدد رسايل النهاردة. برو بيديك 50 في اليوم.',
     errNetwork: 'مفيش نت. التعرّف على الصورة محتاج اتصال.',
     errTimeout: 'التعرّف على الصورة واخد وقت أطول من اللازم. جرّب تاني.',
     errServer: 'حصلت مشكلة في التعرّف على الصورة. اختار الطبق من القايمة.',
@@ -4689,7 +4697,11 @@ function retryableRecognition(e) {
 function errorKey(e) {
   const c = e && e.code;
   if (c === 'key') return 'errKey';
-  if (c === 'quota') return 'errQuota';
+  if (c === 'quota') {
+    if (e && e.window === 'month') return 'errQuotaMonth';
+    if (e && e.window === 'day') return 'errQuotaDay';
+    return 'errQuota';
+  }
   if (c === 'network') return 'errNetwork';
   if (c === 'timeout') return 'errTimeout';
   if (c === 'busy') return 'errBusy';
@@ -7273,7 +7285,7 @@ function ensureChatView() {
       '</div>' +
     '</header>' +
     '<div class="chat-thread" id="chatThread"></div>' +
-    '<div class="chat-composer"><div class="chat-field">' +
+    '<div class="chat-composer"><div class="chat-left" id="chatLeft" hidden></div><div class="chat-field">' +
       '<input id="chatInput" type="text" autocomplete="off" enterkeyhint="send" placeholder="' + esc(t('chatPh')) + '">' +
       '<button class="chat-send" id="chatSend" aria-label="' + esc(t('chatSendAria')) + '"><i data-lucide="send"></i></button>' +
     '</div></div>';
@@ -7346,6 +7358,7 @@ function renderChat() {
   setChatBusy(chatBusy);
   icons();
   th.scrollTop = th.scrollHeight;
+  if (window.KVACCT && KVACCT.paintChatLeft) KVACCT.paintChatLeft();
 }
 
 function setChatBusy(on) {
@@ -7490,6 +7503,7 @@ async function sendChat(forced, again) {
   } catch (e) { err = e || { code: 'bad' }; }
 
   chatThread.pop();
+  if (out && window.KVACCT && KVACCT.noteChat) KVACCT.noteChat();
   if (out && out.kind === 'talk') {
     chatThread.push({ role: 'say', text: out.text });
   } else if (out && out.kind === 'fix') {
@@ -7501,17 +7515,21 @@ async function sendChat(forced, again) {
     chatThread.push({ role: 'ai', res: out });
   } else {
     const code = (err && err.code) || 'bad';
-    chatThread.push({ role: 'err', code: code, text: chatErrorText(code), retry: text, status: (err && err.status) || 0 });
+    chatThread.push({ role: 'err', code: code, text: chatErrorText(code, err), retry: text, status: (err && err.status) || 0 });
   }
   chatBusy = false;
   renderChat();
 }
 
-function chatErrorText(code) {
+function chatErrorText(code, e) {
   if (code === 'key') return t('chatErrKey');
   if (code === 'network' || code === 'timeout') return t('chatErrNet');
   if (code === 'busy') return t('chatErrBusy');
-  if (code === 'quota') return t('chatErrQuota');
+  if (code === 'quota') {
+    if (e && e.window === 'month') return t('chatErrQuotaMonth');
+    if (e && e.window === 'day') return t('chatErrQuotaDay');
+    return t('chatErrQuota');
+  }
   if (code === 'server' || code === 'model' || code === 'empty') return t('chatErrServer');
   return t('chatErrBad');
 }
@@ -7708,6 +7726,7 @@ var KVACCT = (function () {
         var err = new Error('http ' + r.status);
         err.status = r.status;
         err.code = codeOf(data, r.status);
+        err.data = data;
         throw err;
       });
     }, function () {
@@ -8211,7 +8230,50 @@ var KVACCT = (function () {
       '.kv-guest-note{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:var(--radius);}',
       '.kv-guest-note b{display:block;font-size:13.5px;font-weight:800;}',
       '.kv-guest-note p{margin:4px 0 0;font-size:12.5px;font-weight:600;line-height:1.65;color:var(--muted);}',
-      '.kv-guest-note .btn-primary{margin-top:12px;width:100%;}'
+      '.kv-guest-note .btn-primary{margin-top:12px;width:100%;}',
+      '.kv-pro-price{display:flex;gap:10px;margin-top:14px;}',
+      '.kv-pro-price button{flex:1;padding:12px 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);' +
+        'color:var(--text);font:inherit;cursor:pointer;}',
+      '.kv-pro-price button.is-pick{border-color:var(--ember);background:rgba(255,91,58,.08);}',
+      '.kv-pro-price b{display:block;font-size:17px;font-weight:800;letter-spacing:-.01em;}',
+      '.kv-pro-price span{display:block;margin-top:3px;font-size:11.5px;font-weight:700;color:var(--muted);}',
+      '.kv-pro-code{display:flex;gap:8px;margin-top:12px;}',
+      '.kv-pro-code input{flex:1;min-width:0;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);' +
+        'background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:700;direction:ltr;' +
+        'text-align:center;letter-spacing:.08em;-webkit-appearance:none;appearance:none;}',
+      '.kv-pro-code button{flex:none;height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);' +
+        'background:var(--surface);color:var(--text);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;}',
+      '.kv-pro-code button[disabled]{opacity:.55;}',
+      '.kv-pro-state{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:13px;' +
+        'font-weight:800;color:var(--mint-ink);}',
+      '.kv-pro-note{margin:12px 0 0;font-size:12px;line-height:1.65;font-weight:600;color:var(--muted-2);text-align:center;}',
+      '.sheet-actions a.btn-primary{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;}',
+      '.row.is-pro i{color:#E8B44A;}',
+      '.row-value.is-gold{color:#EBC15E;}',
+      '.kv-pro-badge{background:linear-gradient(145deg,#FFF6DC 0%,#F3CE73 26%,#D9A23C 50%,#FFEFC0 64%,#C8922F 82%,#A9762A 100%);' +
+        'border:1px solid #F3CE73;color:#3A2408;position:relative;overflow:hidden;' +
+        'box-shadow:0 10px 26px rgba(217,162,60,.30),inset 0 1px 0 rgba(255,255,255,.70);}',
+      '.kv-pro-badge svg{filter:drop-shadow(0 1px 0 rgba(255,255,255,.55));}',
+      '.kv-pro-badge::after{content:"";position:absolute;top:-60%;left:-45%;width:32%;height:220%;transform:rotate(18deg);' +
+        'background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.9),rgba(255,255,255,0));' +
+        'animation:kvShine 4.2s ease-in-out infinite;}',
+      '@keyframes kvShine{0%,52%{left:-45%}86%,100%{left:125%}}',
+      '.kv-pro-price button.is-pick{border-color:#E8B44A;' +
+        'background:linear-gradient(180deg,rgba(232,180,74,.18),rgba(232,180,74,.05));' +
+        'box-shadow:0 0 0 1px rgba(232,180,74,.38),0 8px 20px rgba(217,162,60,.14);}',
+      '.kv-pro-price button.is-pick b{background:linear-gradient(180deg,#FFF0C2,#EFC264 55%,#C8922F);' +
+        '-webkit-background-clip:text;background-clip:text;color:transparent;}',
+      '.kv-pro-state{color:#EBC15E;}',
+      '.kv-pro-wa{background:linear-gradient(180deg,#FFEFC0 0%,#F3CE73 34%,#D9A23C 58%,#FFF3D2 72%,#C08F30 100%);' +
+        'color:#2B1C06;border:1px solid #F3CE73;position:relative;overflow:hidden;' +
+        'box-shadow:0 10px 24px rgba(217,162,60,.32),inset 0 1px 0 rgba(255,255,255,.72);}',
+      '.kv-pro-wa::after{content:"";position:absolute;top:-60%;left:-45%;width:30%;height:220%;transform:rotate(18deg);' +
+        'background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.85),rgba(255,255,255,0));' +
+        'animation:kvShine 3.4s ease-in-out infinite;}',
+      '.kv-pro-wa b,.kv-pro-wa span{position:relative;z-index:1;}',
+      '.chat-left{padding:0 18px 7px;text-align:center;font-size:11.5px;font-weight:700;color:var(--muted-2);}',
+      '.chat-left[hidden]{display:none;}',
+      '@media (prefers-reduced-motion: reduce){.kv-pro-badge::after,.kv-pro-wa::after{animation:none;opacity:.45;}}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -8682,7 +8744,7 @@ var KVACCT = (function () {
 
   function finishAuth(isNew, mode) {
     paused = false;
-    return syncAfterAuth(mode).then(function () {
+    return syncAfterAuth(mode).then(entRead).then(function () {
       routeAfterAuth(isNew, mode);
     }, function () {
       routeAfterAuth(isNew, mode);
@@ -8996,7 +9058,266 @@ var KVACCT = (function () {
     icons();
   }
 
-  /* ------------------------------------------------------- the one offer -- */
+  /* --------------------------------------------------------------- plan -- */
+
+  var PLAN_FREE = 50;                 // photos and chat questions a month, free
+  var PLAN_PRO = 300;                 // the same counter, on pro
+  var ent = null;                     // what the account says: { plan, status, until }
+  var entAt = 0;
+
+  function proNow() {
+    if (!ent || ent.plan !== 'pro') return false;
+    if (ent.status && ent.status !== 'active') return false;
+    if (ent.until && Date.parse(ent.until) && Date.parse(ent.until) < Date.now()) return false;
+    return true;
+  }
+
+  /* One row, readable only by its owner. A phone with no account has nothing to
+     ask, and answers free without a request. */
+  function entRead() {
+    if (!sess.refresh) { ent = null; entAt = Date.now(); return Promise.resolve(null); }
+    return ensureAccess().then(function () {
+      return call('/rest/v1/entitlements?select=plan,status,current_period_end&limit=1');
+    }).then(function (rows) {
+      var row = rows && rows[0];
+      ent = row
+        ? { plan: row.plan === 'pro' ? 'pro' : 'free', status: row.status || '', until: row.current_period_end || null }
+        : { plan: 'free', status: 'active', until: null };
+      entAt = Date.now();
+      return ent;
+    }, function () { return ent; });
+  }
+
+  function untilWords(iso) {
+    var d = iso ? new Date(iso) : null;
+    if (!d || isNaN(d.getTime())) return '';
+    var sameYear = d.getFullYear() === new Date().getFullYear();
+    try { return fmtDate(d, sameYear ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' }); }
+    catch (e) { return ''; }
+  }
+
+  /* The row in Settings, above the account card. */
+  function ensurePremiumRow() {
+    var view = $('view-settings');
+    if (!view) return;
+    var list = $('kvProList');
+    if (!$('kvProRow')) {
+      list = document.createElement('div');
+      list.className = 'list';
+      list.id = 'kvProList';
+      list.style.marginTop = '14px';
+      list.innerHTML = '<button class="row" id="kvProRow"><i data-lucide="crown"></i>' +
+        '<span id="kvProLabel"></span><span class="row-value" id="kvProValue"></span></button>';
+      list.querySelector('#kvProRow').addEventListener('click', function () { openPremium(''); });
+    }
+    // the card above it can arrive later, or be rebuilt: the row always sits on top
+    var top = view.querySelector('.topbar');
+    var anchor = $('kvAcctCard') || $('kvGuestCard');
+    if (!anchor) anchor = top && top.nextSibling ? top.nextSibling : view.firstChild;
+    if (anchor && anchor !== list) view.insertBefore(list, anchor);
+    $('kvProLabel').textContent = T('Pro', 'برو');
+    $('kvProRow').classList.toggle('is-pro', proNow());
+    var v = $('kvProValue');
+    if (proNow()) {
+      v.textContent = T('Active until ' + untilWords(ent.until), 'شغال لحد ' + untilWords(ent.until));
+      v.classList.add('is-gold');
+    } else {
+      v.textContent = T('Free · ' + PLAN_FREE + ' photos a month', 'مجاني · ' + PLAN_FREE + ' صورة في الشهر');
+      v.classList.remove('is-gold');
+    }
+    icons();
+  }
+
+  /* ---------------------------------------------------------- the sheet -- */
+
+  function waLink(plan) {
+    var msg = plan === 'year'
+      ? T('I want Kalvyn Pro, the yearly plan (349 EGP).', 'عايز أشترك في برو بتاع Kalvyn، باقة السنة (349 جنيه).')
+      : T('I want Kalvyn Pro, the monthly plan (49 EGP).', 'عايز أشترك في برو بتاع Kalvyn، باقة الشهر (49 جنيه).');
+    return 'https://wa.me/201210179262?text=' + encodeURIComponent(msg);
+  }
+
+  function priceHtml(plan) {
+    return '<div class="kv-pro-price">' +
+      '<button data-plan="month"' + (plan === 'year' ? '' : ' class="is-pick"') + '><b>' +
+        T('49 EGP', '49 جنيه') + '</b><span>' + T('a month', 'في الشهر') + '</span></button>' +
+      '<button data-plan="year"' + (plan === 'year' ? ' class="is-pick"' : '') + '><b>' +
+        T('349 EGP', '349 جنيه') + '</b><span>' + T('a year', 'في السنة') + '</span></button>' +
+      '</div>';
+  }
+
+  function codeHtml() {
+    return '<div class="kv-pro-code"><input id="kvProCode" type="text" dir="ltr" autocomplete="off" ' +
+      'autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="' +
+      T('Have a code?', 'عندك كود؟') + '"><button id="kvProRedeem">' + T('Activate', 'فعّل') + '</button></div>';
+  }
+
+  /* One sheet for four situations: free, pro, the month used up, and a phone
+     with no account. It only ever says what the app really does: the one thing
+     money buys today is the size of the monthly allowance. */
+  function openPremium(reason) {
+    var guest = !sess.refresh;
+    var pro = proNow();
+    var month = reason === 'month';
+    var day = reason === 'day';
+    var plan = 'month';
+    var head = day ? T('Today is done', 'خلص عدد النهاردة')
+      : month ? T('The month is used up', 'خلص عدد الشهر')
+      : (pro ? T('Pro is on', 'برو شغال') : T('Pro', 'برو'));
+    var sub = day
+      ? T('You have used today\'s ' + DAY_FREE + ' messages. Pro gives you ' + DAY_PRO + ' a day, and the count starts again tomorrow.',
+          'استخدمت الـ' + DAY_FREE + ' رسائل بتوع النهاردة. برو بيديك ' + DAY_PRO + ' في اليوم، والعدد بيرجع بكرة.')
+      : month
+      ? T('You have used this month\'s ' + PLAN_FREE + ' photos and questions. Pro gives you ' + PLAN_PRO + ', and the count starts again next month.',
+          'استخدمت الـ' + PLAN_FREE + ' صورة أو سؤال بتوع الشهر ده. برو بيديك ' + PLAN_PRO + '، والعدد بيتصفّر الشهر الجاي.')
+      : T(PLAN_PRO + ' photos or questions a month instead of ' + PLAN_FREE + '. Everything else stays free, as it is.',
+          PLAN_PRO + ' صورة أو سؤال في الشهر بدل ' + PLAN_FREE + '. والباقي كله مجاني زي ما هو.');
+
+    var body = '<div class="kv-ico kv-pro-badge" style="margin:0 auto"><i data-lucide="crown"></i></div>' +
+      '<h2 style="text-align:center">' + head + '</h2>' +
+      (pro && !month && !day ? '<div class="kv-pro-state"><i data-lucide="check-circle"></i> ' +
+        T('until ' + untilWords(ent.until), 'لحد ' + untilWords(ent.until)) + '</div>' : '') +
+      '<p class="sub" style="text-align:center">' + sub + '</p>';
+
+    if (guest) {
+      body += '<div class="list kv-list"><div class="row"><i data-lucide="user-round"></i>' +
+        '<div class="kv-mi"><b>' + T('A plan lives on an account', 'الباقة بتبقى على حسابك') + '</b><small>' +
+        T('So it needs one first. It takes a minute.', 'عشان كده محتاج حساب الأول، وبياخد دقيقة.') +
+        '</small></div></div></div>' + priceHtml(plan) +
+        '<div class="sheet-actions"><button class="btn-primary" id="kvProSignup">' +
+        T('Make an account first', 'اعمل حساب الأول') + '</button>' +
+        '<button class="btn-ghost" data-sheet-close="1">' + T('Not now', 'بعدين') + '</button></div>';
+    } else if (pro && !month && !day) {
+      body += '<p class="kv-pro-note">' + T('Another code adds its time to what you have.', 'لو معاك كود تاني، حطّه هنا وهيتضاف على المدة الحالية.') + '</p>' +
+        codeHtml() +
+        '<div class="sheet-actions"><a class="btn-primary kv-pro-wa" id="kvProWa" href="' + waLink('month') + '" target="_blank" rel="noopener"><b>' +
+        T('Renew on WhatsApp', 'جدد على واتساب') + '</b></a>' +
+        '<button class="btn-ghost" data-sheet-close="1">' + T('Done', 'تمام') + '</button></div>';
+    } else {
+      body += priceHtml(plan) +
+        '<p class="kv-pro-note">' + T('There is no payment inside the app yet. Message us on WhatsApp and we send you a code to activate here.',
+          'مفيش دفع جوه التطبيق. تبعتلنا على واتساب ونديك كود تفعّله هنا.') + '</p>' +
+        codeHtml() +
+        '<div class="sheet-actions"><a class="btn-primary kv-pro-wa" id="kvProWa" href="' + waLink('month') + '" target="_blank" rel="noopener"><b>' +
+        T('Subscribe on WhatsApp', 'اشترك على واتساب') + '</b></a>' +
+        '<button class="btn-ghost" data-sheet-close="1">' + T('Not now', 'بعدين') + '</button></div>';
+    }
+
+    openSheet(body);
+    closeButtons();
+    icons();
+
+    els('#sheet .kv-pro-price button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        plan = b.getAttribute('data-plan') || 'month';
+        els('#sheet .kv-pro-price button').forEach(function (x) { x.classList.toggle('is-pick', x === b); });
+        var wa = $('kvProWa');
+        if (wa) wa.setAttribute('href', waLink(plan));
+      });
+    });
+
+    var signup = $('kvProSignup');
+    if (signup) signup.addEventListener('click', function () {
+      closeSheet();
+      form.mode = 'up';
+      form.err = '';
+      showView('auth');
+    });
+
+    var go = $('kvProRedeem');
+    if (go) go.addEventListener('click', function () { tryRedeem(go); });
+    var input = $('kvProCode');
+    if (input) input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') tryRedeem(go); });
+  }
+
+  function redeemText(e) {
+    var d = (e && e.data) || {};
+    var m = String(d.message || d.error_description || d.error || '').toLowerCase();
+    if (m.indexOf('not found') >= 0 || m.indexOf('unknown') >= 0) return T('That code is not one of ours. Check the letters.', 'الكود ده مش من عندنا. راجع الحروف.');
+    if (m.indexOf('used') >= 0) return T('This code has been used already.', 'الكود ده اتستخدم قبل كده.');
+    if (m.indexOf('expired') >= 0) return T('This code has expired.', 'الكود ده خلصت مدته.');
+    if (e && e.code === 'offline') return errText('offline');
+    return T('The code did not work. Try again in a moment.', 'الكود مش شغال. جرّب تاني بعد شوية.');
+  }
+
+  function tryRedeem(btn) {
+    var input = $('kvProCode');
+    var code = ((input && input.value) || '').trim();
+    if (!code) { toast(T('Type the code first.', 'اكتب الكود الأول.'), 2600); return; }
+    if (btn) { btn.disabled = true; btn.textContent = T('Checking…', 'بيتأكد…'); }
+    function back() { if (btn) { btn.disabled = false; btn.textContent = T('Activate', 'فعّل'); } }
+    call('/rest/v1/rpc/redeem_code', { method: 'POST', body: { p_code: code } }).then(function () {
+      return entRead();
+    }).then(function () {
+      back();
+      closeSheet();
+      ensurePremiumRow();
+      if (proNow()) {
+        toast(T('Pro is on until ' + untilWords(ent.until) + '.', 'برو اتفعّل لحد ' + untilWords(ent.until) + '.'), 3600);
+      } else {
+        toast(T('The code worked. Pro is on.', 'الكود اشتغل. برو اتفعّل.'), 3200);
+      }
+    }, function (e) {
+      back();
+      toast(redeemText(e), 3600);
+    });
+  }
+
+  /* A limit was reached: say which one, and put the way forward in front of him
+     instead of a sentence that only says "try again". */
+  function onQuota(which) {
+    if (!$('sheetBackdrop').hidden) return;
+    openPremium(which === 'day' ? 'day' : 'month');
+  }
+
+  function onMonthQuota() { onQuota('month'); }
+
+  /* --------------------------------------------------------- the day count -- */
+
+  var DAY_FREE = 10;                  // chat messages a day, free
+  var DAY_PRO = 50;                   // the same day, on pro
+  var LEFT_SHOWN = 3;                 // the quiet line appears under this
+
+  function dayStoreKey() { return 'kalorie.chatday.' + (sess.uid || 'guest'); }
+
+  /* What this phone has answered today. The server keeps the real count; this is
+     the app's own tally, and it is only ever used for the quiet line. */
+  function dayCount() {
+    var today = dayKey();
+    try {
+      var raw = JSON.parse(localStorage.getItem(dayStoreKey()) || 'null');
+      if (raw && raw.d === today && typeof raw.n === 'number') return raw.n;
+    } catch (e) { /* nothing */ }
+    return 0;
+  }
+
+  function dayCap() { return proNow() ? DAY_PRO : DAY_FREE; }
+  function leftToday() { return Math.max(0, dayCap() - dayCount()); }
+
+  function noteChat() {
+    var n = dayCount() + 1;
+    try { localStorage.setItem(dayStoreKey(), JSON.stringify({ d: dayKey(), n: n })); } catch (e) { /* nothing */ }
+    paintChatLeft();
+  }
+
+  /* One small line, and only once the day is nearly gone: it informs, it does not
+     push. With messages to spare the chat stays as quiet as it was. */
+  function paintChatLeft() {
+    var el = $('chatLeft');
+    if (!el) return;
+    var left = leftToday();
+    var show = left > 0 && left <= LEFT_SHOWN;
+    // the composer grows by one line, so the thread keeps clear of it
+    var th = $('chatThread');
+    if (th) th.style.paddingBottom = show ? '158px' : '';
+    if (!show) { el.hidden = true; el.textContent = ''; return; }
+    el.hidden = false;
+    el.textContent = left === 1
+      ? T('1 message left today', 'فاضل رسالة واحدة النهاردة')
+      : T(left + ' messages left today', 'فاضل ' + left + ' رسائل النهاردة');
+  }
+
+  /* ------------------------------------------------------------ old meals -- */
 
   function offerSeen() { try { return localStorage.getItem(OFFER) === '1'; } catch (e) { return false; } }
   function setOfferSeen() { try { localStorage.setItem(OFFER, '1'); } catch (e) { /* nothing */ } }
@@ -9162,6 +9483,8 @@ var KVACCT = (function () {
     ensureAccess().then(function () {
       return syncNow();
     }).then(function () {
+      return entRead();
+    }).then(function () {
       // the merge question was left unanswered: ask it again rather than push
       if (holding() && localCount().entries > 0) { askMerge(); return; }
       // nothing on the account yet: the body questions come before anything else
@@ -9181,7 +9504,13 @@ var KVACCT = (function () {
   function onView(view) {
     if (view === 'auth') renderAuth();
     if (view === 'old') { /* paintMerge paints itself */ }
-    if (view === 'settings') ensureAccountSection();
+    if (view === 'settings') {
+      ensureAccountSection();
+      ensurePremiumRow();
+      if (sess.refresh && Date.now() - entAt > 60000) {
+        entRead().then(function () { if (ui.view === 'settings') ensurePremiumRow(); }, function () {});
+      }
+    }
     if (view === 'home') {
       paintGuestLine();
       if (offerPending) {
@@ -9229,7 +9558,13 @@ var KVACCT = (function () {
     syncNow: syncNow,
     signOut: signOut,
     token: token,
-    emptyStore: emptyStore
+    emptyStore: emptyStore,
+    onMonthQuota: onMonthQuota,
+    onQuota: onQuota,
+    noteChat: noteChat,
+    paintChatLeft: paintChatLeft,
+    leftToday: leftToday,
+    plan: function () { return proNow() ? 'pro' : 'free'; }
   };
 })();
 
@@ -9899,7 +10234,16 @@ var PLATE_AI = (function () {
 
     if (code === 'model') throw fail('model', 'model not found: ' + model, 404, diag);
     if (code === 'busy') throw fail('busy', 'the model is busy', status, diag);
-    if (code === 'quota') throw fail('quota', 'too many requests', status, diag);
+    if (code === 'quota') {
+      var q = fail('quota', 'too many requests', status, diag);
+      // the server names the window when it knows which one ran out
+      q.window = String((said && (said.window || said.period || said.scope)) || '').toLowerCase();
+      q.plan = String((said && said.plan) || '');
+      if ((q.window === 'month' || q.window === 'day') && window.KVACCT && KVACCT.onQuota) {
+        setTimeout(function () { KVACCT.onQuota(q.window); }, 700);
+      }
+      throw q;
+    }
     if (code === 'key') throw fail('key', 'the key was refused', status, diag);
     if (code === 'bad') throw fail('bad', 'the request was refused', status, diag);
     throw fail('server', 'the model answered ' + status, status, diag);
