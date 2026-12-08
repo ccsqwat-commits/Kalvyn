@@ -2406,7 +2406,7 @@ const I18N = {
     failedTitle: 'Could not read the plate',
     failedSub: 'Pick the dish yourself and the numbers follow.',
     altSwitch: 'Switch to this',
-    errKey: 'Photo recognition needs a key. Add it in Settings.',
+    errKey: 'Photo recognition is not set up yet. Pick the dish from the list.',
     errQuota: 'Photo recognition is not available right now. Try again in a bit.',
     errNetwork: 'No connection. Photo recognition needs a connection.',
     errTimeout: 'No connection. Photo recognition needs a connection.',
@@ -2447,7 +2447,7 @@ const I18N = {
     failedTitle: 'مقدرتش أقرا الطبق',
     failedSub: 'اختار الطبق بنفسك والسعرات هتتحسب.',
     altSwitch: 'غيّر لهذا',
-    errKey: 'التعرّف على الصورة محتاج مفتاح من الإعدادات.',
+    errKey: 'التعرّف على الصورة لسه مش متظبط. اختار الطبق من القايمة.',
     errQuota: 'التعرّف على الصورة مش متاح دلوقتي، جرّب تاني بعد شوية.',
     errNetwork: 'مفيش نت. التعرّف على الصورة محتاج اتصال.',
     errTimeout: 'مفيش نت. التعرّف على الصورة محتاج اتصال.',
@@ -6578,10 +6578,11 @@ function renderCredits() {
    'busy' | 'timeout' | 'bad' | 'empty', and .diag = { model, status, body,
    trail } so the screen can say what actually happened instead of a shrug.
 
-   The key comes from Settings and is kept in localStorage on this phone. It is
-   never written into a file, so the repo stays clean. Nothing here invents a
-   number: every value is either the model's or the list's, and the one thing
-   this side computes - the weight from the plate's size - says so on screen.
+   The key no longer comes from Settings or from this phone. It lives in a
+   Supabase Edge Function, and the request is posted there (see EDGE below), so
+   the app works on any phone. Nothing here invents a number: every value is
+   either the model's or the list's, and the one thing this side computes - the
+   weight from the plate's size - says so on screen.
    ========================================================================== */
 
 var PLATE_AI = (function () {
@@ -6605,6 +6606,15 @@ var PLATE_AI = (function () {
     maxAlternatives: 2
   };
 
+  /* Where the key lives now: a Supabase Edge Function holds it and talks to
+     Google for us. The publishable key is public on purpose - it only gets the
+     request past Supabase's own gate - and the Gemini key never leaves the
+     server. Both values come from the project dashboard. */
+  var EDGE = {
+    url: 'https://aeiexvzdtvzmqxswxixn.supabase.co/functions/v1/recognize',
+    key: 'sb_publishable_TisB3wA9CZoIqh8H_ktWWg_Ri2ziN6Q'
+  };
+
   // How much a cubic centimetre of each texture weighs, in grams, cooked and
   // with the oil in it. The model measures the plate; this table says what a
   // plate of that kind of food weighs. Fixed here on purpose, so the number on
@@ -6621,7 +6631,10 @@ var PLATE_AI = (function () {
   }
 
   function ready() {
-    return key().length >= 20;
+    var url = String(EDGE.url);
+    var pub = String(EDGE.key);
+    return url.indexOf('http') === 0 && url.indexOf('PROJECT_REF') < 0
+      && pub.indexOf('PASTE') < 0 && pub.length > 20;
   }
 
   /* ------------------------------------------------------------- prompt -- */
@@ -7084,39 +7097,38 @@ var PLATE_AI = (function () {
 
   /* -------------------------------------------------------------- call -- */
 
-  async function callModel(model, apiKey, body, signal) {
-    var res = await fetch(CFG.api + model + ':generateContent', {
+  /* One call, one model, through the Edge Function that holds the key. It hands
+     back Google's own answer, so everything below reads the same shape it always
+     did; when it refuses, it says which kind of refusal it was and never repeats
+     Google's words. */
+  async function callModel(model, body, signal) {
+    var res = await fetch(EDGE.url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json', 'apikey': EDGE.key },
+      body: JSON.stringify({ model: model, body: body }),
       signal: signal
     });
 
     if (res.ok) return { data: await res.json(), model: model };
 
-    var detail = '';
-    try { detail = (await res.text() || '').slice(0, 400); } catch (e) { detail = ''; }
-    var diag = { model: model, status: res.status, body: detail };
+    var said = null;
+    try { said = await res.json(); } catch (e) { said = null; }
+    var code = (said && said.error) || (CFG.transient.indexOf(res.status) >= 0 ? 'busy' : 'server');
+    var status = (said && typeof said.status === 'number' && said.status > 0) ? said.status : res.status;
+    var diag = { model: model, status: status, body: (said && said.message) || 'the server refused the request' };
 
-    if (res.status === 404) throw fail('model', 'model not found: ' + model, 404, diag);
-    if (CFG.transient.indexOf(res.status) >= 0) {
-      throw fail('busy', 'the model is busy', res.status, diag);
-    }
-    if (res.status === 429) throw fail('quota', 'too many requests', 429, diag);
-    if (res.status === 400 || res.status === 401 || res.status === 403) {
-      if (/API key|api_key|credential|permission|PERMISSION|UNAUTHENTICATED/i.test(detail)) {
-        throw fail('key', 'the key was refused', res.status, diag);
-      }
-      throw fail('bad', 'the request was refused', res.status, diag);
-    }
-    throw fail('server', 'the model answered ' + res.status, res.status, diag);
+    if (code === 'model') throw fail('model', 'model not found: ' + model, 404, diag);
+    if (code === 'busy') throw fail('busy', 'the model is busy', status, diag);
+    if (code === 'quota') throw fail('quota', 'too many requests', status, diag);
+    if (code === 'key') throw fail('key', 'the key was refused', status, diag);
+    if (code === 'bad') throw fail('bad', 'the request was refused', status, diag);
+    throw fail('server', 'the model answered ' + status, status, diag);
   }
 
   /* -------------------------------------------------------------- main -- */
 
   async function recognizePlate(imageDataUrl) {
-    var apiKey = key();
-    if (!apiKey) return null;
+    if (!ready()) return null;
 
     var m = String(imageDataUrl || '').match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i);
     if (!m) throw fail('bad', 'no image to send', 0, { body: 'the image was not a data URL' });
@@ -7137,7 +7149,7 @@ var PLATE_AI = (function () {
       var t0 = Date.now();
 
       try {
-        var out = await callModel(plan.id, apiKey, body, controller.signal);
+        var out = await callModel(plan.id, body, controller.signal);
         var usage = out.data.usageMetadata || {};
         var meta = {
           in: usage.promptTokenCount || 0,
@@ -7429,7 +7441,6 @@ var PLATE_AI = (function () {
 
   /* One body, the same chain of models, the same rules for giving up. */
   async function askText(body) {
-    var apiKey = key();
     var started = Date.now();
     var trail = [];
     var last = null;
@@ -7443,7 +7454,7 @@ var PLATE_AI = (function () {
       var timer = setTimeout(controller.abort.bind(controller), slice);
       var t0 = Date.now();
       try {
-        var out = await callModel(plan.id, apiKey, body, controller.signal);
+        var out = await callModel(plan.id, body, controller.signal);
         var cand = (out.data.candidates && out.data.candidates[0]) || null;
         var pieces = (cand && cand.content && cand.content.parts) || [];
         var text = pieces.map(function (p) { return p.text || ''; }).join('');
@@ -7571,4 +7582,5 @@ function geminiKey() {
   const k = (state && state.settings && state.settings.geminiKey) || '';
   return String(k).replace(/\s+/g, '');
 }
-function recognitionReady() { return geminiKey().length >= 20; }
+function recognitionReady() { return PLATE_AI.ready(); }
+
