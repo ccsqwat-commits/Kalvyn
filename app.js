@@ -1128,14 +1128,14 @@ window.FOODS = [
     portions: { plate: 100, half: 50 }
   },
   {
-    id: "tea", en: "Tea", ar: "شاي", cuisine: "egypt",
+    id: "tea", en: "Sweetened tea", ar: "شاي مسكّر", cuisine: "egypt",
     per100: { kcal: 10, p: 0.0, c: 2.5, f: 0.0 },
     unit: 'ml',
     portions: { cup: 240, halfCup: 120 },
     photo: true
   },
   {
-    id: "turkish-coffee", en: "Turkish coffee", ar: "قهوة تركي", cuisine: "egypt",
+    id: "turkish-coffee", en: "Sweetened Turkish coffee", ar: "قهوة تركي مسكّرة", cuisine: "egypt",
     per100: { kcal: 39, p: 0.0, c: 10.0, f: 0.0 },
     unit: 'ml',
     portions: { cup: 60, halfCup: 30 },
