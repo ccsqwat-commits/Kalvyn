@@ -6670,6 +6670,7 @@ function bindEvents() {
   });
 
   window.addEventListener('popstate', () => {
+    if (window.KVACCT && KVACCT.gateHash()) return;
     const v = (location.hash || '').replace('#', '');
     showView(VIEWS.includes(v) ? v : 'home');
   });
@@ -7992,6 +7993,8 @@ var KVACCT = (function () {
       if (!hasSession()) return;
       ensureAccess().then(syncNow, function () {});
     });
+    // a hash typed into the address bar must not stay there on a signed-out phone
+    window.addEventListener('hashchange', function () { gateHash(); });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState !== 'visible' || !hasSession()) return;
       ensureAccess().then(syncNow, function () {});
@@ -8253,6 +8256,22 @@ var KVACCT = (function () {
 
   /* The app's own address, no hash and no query: the reset link has to come back here. */
   function siteUrl() { return location.origin + location.pathname; }
+
+  function demoMode() { return /[?&]seed=demo(&|$)/.test(location.search); }
+
+  /* No account, no app. The app's own popstate handler shows whatever the hash
+     names, so a hash change, a typed #settings, or the back button could walk
+     straight into it on a signed-out phone. This runs first and answers with the
+     sign-in screen; the hash is replaced, not pushed, so Back cannot get past it. */
+  function gateHash() {
+    if (demoMode() || hasSession()) return false;
+    var v = String(location.hash || '').replace('#', '');
+    if (v) {
+      try { history.replaceState(null, '', location.origin + location.pathname + location.search); } catch (e) { /* file:// */ }
+    }
+    if (ui.view !== 'auth') showView('auth');
+    return true;
+  }
 
   function sendRecovery(email) {
     return http('/auth/v1/recover?redirect_to=' + encodeURIComponent(siteUrl()), {
@@ -8757,7 +8776,11 @@ var KVACCT = (function () {
     wireOnline();
     var rec = recoveryFromUrl();
     if (rec) { handleRecovery(rec); return; }
-    if (!signedIn) return;
+    if (!signedIn) {
+      // a signed-out phone that arrived on #settings or any other view starts over at sign-in
+      if (!demoMode() && location.hash) cleanUrl();
+      return;
+    }
     var switched = switchOwner(sess.uid);
     if (switched) { try { showView('home'); } catch (e) { /* nothing */ } }
     ensureAccess().then(function () {
@@ -8808,7 +8831,8 @@ var KVACCT = (function () {
     renderAuth: renderAuth,
     showOld: showOld,
     syncNow: syncNow,
-    signOut: signOut
+    signOut: signOut,
+    gateHash: gateHash
   };
 })();
 
