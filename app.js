@@ -1987,6 +1987,26 @@ const I18N = {
     camEmptySub: 'Tap the red button to open your camera',
     demoNote: 'No AI yet: you pick the dish from the list',
     backToPhoto: 'Back to photo',
+    labelHint: 'Get close and keep the whole table in frame',
+    labelShotReady: 'The table looks clear, ready to read',
+    labelRead: 'Read the label',
+    labelAgain: 'Take another',
+    labelReading: 'Reading the label...',
+    labelDone: 'Label read',
+    labelDoneSub: 'From the label, per {n} {u}. The numbers below are per 100 g.',
+    labelPrinted: 'On the label, per {n} {u}:',
+    labelCheck: '{kj} kJ = {kcal} kcal',
+    labelKcal: 'Calories',
+    labelGrams: 'Amount to log (g)',
+    labelLogNote: 'Logs {g} g = {k} kcal. From the label, and it will not be added to the list.',
+    labelLog: 'Log',
+    labelFailTitle: 'Could not read the label',
+    labelFailSub: 'The table is not fully in view, there is glare, or it gives no serving size so the numbers cannot be converted.',
+    labelFailNote: 'I will not guess numbers I cannot see.',
+    labelNetFail: 'Could not reach the server. Try reading the label again.',
+    labelManual: 'Type it in myself',
+    labelEntry: 'Label',
+    labelNeedGrams: 'Enter the weight in grams',
     barcodeTitle: 'Barcode scanning is not in this version',
     barcodeText: 'The tab is here so the flow is ready. For now, photograph the plate from the Food tab.',
     labelTitle: 'Label reading is not in this version',
@@ -2144,6 +2164,26 @@ const I18N = {
     camEmptySub: 'دوس الزرار الأحمر وهيفتح كاميرا الموبايل',
     demoNote: 'لسه مفيش AI: انت اللي بتختار الطبق من القايمة',
     backToPhoto: 'ارجع للصورة',
+    labelHint: 'قرّب على الجدول وخليه كله في الكادر',
+    labelShotReady: 'الجدول باين كويس، جاهز للقراءة',
+    labelRead: 'اقرأ الملصق',
+    labelAgain: 'صوّر تاني',
+    labelReading: 'بقرأ الملصق...',
+    labelDone: 'الملصق اتقرا',
+    labelDoneSub: 'من الملصق لكل {n} {u}. الأرقام تحت لكل 100 جم.',
+    labelPrinted: 'على الملصق، لكل {n} {u}:',
+    labelCheck: '{kj} كيلوجول = {kcal} سعرة',
+    labelKcal: 'سعرات',
+    labelGrams: 'الكمية اللي هتسجلها (جم)',
+    labelLogNote: 'هيتسجل {g} جم = {k} سعرة. من الملصق، ومش هيتضاف للقايمة.',
+    labelLog: 'سجّل',
+    labelFailTitle: 'مقدرتش أقرا الملصق',
+    labelFailSub: 'الجدول مش باين كامل، أو فيه لمعة، أو مفيش عليه حجم الحصة عشان أحوّل الأرقام.',
+    labelFailNote: 'مش هخمّن أرقام مش باينة.',
+    labelNetFail: 'مش قادر أوصل للسيرفر دلوقتي. جرّب تقرا اللافتة تاني.',
+    labelManual: 'اكتبها بنفسك',
+    labelEntry: 'ملصق',
+    labelNeedGrams: 'اكتب الوزن بالجرام',
     barcodeTitle: 'الباركود لسه مش في النسخة دي',
     barcodeText: 'التاب موجود عشان يبقى فيه مكان للباركود بعدين. دلوقتي صوّر الطبق من تاب "أكل".',
     labelTitle: 'قراءة الملصق لسه مش في النسخة دي',
@@ -2560,12 +2600,15 @@ const getFood = (id) => allFoods().find((f) => f.id === id) || null;
 function normText(v) {
   return String(v == null ? '' : v)
     .toLowerCase()
-    .replace(/[\u064B-\u0652\u0670\u0640\u200c-\u200f]/g, '')
+    .replace(/[\u064B-\u065F\u0670\u0640\u200c-\u200f]/g, '')
     .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
     .replace(/\u0649/g, '\u064A')
     .replace(/\u0629/g, '\u0647')
     .replace(/\u0624/g, '\u0648')
     .replace(/\u0626/g, '\u064A')
+    .replace(/\u06A9/g, '\u0643')
+    .replace(/\u06CC/g, '\u064A')
+    .replace(/\u06D2/g, '\u064A')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -2985,25 +3028,264 @@ function renderCamera() {
 function setCamTab(tab) {
   ui.camTab = tab;
   els('#camTabs .seg').forEach((b) => b.classList.toggle('is-active', b.dataset.camtab === tab));
-  const food = tab === 'food';
-  $('camControls').hidden = !food;
-  $('camHint').hidden = !food;
-  $('camDemo').hidden = !food;
-  if (food) $('camDemo').textContent = t(recognitionReady() ? 'camAiHint' : 'demoNote');
-  $('camPlaceholder').hidden = food;
-  $('viewfinder').hidden = !food;
-  if (!food) {
+  // The label tab reads the camera too, so it is live like the food tab.
+  const live = tab === 'food' || tab === 'label';
+  $('camControls').hidden = !live;
+  $('camHint').hidden = !live;
+  $('camDemo').hidden = tab !== 'food';
+  if (tab === 'food') $('camDemo').textContent = t(recognitionReady() ? 'camAiHint' : 'demoNote');
+  $('camPlaceholder').hidden = live;
+  $('viewfinder').hidden = !live;
+  labelActionsHide();
+  if (!live) {
     $('camAnalyzing').hidden = true;
-    $('phTitle').textContent = t(tab === 'barcode' ? 'barcodeTitle' : 'labelTitle');
-    $('phText').textContent = t(tab === 'barcode' ? 'barcodeText' : 'labelText');
+    $('phTitle').textContent = t('barcodeTitle');
+    $('phText').textContent = t('barcodeText');
     stopPreview();
   } else {
     // a fresh visit starts from the live preview, never a stale shot
     $('camShot').hidden = true;
     $('camShot').removeAttribute('src');
+    setCamHint(tab === 'label' ? 'labelHint' : 'camHint');
+    ui.labelShot = null;
     startPreview();
   }
   icons();
+}
+
+/* ------------------------------------------------------------ label scan --
+   The label tab photographs a printed nutrition table and reads four numbers
+   off it. Nothing is written until he taps سجّل, and nothing joins the dish
+   list: the entry lives in the day it was logged in, the way a chat estimate
+   does. If the table cannot be read the sheet says so and offers his own form
+   instead of a number nobody measured.
+   ------------------------------------------------------------------------ */
+
+const LABEL_PHOTO = { maxEdge: 1280, quality: 0.86 };
+
+function labelStyles() {
+  if ($('labelStyle')) return;
+  const st = document.createElement('style');
+  st.id = 'labelStyle';
+  st.textContent =
+    '#labelActions{display:flex;gap:10px;padding:0 var(--pad) 26px;}' +
+    '#labelActions .btn-ghost{border-color:rgba(245,241,232,.28);background:rgba(245,241,232,.06);color:var(--bone);}' +
+    '#labelActions .btn-primary{background:var(--ember);color:#fff;}' +
+    '.label-read{background:var(--surface);border-radius:16px;padding:14px 16px;margin:0 0 4px;}' +
+    '.label-read-cap{font-size:13px;color:var(--muted);line-height:1.7;}' +
+    '.label-read-line{font-size:14.5px;color:var(--text);line-height:1.8;font-weight:600;}' +
+    '.label-read-check{font-size:13px;color:var(--muted);line-height:1.7;margin-top:2px;}';
+  document.head.appendChild(st);
+}
+
+function setCamHint(key) {
+  const h = $('camHint');
+  if (!h) return;
+  const span = h.querySelector('span');
+  if (span) span.textContent = t(key);
+}
+
+function labelActions() {
+  let row = $('labelActions');
+  if (row) return row;
+  const stage = document.querySelector('#view-camera .cam-stage');
+  if (!stage) return null;
+  labelStyles();
+  row = document.createElement('div');
+  row.id = 'labelActions';
+  row.hidden = true;
+  row.innerHTML =
+    '<button class="btn-ghost" id="labelAgain">' + t('labelAgain') + '</button>' +
+    '<button class="btn-primary" id="labelRead">' + t('labelRead') + '</button>';
+  stage.parentNode.insertBefore(row, stage.nextSibling);
+  $('labelAgain').addEventListener('click', labelRetake);
+  $('labelRead').addEventListener('click', readLabel);
+  return row;
+}
+
+function labelActionsShow() {
+  const row = labelActions();
+  if (!row) return;
+  row.hidden = false;
+  $('camControls').hidden = true;
+  icons();
+}
+
+function labelActionsHide() {
+  const row = $('labelActions');
+  if (row) row.hidden = true;
+  if (ui.camTab === 'label') $('camControls').hidden = false;
+}
+
+function labelRetake() {
+  labelActionsHide();
+  ui.labelShot = null;
+  const shot = $('camShot');
+  shot.hidden = true;
+  shot.removeAttribute('src');
+  setCamHint('labelHint');
+  startPreview();
+}
+
+async function handleLabelPhoto(input) {
+  if (ui.busy) return;
+  ui.busy = true;
+  const prepared = await preparePhoto(input, LABEL_PHOTO);
+  ui.busy = false;
+  if (prepared.error || !prepared.photo) { toast(t('photoUnreadable'), 7000); return; }
+  ui.labelShot = prepared.photo;
+  const shot = $('camShot');
+  shot.src = prepared.photo;
+  shot.hidden = false;
+  const video = $('camVideo');
+  if (video) video.hidden = true;
+  const empty = $('camEmpty');
+  if (empty) empty.hidden = true;
+  setCamHint('labelShotReady');
+  labelActionsShow();
+}
+
+async function readLabel() {
+  if (!ui.labelShot || ui.busy) return;
+  ui.busy = true;
+  labelActionsHide();
+  const box = $('camAnalyzing');
+  const label = box ? box.querySelector('span') : null;
+  const before = label ? label.textContent : '';
+  if (label) label.textContent = t('labelReading');
+  if (box) box.hidden = false;
+  const bar = $('camProgressBar');
+  let pct = 6;
+  if (bar) bar.style.width = '6%';
+  const tick = setInterval(() => {
+    pct = Math.min(92, pct + 4 + Math.random() * 6);
+    if (bar) bar.style.width = pct + '%';
+  }, 380);
+
+  let res = null;
+  let err = null;
+  try { res = await recognizeLabel(ui.labelShot); } catch (e) { err = e; res = null; }
+  clearInterval(tick);
+  if (bar) bar.style.width = '100%';
+  await new Promise((r) => setTimeout(r, 200));
+  if (box) box.hidden = true;
+  if (label) label.textContent = before;
+  if (bar) bar.style.width = '0%';
+  ui.busy = false;
+  if (res && res.per100) { openLabelSheet(res); return; }
+  // A busy model or a dropped connection is not a bad photo: say so and keep
+  // the shot, so he can press read again instead of being told his label is
+  // unreadable.
+  const code = err && err.code;
+  if (code === 'busy' || code === 'timeout' || code === 'network' || code === 'server' || code === 'model' || code === 'quota') {
+    toast(t('labelNetFail'), 6000);
+    labelActionsShow();
+    return;
+  }
+  openLabelFail();
+}
+
+function openLabelSheet(res) {
+  labelStyles();
+  const per = res.per100;
+  const printed = res.printed || {};
+  const unit = res.servingUnit === 'ml' ? t('mlShort') : t('gramsShort');
+  const size = res.servingSize || 100;
+  const printedLine = [
+    fmt(printed.kcal) + ' ' + t('labelKcal'),
+    fmt(printed.fat) + ' ' + t('fat'),
+    fmt(printed.carbs) + ' ' + t('carbs'),
+    fmt(printed.protein) + ' ' + t('protein')
+  ].join(' · ');
+  const check = res.kj > 0 ? t('labelCheck', { kj: fmt(Math.round(res.kj)), kcal: fmt(Math.round(printed.kcal)) }) : '';
+
+  openSheet(
+    '<h2>' + t('labelDone') + '</h2>' +
+    '<p class="sub">' + t('labelDoneSub', { n: fmt(size), u: unit }) + '</p>' +
+    '<div class="label-read">' +
+      '<div class="label-read-cap">' + t('labelPrinted', { n: fmt(size), u: unit }) + '</div>' +
+      '<div class="label-read-line">' + esc(printedLine) + '</div>' +
+      (check ? '<div class="label-read-check">' + esc(check) + ' ✓</div>' : '') +
+    '</div>' +
+    '<div class="ff2">' +
+      '<label class="ff"><span>' + t('labelKcal') + '</span><input id="lblKcal" type="number" inputmode="decimal" min="0" step="1" value="' + per.kcal + '" data-exact="' + (res.kcalExact || per.kcal) + '"></label>' +
+      '<label class="ff"><span>' + t('protein') + '</span><input id="lblP" type="number" inputmode="decimal" min="0" step="0.1" value="' + per.p + '"></label>' +
+    '</div>' +
+    '<div class="ff2">' +
+      '<label class="ff"><span>' + t('carbs') + '</span><input id="lblC" type="number" inputmode="decimal" min="0" step="0.1" value="' + per.c + '"></label>' +
+      '<label class="ff"><span>' + t('fat') + '</span><input id="lblF" type="number" inputmode="decimal" min="0" step="0.1" value="' + per.f + '"></label>' +
+    '</div>' +
+    '<label class="ff"><span>' + t('labelGrams') + '</span><input id="lblGrams" type="number" inputmode="numeric" min="1" step="1" value="' + size + '"></label>' +
+    '<p class="ff-note" id="lblNote"></p>' +
+    '<div class="sheet-actions"><button class="btn-primary" id="lblLog">' + t('labelLog') + '</button></div>'
+  );
+
+  const refresh = () => {
+    const g = Number($('lblGrams').value) || 0;
+    const kField = Number($('lblKcal').value) || 0;
+    const kExact = Number($('lblKcal').dataset.exact || '');
+    const k = (kExact && Math.abs(kField - Math.round(kExact)) < 0.001) ? kExact : kField;
+    $('lblNote').textContent = t('labelLogNote', { g: fmt(g), k: fmt(Math.round(k * g / 100)) });
+  };
+  ['lblKcal', 'lblGrams'].forEach((id) => $(id).addEventListener('input', refresh));
+  refresh();
+  $('lblLog').addEventListener('click', () => logLabel(res));
+}
+
+function logLabel(res) {
+  const grams = Number($('lblGrams').value) || 0;
+  const kField = Number($('lblKcal').value) || 0;
+  const kExact = Number($('lblKcal').dataset.exact || '');
+  // The field shows a whole number; while he has not touched it, the total is
+  // computed from the exact per-100 figure so 200 ml comes back as the 119 kcal
+  // the packet prints, not 120.
+  const k100 = (kExact && Math.abs(kField - Math.round(kExact)) < 0.001) ? kExact : kField;
+  const p100 = Number($('lblP').value) || 0;
+  const c100 = Number($('lblC').value) || 0;
+  const f100 = Number($('lblF').value) || 0;
+  if (!(grams > 0)) { toast(t('labelNeedGrams')); return; }
+
+  const factor = grams / 100;
+  const r1 = (n) => Math.round(n * 10) / 10;
+  const name = res.name || t('labelEntry');
+  const entry = {
+    id: uid(),
+    foodId: null,
+    name: name,
+    customName: name,
+    grams: grams,
+    oil: 0,
+    kcal: Math.round(k100 * factor),
+    protein: r1(p100 * factor),
+    carbs: r1(c100 * factor),
+    fat: r1(f100 * factor),
+    ts: Date.now(),
+    meal: mealType(new Date()),
+    thumb: null
+  };
+  const key = dayKey();
+  const list = state.days[key] || (state.days[key] = []);
+  list.push(entry);
+  save();
+  closeSheet();
+  toast(t('logged', { kcal: fmt(entry.kcal) }));
+  ui.labelShot = null;
+  navigate('home');
+  renderHome();
+}
+
+function openLabelFail() {
+  openSheet(
+    '<h2>' + t('labelFailTitle') + '</h2>' +
+    '<p class="sub">' + t('labelFailSub') + '</p>' +
+    '<p class="ff-note">' + t('labelFailNote') + '</p>' +
+    '<div class="sheet-actions">' +
+      '<button class="btn-ghost" id="lblManual">' + t('labelManual') + '</button>' +
+      '<button class="btn-primary" id="lblAgain">' + t('labelAgain') + '</button>' +
+    '</div>'
+  );
+  $('lblManual').addEventListener('click', () => openFoodForm(null));
+  $('lblAgain').addEventListener('click', () => { closeSheet(); labelRetake(); });
 }
 
 async function startPreview() {
@@ -3069,7 +3351,8 @@ function shoot() {
     canvas.height = 1080;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(video, (video.videoWidth - size) / 2, (video.videoHeight - size) / 2, size, size, 0, 0, 1080, 1080);
-    handlePhoto(canvas.toDataURL('image/jpeg', 0.9));
+    const shot = canvas.toDataURL('image/jpeg', 0.9);
+    if (ui.camTab === 'label') handleLabelPhoto(shot); else handlePhoto(shot);
   } else {
     $('fileCamera').click();
   }
@@ -3279,7 +3562,7 @@ function bitmapFrom(blob, resize) {
 
 /* Whatever the phone hands over goes in, a File or a data URL, and a reason
    comes back out, so the screen can say what actually happened. */
-async function preparePhoto(input) {
+async function preparePhoto(input, opts) {
   let img = null;
   let url = '';
   const isFile = input && typeof input !== 'string' && typeof input.size === 'number';
@@ -3309,7 +3592,9 @@ async function preparePhoto(input) {
     if (url) { try { URL.revokeObjectURL(url); } catch (e) {} }
     return { error: 'decode' };
   }
-  const photo = toJpeg(img, PHOTO.maxEdge, PHOTO.quality);
+  const maxEdge = (opts && opts.maxEdge) || PHOTO.maxEdge;
+  const quality = (opts && opts.quality) || PHOTO.quality;
+  const photo = toJpeg(img, maxEdge, quality);
   const thumb = toJpeg(img, 240, 0.7);
   if (url) { try { URL.revokeObjectURL(url); } catch (e) {} }
   if (typeof img.close === 'function') { try { img.close(); } catch (e) {} }
@@ -5604,7 +5889,7 @@ function onFilePicked(ev) {
   const file = ev.target.files && ev.target.files[0];
   ev.target.value = '';
   if (!file) return;
-  handlePhoto(file);
+  if (ui.camTab === 'label') handleLabelPhoto(file); else handlePhoto(file);
 }
 
 /* The flash is the least reliable thing in the app, and the old check was the
@@ -7493,7 +7778,107 @@ var PLATE_AI = (function () {
     };
   }
 
-  return { recognizePlate: recognizePlate, recognizeText: recognizeText, atwater: atwater, ready: ready };
+  /* -------------------------------------------------------------- label --
+     A printed nutrition table, read into four numbers. The model is asked for
+     the table as printed, so the screen can show what the packet says beside
+     what will be logged, and the kJ figure rides along as a check on the kcal.
+     Anything it cannot see comes back readable:false, never a guess.
+     -------------------------------------------------------------------- */
+
+  function labelPrompt() {
+    return [
+      'A photo of a printed nutrition table on a food package sold in Egypt. Read it.',
+      '',
+      'Rules:',
+      '1. per: "100" when the table is per 100 g or 100 ml. "serving" when it is per serving.',
+      '2. When it is per serving, servingSize and servingUnit ("g" or "ml") are the numbers printed on the label. If the serving size is not printed, readable is false.',
+      '3. kcal: energy in kilocalories. A label that prints only kilojoules is converted: kcal = kJ / 4.184.',
+      '4. kj: the kilojoule figure as printed, or 0 when there is none.',
+      '5. protein, carbs, fat: grams. fat is TOTAL fat, never saturated fat. carbs are total carbohydrate.',
+      '6. If this is not a nutrition table, or the numbers are not readable, set readable to false and put a short reason in reason. Never invent a number.',
+      '7. productName: the product name as printed, in Arabic when it is printed in Arabic, otherwise "".',
+      '',
+      'JSON only, no text around it:',
+      '{"readable":true,"reason":"","per":"100","servingSize":0,"servingUnit":"g","kcal":0,"protein":0,"carbs":0,"fat":0,"kj":0,"productName":""}'
+    ].join('\n');
+  }
+
+  function labelBody(mime, data) {
+    return {
+      contents: [{ role: 'user', parts: [{ text: labelPrompt() }, { inlineData: { mimeType: mime, data: data } }] }],
+      generationConfig: { temperature: 0.1, maxOutputTokens: 500 }
+    };
+  }
+
+  async function recognizeLabel(imageDataUrl) {
+    if (!ready()) return null;
+
+    var m = String(imageDataUrl || '').match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i);
+    if (!m) throw fail('bad', 'no image to send', 0, { body: 'the image was not a data URL' });
+
+    var body = labelBody(m[1], m[2]);
+    var started = Date.now();
+    var last = null;
+
+    for (var i = 0; i < CFG.models.length; i++) {
+      var plan = CFG.models[i];
+      var left = CFG.deadlineMs - (Date.now() - started);
+      if (left < 3000) break;
+      var slice = Math.min(plan.ms, left);
+      var controller = new AbortController();
+      var timer = setTimeout(controller.abort.bind(controller), slice);
+      try {
+        var out = await callModel(plan.id, body, controller.signal);
+        clearTimeout(timer);
+        var cand = (out.data.candidates && out.data.candidates[0]) || null;
+        var parts = (cand && cand.content && cand.content.parts) || [];
+        var text = parts.map(function (p) { return p.text || ''; }).join('');
+        var json = readJson(text);
+        if (!json) { last = fail('empty', 'no JSON in the answer', 200, { model: out.model }); continue; }
+        if (json.readable === false) {
+          throw fail('unreadable', String(json.reason || 'the label could not be read'), 200, { model: out.model });
+        }
+        var kcal = num(firstOf(json.kcal, json.kcal100), 0, 900);
+        var protein = num(firstOf(json.protein, json.protein100), 0, 100);
+        var carbs = num(firstOf(json.carbs, json.carbs100), 0, 100);
+        var fat = num(firstOf(json.fat, json.fat100), 0, 100);
+        var kj = num(firstOf(json.kj, json.energyKj), 0, 4000);
+        var size = num(json.servingSize, 1, 5000);
+        var unit = String(json.servingUnit || '').toLowerCase() === 'ml' ? 'ml' : 'g';
+        var perRaw = String(json.per || '100').toLowerCase();
+        var perServing = perRaw.indexOf('serv') === 0;
+        if (kcal === null) { last = fail('empty', 'no calories in the answer', 200, { model: out.model }); continue; }
+        if (perServing && !(size > 0)) {
+          throw fail('unreadable', 'the label gives no serving size', 200, { model: out.model });
+        }
+        var f = perServing ? 100 / size : 1;
+        var round1 = function (n) { return Math.round((n || 0) * 10) / 10; };
+        return {
+          name: cleanName(firstOf(json.productName, json.name)),
+          kcalExact: Math.round(kcal * f * 10) / 10,
+          per100: {
+            kcal: Math.round(kcal * f),
+            p: round1((protein || 0) * f),
+            c: round1((carbs || 0) * f),
+            f: round1((fat || 0) * f)
+          },
+          printed: { kcal: kcal, protein: protein || 0, carbs: carbs || 0, fat: fat || 0 },
+          kj: kj || 0,
+          servingSize: size || 100,
+          servingUnit: unit,
+          per: perServing ? 'serving' : '100',
+          model: out.model
+        };
+      } catch (e) {
+        clearTimeout(timer);
+        if (e && (e.code === 'unreadable' || e.code === 'bad')) throw e;
+        last = e;
+      }
+    }
+    throw last || fail('empty', 'nothing came back', 0, {});
+  }
+
+  return { recognizePlate: recognizePlate, recognizeLabel: recognizeLabel, recognizeText: recognizeText, atwater: atwater, ready: ready };
 })();
 
 /* The names the rest of this file already calls. This block sits at the end of
@@ -7501,4 +7886,5 @@ var PLATE_AI = (function () {
    depends on that order. */
 function recognizePlate(imageDataUrl) { return PLATE_AI.recognizePlate(imageDataUrl); }
 function recognitionReady() { return PLATE_AI.ready(); }
+function recognizeLabel(imageDataUrl) { return PLATE_AI.recognizeLabel(imageDataUrl); }
 
