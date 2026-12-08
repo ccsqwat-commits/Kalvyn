@@ -3304,6 +3304,7 @@ function openLabelFail() {
 }
 
 async function startPreview() {
+  camLock(true);
   const video = $('camVideo');
   if (ui.stream) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
@@ -3369,6 +3370,7 @@ function stopPreview() {
   ui.camCaps = null;
   paintTorch();
   setZoom(1, true);
+  camLock(false);
   resetPageZoom();
 }
 
@@ -3403,13 +3405,18 @@ function camZoomStyles() {
   const st = document.createElement('style');
   st.id = 'camZoomStyle';
   st.textContent =
-    /* The pinch belongs to the camera, never to the page. touch-action:none is
-       what stops the browser claiming the gesture; the listeners in wireZoom()
-       cover the builds that ignore it. Only the viewfinder is affected, so
-       zooming the rest of the app still works. */
     '#viewfinder{touch-action:none;-webkit-user-select:none;user-select:none;' +
     '-webkit-touch-callout:none;overscroll-behavior:contain;}' +
     '.cam-stage{overscroll-behavior:contain;}' +
+    /* While the camera is open the page itself is not zoomable at all. The rule
+       has to reach the overlay, every element inside it, and the document,
+       because on a real phone the finger lands on the video element or an
+       overlay inside the viewfinder, never on the viewfinder box itself. It is
+       added when the camera opens and taken away the moment it closes. */
+    'html.cam-lock,html.cam-lock body{touch-action:none;overscroll-behavior:none;}' +
+    'html.cam-lock #view-camera,html.cam-lock #view-camera *{touch-action:none !important;' +
+    'overscroll-behavior:none;-webkit-user-select:none;user-select:none;' +
+    '-webkit-touch-callout:none;}' +
     '#camVideo{transition:transform .18s ease-out;transform-origin:50% 50%;}' +
     '.cam-zoom{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);' +
     'padding:4px 12px;border-radius:999px;background:rgba(11,14,19,.72);color:#f5f1e8;' +
@@ -3417,6 +3424,55 @@ function camZoomStyles() {
     'opacity:0;transition:opacity .18s ease-out;z-index:3;}' +
     '.cam-zoom.is-on{opacity:1;}';
   document.head.appendChild(st);
+}
+
+/* The lock that exists only while the camera overlay is open. */
+let camMetaOrig = null;
+
+function camLock(on) {
+  camZoomStyles();
+  const root = document.documentElement;
+  const m = document.querySelector('meta[name="viewport"]');
+  if (on) {
+    root.classList.add('cam-lock');
+    if (m && camMetaOrig === null) {
+      camMetaOrig = m.getAttribute('content') || '';
+      m.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+    }
+  } else {
+    root.classList.remove('cam-lock');
+    if (m && camMetaOrig !== null) {
+      m.setAttribute('content', camMetaOrig);
+      camMetaOrig = null;
+    }
+  }
+}
+
+/* A capturing guard at the document level, acting only when the gesture began
+   inside the viewfinder. A non-passive listener here is what makes the browser
+   wait for us instead of zooming the page on the compositor first. */
+function camGestureGuards() {
+  const root = document.documentElement;
+  if (root.dataset.camGuard) return;
+  root.dataset.camGuard = '1';
+  // Anywhere on the camera overlay counts, not just the viewfinder box: his
+  // finger can land on the hint, the shutter row or the frame, and a page zoom
+  // that starts there is the same bug. Nothing outside the overlay is touched.
+  const inside = (t) => {
+    const cam = $('view-camera');
+    if (!cam || !t || typeof t.clientX !== 'number') return false;
+    const r = cam.getBoundingClientRect();
+    return t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom;
+  };
+  const block = (e) => {
+    if (!root.classList.contains('cam-lock') && !ui.stream) return;
+    const t = (e.touches && e.touches[0]) || e;
+    if (!inside(t)) return;
+    if (e.cancelable) e.preventDefault();
+  };
+  ['touchmove', 'gesturestart', 'gesturechange'].forEach((name) => {
+    document.addEventListener(name, block, { capture: true, passive: false });
+  });
 }
 
 function camZoomPill() {
@@ -3452,6 +3508,7 @@ function setZoom(z, silent) {
 }
 
 function wireZoom() {
+  camGestureGuards();
   const vf = $('viewfinder');
   if (!vf || vf.dataset.zoomWired) return;
   vf.dataset.zoomWired = '1';
