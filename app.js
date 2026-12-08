@@ -1425,16 +1425,16 @@ window.FOODS = [
    draws a dish photo reads it. An empty value means there is no file yet: the
    app falls back to the photo built into this file, then to the letter tile, so
    an empty value and a file that is not there both stay harmless. */
-var PHOTO_DIR = '';   // the folder in the repo; '' when the files sit at the root
+var PHOTO_DIR = 'photos/';   // the folder in the repo; '' when the files sit at the root
 window.DISH_PHOTOS = {
-  gizzards: 'file_000000007a608210a4936753c2a3bfa4.png',
-  butter: 'file_00000000fc688210ac6c82b6865aea39.png',
-  belleela: 'file_00000000c0ec81f4b052d61395787544.png',
-  'hummus-sham': 'file_00000000a3f48210b631026ccb1f10bb.png',
-  carob: 'file_00000000f74c81f4b1938a92e2282100.png',
-  licorice: 'file_00000000ee64821080e1d62621725675.png',
-  arugula: 'file_000000004d1481f4b101ad16517fc7fd.png',
-  'potato-meat': 'file_0000000011e88210bf1c8253d06eafa5.png'
+  gizzards: 'gizzards.jpg',
+  butter: 'butter.jpg',
+  belleela: 'belleela.jpg',
+  'hummus-sham': 'hummus-sham.jpg',
+  carob: 'carob.jpg',
+  licorice: 'licorice.jpg',
+  arugula: 'arugula.jpg',
+  'potato-meat': 'potato-meat.jpg'
 };
 
 window.DISH_IMAGES = {
