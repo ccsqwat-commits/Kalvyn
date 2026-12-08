@@ -4613,20 +4613,42 @@ function matchFood(name) {
   return null;
 }
 
+/* Per account, at most 300 saved dishes. Over that, the oldest model-made dish
+   that no logged meal points to goes first. His own typed dishes and any dish a
+   meal still uses are never dropped. */
+const DISH_CEILING = 300;
+function pruneDishes(keepId) {
+  const ai = state.ai || [];
+  const total = () => (state.custom || []).length + ai.length;
+  if (total() <= DISH_CEILING) return;
+  const used = {};
+  Object.keys(state.days || {}).forEach((d) => (state.days[d] || []).forEach((e) => { if (e && e.foodId) used[e.foodId] = 1; }));
+  for (let i = ai.length - 1; i >= 0 && total() > DISH_CEILING; i--) {
+    if (ai[i].id !== keepId && !used[ai[i].id]) ai.splice(i, 1);
+  }
+}
+
 /* A dish the list does not have: the model's name, the model's numbers, kept
    on the phone so an entry logged from it still opens later. */
 function makeAiFood(res) {
   const grams = Math.round(clamp(res.portionGrams || 250, 20, 1500));
+  state.ai = Array.isArray(state.ai) ? state.ai : [];
+  // The same dish named again is the dish he already has, not a second row.
+  // A mixed plate is never reused: its numbers are that one plate's.
+  if (!res.mixed) {
+    const q = normText(res.dish);
+    const had = q && (state.custom || []).concat(state.ai).find((f) => f && !f.mixed && (normText(f.ar) === q || normText(f.en) === q));
+    if (had) return had;
+  }
   const food = {
     id: 'ai-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    en: res.dish, ar: res.dish, cuisine: 'custom', ai: true,
+    en: res.dish, ar: res.dish, cuisine: 'custom', ai: true, mixed: !!res.mixed,
     per100: { kcal: res.per100.kcal, p: res.per100.p, c: res.per100.c, f: res.per100.f },
     // A mixed plate has no natural piece and no plate fraction: grams only.
     portions: res.mixed ? {} : { plate: grams, half: Math.max(20, Math.round(grams / 2)) }
   };
-  state.ai = Array.isArray(state.ai) ? state.ai : [];
   state.ai.unshift(food);
-  state.ai = state.ai.slice(0, 30);
+  pruneDishes(food.id);
   save();
   return food;
 }
@@ -5817,7 +5839,7 @@ function showCamTips(force) {
    by itself: photograph it, or find it in the list. Two cards, the camera dark
    on top, because the two paths are two different places and not two settings. */
 function openAddSheet() {
-  const count = fmt((window.FOODS || []).length + (state.custom || []).length);
+  const count = fmt((window.FOODS || []).length + (state.custom || []).length + (state.ai || []).filter((f) => !f.mixed && Object.keys(f.portions || {}).length).length);
   const sheet = openSheet(
     '<h2>' + t('addMealTitle') + '</h2>' +
     '<p class="sub">' + t('addMealSub') + '</p>' +
@@ -5904,7 +5926,7 @@ function openDishPicker(opts) {
   const draw = (q) => {
     const query = normText(q);
     const foods = allFoods().filter((f) => {
-      if (f.ai) return false;   // the model's own dishes stay out of the list
+      if (f.ai && (f.mixed || !Object.keys(f.portions || {}).length)) return false;   // a one-off plate of several foods stays out; a single dish the model named is a dish of his now
       if (!query) return true;
       const hay = normText(f.ar + ' ' + f.en + ' ' + f.id + ' ' + dishAlias(f));
       if (hay.indexOf(query) >= 0) return true;
@@ -6045,9 +6067,13 @@ function renameResult(value) {
 }
 
 function deleteFood(id) {
-  const at = (state.custom || []).findIndex((f) => f.id === id);
-  if (at < 0) return;
-  state.custom.splice(at, 1);
+  let at = (state.custom || []).findIndex((f) => f.id === id);
+  if (at >= 0) state.custom.splice(at, 1);
+  else {
+    at = (state.ai || []).findIndex((f) => f.id === id);
+    if (at < 0) return;
+    state.ai.splice(at, 1);
+  }
   save();
   toast(t('foodDeleted'));
 }
@@ -7910,6 +7936,28 @@ var KVACCT = (function () {
       if (foodSig[it.f.id] === sig) return;
       rows.push({ user_id: sess.uid, id: it.f.id, kind: it.kind, data: it.f, sig: sig });
     });
+    return dropFoods().then(function () { return upFoods(rows); });
+  }
+
+  /* A dish that is on the account but no longer on the phone (deleted, or put
+     away by the 300 ceiling) is removed from the account too. Until that lands
+     it is remembered in foodSig, so pullFoods does not bring it back. */
+  function dropFoods() {
+    var here = {};
+    (state.custom || []).concat(state.ai || []).forEach(function (f) { if (f && f.id) here[f.id] = 1; });
+    var gone = Object.keys(foodSig).filter(function (id) { return !here[id]; });
+    if (!gone.length) return Promise.resolve(true);
+    var list = gone.map(function (id) { return '"' + String(id).replace(/["\\]/g, '') + '"'; }).join(',');
+    return call('/rest/v1/custom_foods?id=in.(' + encodeURIComponent(list) + ')', {
+      method: 'DELETE', headers: { Prefer: 'return=representation' }
+    }).then(function () {
+      gone.forEach(function (id) { delete foodSig[id]; });
+      writeJson(FOOD, foodSig);
+      return true;
+    }, function () { return false; });
+  }
+
+  function upFoods(rows) {
     if (!rows.length) return Promise.resolve(true);
     return call('/rest/v1/custom_foods?on_conflict=user_id,id', {
       method: 'POST',
@@ -7931,6 +7979,8 @@ var KVACCT = (function () {
       var changed = false;
       (rows || []).forEach(function (r) {
         if (!r || !r.data || !r.data.id) return;
+        // waiting to be deleted on the account: not a dish he has any more
+        if (foodSig[r.data.id] && !(state.custom || []).concat(state.ai || []).some(function (f) { return f && f.id === r.data.id; })) return;
         var list = r.kind === 'ai' ? (state.ai || (state.ai = [])) : (state.custom || (state.custom = []));
         if (list.some(function (f) { return f && f.id === r.data.id; })) return;
         list.push(r.data);
@@ -7938,6 +7988,7 @@ var KVACCT = (function () {
         changed = true;
       });
       writeJson(FOOD, foodSig);
+      pruneDishes('');
       if (changed) save();
       return changed;
     }, function () { return false; });
