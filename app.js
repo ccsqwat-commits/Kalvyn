@@ -1826,7 +1826,7 @@ const VIEWS = ['home', 'camera', 'result', 'progress', 'settings', 'diary', 'pro
 
 const DEFAULT_SETTINGS = {
   lang: 'ar',     // his audience is Egyptian, and the model answers in Arabic
-  theme: 'auto',   // auto | light | night
+  theme: 'night',  // auto | light | night
   kcal: 2000,
   protein: 150,
   carbs: 220,
