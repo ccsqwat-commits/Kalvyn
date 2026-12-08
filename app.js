@@ -179,7 +179,7 @@ window.FOODS = [
   },
   {
     id: 'salad', en: 'Baladi salad', ar: 'سلطة بلدي', cuisine: 'egypt',
-    per100: { kcal: 50, p: 1.2, c: 6, f: 4.5 },
+    per100: { kcal: 69, p: 1.2, c: 6, f: 4.5 },
     oil: 4,
     portions: { plate: 150, half: 75, spoon: 30 },
   },
@@ -2042,7 +2042,7 @@ const I18N = {
     dailyCalories: 'Daily calories', dailyProtein: 'Daily protein',
     dailyCarbs: 'Daily carbs', dailyFat: 'Daily fat',
     goal: 'Goal', goalLose: 'Lose fat', goalMaintain: 'Maintain', goalBuild: 'Build muscle',
-    reminders: 'Reminders', soon: 'Coming soon',
+    reminders: 'Reminders', soon: 'Coming soon', dishUnit: 'dishes',
     recognition: 'Photo recognition', recognitionDemo: 'Demo',
     resetToday: "Clear today's meals", resetAll: 'Erase all data',
     footnote: 'Everything is stored on this phone. No account, no server.',
@@ -2199,7 +2199,7 @@ const I18N = {
     dailyCalories: 'سعرات اليوم', dailyProtein: 'بروتين يومي',
     dailyCarbs: 'كارب يومي', dailyFat: 'دهون يومي',
     goal: 'الهدف', goalLose: 'أخس', goalMaintain: 'حافظ على وزني', goalBuild: 'أبني عضل',
-    reminders: 'تذكيرات', soon: 'قريبًا',
+    reminders: 'تذكيرات', soon: 'قريبًا', dishUnit: 'طبق',
     recognition: 'التعرّف على الصورة', recognitionDemo: 'تجريبي',
     resetToday: 'امسح أكل النهاردة', resetAll: 'امسح كل البيانات',
     footnote: 'كل حاجة محفوظة على الموبايل. مفيش حساب ومفيش سيرفر.',
@@ -6440,7 +6440,7 @@ function creditsCountValue() {
 
 function updateCreditsCount() {
   const n = $('creditsCount');
-  if (n) n.textContent = String(creditsCountValue());
+  if (n) n.textContent = creditsCountValue() + ' ' + t('dishUnit');
 }
 
 function renderCredits() {
