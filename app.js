@@ -8272,7 +8272,53 @@ var KVACCT = (function () {
         'animation:kvShine 3.4s ease-in-out infinite;}',
       '.kv-pro-wa b,.kv-pro-wa span{position:relative;z-index:1;}',
       '.chat-left{padding:0 18px 7px;text-align:center;font-size:11.5px;font-weight:700;color:var(--muted-2);}',
-      '.chat-left[hidden]{display:none;}',
+      '.kv-pro-done{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:24px;text-align:center;' +
+        'background:rgba(6,6,8,.90);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);' +
+        'opacity:0;transition:opacity .16s ease;cursor:pointer;}',
+      '.kv-pro-done.is-on{opacity:1;}',
+      '.kv-pro-done.is-out{opacity:0;}',
+      '.kv-pro-done-in{display:flex;flex-direction:column;align-items:center;' +
+        'transition:transform .3s cubic-bezier(.4,0,.2,1),opacity .3s ease;}',
+      '.kv-pro-done.is-out .kv-pro-done-in{transform:scale(1.08);opacity:0;}',
+      '.kv-pro-stage{position:relative;width:180px;height:180px;display:grid;place-items:center;}',
+      '.kv-pro-ring{position:absolute;width:124px;height:124px;border-radius:999px;opacity:0;' +
+        'background:radial-gradient(circle,rgba(243,206,115,.6) 0%,rgba(243,206,115,0) 68%);}',
+      '.kv-pro-check{position:relative;width:124px;height:124px;border-radius:999px;display:grid;place-items:center;' +
+        'border:1px solid #F3CE73;opacity:0;transform:scale(.25);overflow:hidden;' +
+        'background:linear-gradient(145deg,#FFF6DC 0%,#F3CE73 26%,#D9A23C 50%,#FFEFC0 64%,#C8922F 82%,#A9762A 100%);' +
+        'box-shadow:0 18px 44px rgba(217,162,60,.44),inset 0 2px 0 rgba(255,255,255,.78);}',
+      '.kv-pro-done.is-on .kv-pro-check{animation:kvSlam .46s cubic-bezier(.2,.9,.25,1.35) both;}',
+      '@keyframes kvSlam{0%{opacity:0;transform:scale(.25)}55%{opacity:1;transform:scale(1.18)}' +
+        '72%{transform:scale(.94)}86%{transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}',
+      '.kv-pro-check::after{content:"";position:absolute;top:-60%;left:-45%;width:34%;height:220%;transform:rotate(18deg);' +
+        'background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.92),rgba(255,255,255,0));' +
+        'animation:kvShine 1s ease .34s 1 both;}',
+      '.kv-pro-tick{width:78px;height:78px;display:block;}',
+      '.kv-pro-tick path{fill:none;stroke:#3A2408;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;' +
+        'stroke-dasharray:100;stroke-dashoffset:100;}',
+      '.kv-pro-done.is-on .kv-pro-tick path{animation:kvDraw .40s cubic-bezier(.5,0,.3,1) .30s both;}',
+      '@keyframes kvDraw{to{stroke-dashoffset:0}}',
+      '.kv-pro-crown{position:absolute;top:6px;left:50%;margin-left:-19px;width:38px;height:26px;opacity:0;}',
+      '.kv-pro-crown svg{width:38px;height:26px;display:block;filter:drop-shadow(0 3px 6px rgba(217,162,60,.45));}',
+      '.kv-pro-done.is-on .kv-pro-crown{animation:kvCrown .44s cubic-bezier(.3,1.6,.4,1) .52s both;}',
+      '@keyframes kvCrown{0%{opacity:0;transform:translateY(-58px) rotate(-9deg)}' +
+        '62%{opacity:1;transform:translateY(3px) rotate(2deg)}80%{transform:translateY(-3px) rotate(0)}100%{opacity:1;transform:none}}',
+      '.kv-pro-done.is-on .kv-pro-ring{animation:kvPulse .62s ease 1.06s both;}',
+      '@keyframes kvPulse{0%{opacity:0;transform:scale(.72)}30%{opacity:.9}100%{opacity:0;transform:scale(1.95)}}',
+      '.kv-pro-done h2{margin:14px 0 0;font-size:30px;font-weight:800;letter-spacing:-.01em;opacity:0;' +
+        'background:linear-gradient(100deg,#FFE9A8 0%,#FFF8E0 42%,#F3CE73 54%,#FFE9A8 100%);' +
+        'background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;}',
+      '.kv-pro-done.is-on h2{animation:kvWon .42s cubic-bezier(.2,1.5,.4,1) .70s both,kvSweep .62s ease 1.02s both;}',
+      '@keyframes kvWon{from{opacity:0;transform:scale(1.14)}to{opacity:1;transform:none}}',
+      '@keyframes kvSweep{from{background-position:180% 0}to{background-position:-40% 0}}',
+      '.kv-pro-done p{margin:8px 0 0;font-size:14px;font-weight:700;color:#EBC15E;opacity:0;}',
+      '.kv-pro-done.is-on p{animation:kvRise .34s ease .96s both;}',
+      '@keyframes kvRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
+      '@media (prefers-reduced-motion: reduce){' +
+        '.kv-pro-done.is-on .kv-pro-check,.kv-pro-done.is-on .kv-pro-tick path,.kv-pro-done.is-on .kv-pro-crown,' +
+        '.kv-pro-done.is-on h2,.kv-pro-done.is-on p{animation:none;opacity:1;transform:none;stroke-dashoffset:0;}' +
+        '.kv-pro-spark,.kv-pro-check::after,.kv-pro-ring{display:none;animation:none;}' +
+        '.kv-pro-done-in{transition:none;}}',
       '@media (prefers-reduced-motion: reduce){.kv-pro-badge::after,.kv-pro-wa::after{animation:none;opacity:.45;}}'
     ].join('\n');
     document.head.appendChild(st);
@@ -9251,16 +9297,67 @@ var KVACCT = (function () {
     }).then(function () {
       back();
       closeSheet();
+      showView('settings');
       ensurePremiumRow();
-      if (proNow()) {
-        toast(T('Pro is on until ' + untilWords(ent.until) + '.', 'برو اتفعّل لحد ' + untilWords(ent.until) + '.'), 3600);
-      } else {
-        toast(T('The code worked. Pro is on.', 'الكود اشتغل. برو اتفعّل.'), 3200);
-      }
+      if (proNow()) celebrate(ent.until);
+      else toast(T('The code worked, but the plan did not change. Try again in a moment.',
+        'الكود اشتغل، بس الباقة ما اتغيرتش. جرّب تاني بعد شوية.'), 3600);
     }, function (e) {
       back();
       toast(redeemText(e), 3600);
     });
+  }
+
+  /* A code went in and it worked. That is a win, not a confirmation: the tile
+     lands, throws sparks, the check draws itself, a crown drops on, and the
+     whole thing is gone again in under two and a half seconds. */
+  var doneTimer = null;
+
+  function celebrate(until) {
+    closeDone(true);
+    var when = untilWords(until);
+    var el = document.createElement('div');
+    el.className = 'kv-pro-done';
+    el.id = 'kvProDone';
+    el.innerHTML = '<div class="kv-pro-done-in">' +
+      '<div class="kv-pro-stage">' +
+        '<div class="kv-pro-ring"></div>' +
+        '<div class="kv-pro-check">' +
+          '<svg class="kv-pro-tick" viewBox="0 0 100 100" aria-hidden="true">' +
+            '<path pathLength="100" d="M26 53 L43 70 L75 32"/></svg>' +
+        '</div>' +
+        '<div class="kv-pro-crown">' +
+          '<svg viewBox="0 0 38 26" aria-hidden="true"><defs>' +
+            '<linearGradient id="kvCrownG" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0" stop-color="#FFF6DC"/><stop offset=".52" stop-color="#F3CE73"/>' +
+            '<stop offset="1" stop-color="#C08F30"/></linearGradient></defs>' +
+            '<path d="M4 21.5 L2 6.5 L12 12.5 L19 2.5 L26 12.5 L36 6.5 L34 21.5 Z" fill="url(#kvCrownG)" ' +
+              'stroke="#8A6420" stroke-width=".9" stroke-linejoin="round"/>' +
+            '<rect x="4" y="23" width="30" height="2.4" rx="1.2" fill="url(#kvCrownG)" stroke="#8A6420" stroke-width=".7"/></svg>' +
+        '</div>' +
+      '</div>' +
+      '<h2>' + T('You are Pro', 'بقيت برو') + '</h2>' +
+      '<p>' + (when ? T('until ' + when, 'لحد ' + when) : T('Pro is on for your account', 'برو اتفعّل على حسابك')) + '</p>' +
+      '</div>';
+    document.body.appendChild(el);
+    requestAnimationFrame(function () { el.classList.add('is-on'); });
+    // one short buzz as it lands, where the phone has a motor for it
+    setTimeout(function () {
+      try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(16); } catch (e) { /* nothing */ }
+    }, 430);
+    el.addEventListener('click', function () { closeDone(); });
+    doneTimer = setTimeout(function () { closeDone(); }, 1960);
+  }
+
+  /* A tap ends it early. The settings underneath are already right, so there is
+     nothing to fix when it goes. */
+  function closeDone(now) {
+    if (doneTimer) { clearTimeout(doneTimer); doneTimer = null; }
+    var el = $('kvProDone');
+    if (!el) return;
+    if (now) { if (el.parentNode) el.parentNode.removeChild(el); return; }
+    el.classList.add('is-out');
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 320);
   }
 
   /* A limit was reached: say which one, and put the way forward in front of him
@@ -9562,6 +9659,8 @@ var KVACCT = (function () {
     onMonthQuota: onMonthQuota,
     onQuota: onQuota,
     noteChat: noteChat,
+    celebrate: celebrate,
+    closeDone: closeDone,
     paintChatLeft: paintChatLeft,
     leftToday: leftToday,
     plan: function () { return proNow() ? 'pro' : 'free'; }
