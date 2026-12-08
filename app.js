@@ -4949,8 +4949,7 @@ function renderResult() {
   // Which numbers are ours and which are the model's. Two separate things: the
   // dish's per-100 g values, and the weight of the portion in the frame.
   const est = !!r.estimate;
-  $('estPill').hidden = true;   // no estimate label beside the name: the range and the confidence say it
-  $('gramsEst').hidden = true;  // the number stands alone, the range carries the rest
+  paintEstimateMark(r);
   // The oil row exists only for a dish that is cooked with oil, and never for
   // an estimate (it already counts the fat the model saw).
   const showOil = !est && hasOil(food);
@@ -4962,6 +4961,18 @@ function renderResult() {
   renderChips(food);
   recalc(true);
   icons();
+}
+
+/* The estimate label follows the number, not the screen. A photo result stays
+   an estimate whatever he does to the amount: 325 g is half of a photographed
+   plate, not a measured weight. It goes away only for a weight he typed
+   himself, because that is the one number the app did not guess. */
+function paintEstimateMark(r) {
+  const on = !!(r && r.estimate && !r.fromChat && !r.typedGrams);
+  const pill = $('estPill');
+  const word = $('gramsEst');
+  if (pill) pill.hidden = !on;
+  if (word) word.hidden = !on;
 }
 
 /* The photo is up but no dish is chosen yet: no number, no claim. */
@@ -5131,6 +5142,7 @@ function recalc(force) {
   });
 
   renderAiEstimate(r, food);
+  paintEstimateMark(r);
 
   if (hasOil(food)) {
     $('oilSeg').innerHTML = ['none', 'little', 'lots'].map((k) =>
@@ -6623,6 +6635,7 @@ function bindEvents() {
     if (!(v > 0)) return;
     const pc = !!food.piece && r.unitMode === 'pc';
     r.grams = clamp(Math.round((pc ? v * food.piece : v) * 10) / 10, 1, 5000);
+    r.typedGrams = true;                 // his number now, not the app's guess
     recalc();
     els('#portionChips .chip').forEach((b) => b.classList.toggle('is-active', Math.abs(r.grams - Number(b.dataset.grams)) < 0.5));
   });
@@ -6644,6 +6657,7 @@ function bindEvents() {
     const g = Number(chip.dataset.grams);
     if (!(g > 0)) return;
     ui.result.grams = g;
+    ui.result.typedGrams = false;        // a fraction of the estimate, not a typed weight
     recalc(true);
   });
 
