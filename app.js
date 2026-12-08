@@ -7520,7 +7520,8 @@ var KVACCT = (function () {
   var SESS = 'kalorie.auth';          // { email, uid, refresh }
   var PUSH = 'kalorie.auth.pushed';   // entry id -> { s: signature, d: day, m: meal }
   var FOOD = 'kalorie.auth.foods';    // food id -> json signature
-  var FLAG = 'kalorie.auth.uploaded'; // '1' once the phone's old meals are dealt with
+  var FLAG = 'kalorie.auth.uploaded';
+  var HOLD = 'kalorie.auth.hold';     // '1' while the old-meals question is still unanswered // '1' once the phone's old meals are dealt with
 
   var sess = { email: '', uid: '', refresh: '' };
   var access = '';                    // in memory only, never written down
@@ -7561,6 +7562,8 @@ var KVACCT = (function () {
   }
   function uploaded() { try { return localStorage.getItem(FLAG) === '1'; } catch (e) { return false; } }
   function setUploaded() { try { localStorage.setItem(FLAG, '1'); } catch (e) { /* nothing */ } }
+  function holding() { try { return localStorage.getItem(HOLD) === '1'; } catch (e) { return false; } }
+  function setHold(on) { try { on ? localStorage.setItem(HOLD, '1') : localStorage.removeItem(HOLD); } catch (e) { /* nothing */ } }
 
   /* ---------------------------------------------------------------- text -- */
 
@@ -7678,6 +7681,7 @@ var KVACCT = (function () {
     var p = access ? http('/auth/v1/logout', { method: 'POST' }).catch(function () { return null; }) : Promise.resolve(null);
     return p.then(function () {
       clearSess();
+      setHold(false);
       syncTimer && clearTimeout(syncTimer);
       syncTimer = null;
       retryTimer && clearTimeout(retryTimer);
@@ -7803,6 +7807,7 @@ var KVACCT = (function () {
 
   function pushEntries() {
     if (!access) return Promise.resolve(false);
+    if (holding()) return Promise.resolve(true);
     var ups = [];
     var seen = localIds();
     Object.keys(state.days || {}).forEach(function (day) {
@@ -8237,6 +8242,8 @@ var KVACCT = (function () {
      returning person the body questions again would be wrong. */
   function afterAuth(isNew) {
     form.err = '';
+    // a phone with meals from before the account: nothing is pushed until he picks
+    if (isNew && !uploaded() && localCount().entries > 0) setHold(true);
     if (isNew && state.settings.name && !ob.data.name) ob.data.name = state.settings.name;
     showWorking();
     var done = function () { routeAfterAuth(isNew); };
@@ -8334,6 +8341,7 @@ var KVACCT = (function () {
       var b = $('kvUpload');
       b.disabled = true;
       b.textContent = T('Uploading…', 'برفع…');
+      setHold(false);
       ensureAccess().then(function () { return syncNow(); }).then(function () {
         setUploaded();
         showView('home');
@@ -8353,6 +8361,7 @@ var KVACCT = (function () {
       });
       writeJson(PUSH, pushed);
       setUploaded();
+      setHold(false);
       showView('home');
       ensureAccess().then(syncNow, function () {});
     });
