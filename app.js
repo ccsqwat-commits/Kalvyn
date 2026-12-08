@@ -1985,7 +1985,7 @@ const I18N = {
     camHint: 'Shoot from above, whole plate in frame',
     camEmpty: 'Camera preview is off',
     camEmptySub: 'Tap the red button to open your camera',
-    demoNote: 'No AI yet: you pick the dish from the list',
+    demoNote: 'Photo recognition is off right now: pick the dish from the list',
     backToPhoto: 'Back to photo',
     labelHint: 'Get close and keep the whole table in frame',
     labelShotReady: 'The table looks clear, ready to read',
@@ -2041,6 +2041,8 @@ const I18N = {
     aiConf: 'estimate confidence',
     vesselPlate: 'plate', vesselBowl: 'bowl', vesselTagine: 'tagine', vesselTray: 'tray',
     vesselBox: 'box', vesselGlass: 'glass', vesselHand: 'hand', halfOf: 'Half {x}',
+    aiChipFull: 'Whole {x}', aiChipFullF: 'Whole {x}', aiChipHalf: 'Half {x}', aiChipQuarter: 'Quarter {x}',
+    aiChipAll: 'All of it', aiChipHalfAll: 'Half of it', aiChipQuarterAll: 'A quarter of it',
     camTipsTitle: 'Before you shoot',
     camTipsNote: 'This list will not appear again, so keep it in mind.',
     camTip1: 'The whole plate is in the frame',
@@ -2182,7 +2184,7 @@ const I18N = {
     camHint: 'صوّر من فوق والطبق كله في الكادر',
     camEmpty: 'الكاميرا لسه مقفولة',
     camEmptySub: 'دوس الزرار الأحمر وهيفتح كاميرا الموبايل',
-    demoNote: 'لسه مفيش AI: انت اللي بتختار الطبق من القايمة',
+    demoNote: 'التعرّف على الصورة مش شغال دلوقتي: اختار الطبق من القايمة',
     backToPhoto: 'ارجع للصورة',
     labelHint: 'قرّب على الجدول وخليه كله في الكادر',
     labelShotReady: 'الجدول باين كويس، جاهز للقراءة',
@@ -2238,6 +2240,8 @@ const I18N = {
     aiConf: 'ثقة التقدير',
     vesselPlate: 'طبق', vesselBowl: 'سلطانية', vesselTagine: 'طاجن', vesselTray: 'صينية',
     vesselBox: 'علبة', vesselGlass: 'كوباية', vesselHand: 'إيد', halfOf: 'نص {x}',
+    aiChipFull: '{x} كامل', aiChipFullF: '{x} كاملة', aiChipHalf: 'نص {x}', aiChipQuarter: 'ربع {x}',
+    aiChipAll: 'الكمية كلها', aiChipHalfAll: 'نص الكمية', aiChipQuarterAll: 'ربع الكمية',
     camTipsTitle: 'قبل ما تصوّر',
     camTipsNote: 'القايمة دي مش هتظهر تاني، خد بالك.',
     camTip1: 'الطبق كله باين في الكادر',
@@ -2475,11 +2479,11 @@ const I18N = {
     errKey: 'Photo recognition is not set up yet. Pick the dish from the list.',
     errQuota: 'Photo recognition is not available right now. Try again in a bit.',
     errNetwork: 'No connection. Photo recognition needs a connection.',
-    errTimeout: 'No connection. Photo recognition needs a connection.',
+    errTimeout: 'Photo recognition took too long to answer. Try again.',
     errServer: 'Something went wrong with photo recognition. Pick the dish from the list.',
     errBusy: 'Something went wrong with photo recognition. Pick the dish from the list.',
     errBad: 'Something went wrong with photo recognition. Pick the dish from the list.',
-    readingSlow: 'Still reading, the connection is slow...',
+    readingSlow: 'Still reading, this is taking longer than usual...',
     photoUnreadable: 'This photo could not be read. Pick another photo, or shoot it with the red button inside the app.',
     heicConverting: 'Getting the photo ready... one moment.',
     photoRawRead: 'Reading the photo file... one moment.',
@@ -2505,11 +2509,11 @@ const I18N = {
     errKey: 'التعرّف على الصورة لسه مش متظبط. اختار الطبق من القايمة.',
     errQuota: 'التعرّف على الصورة مش متاح دلوقتي، جرّب تاني بعد شوية.',
     errNetwork: 'مفيش نت. التعرّف على الصورة محتاج اتصال.',
-    errTimeout: 'مفيش نت. التعرّف على الصورة محتاج اتصال.',
+    errTimeout: 'التعرّف على الصورة واخد وقت أطول من اللازم. جرّب تاني.',
     errServer: 'حصلت مشكلة في التعرّف على الصورة. اختار الطبق من القايمة.',
     errBusy: 'حصلت مشكلة في التعرّف على الصورة. اختار الطبق من القايمة.',
     errBad: 'حصلت مشكلة في التعرّف على الصورة. اختار الطبق من القايمة.',
-    readingSlow: 'لسه بقرا، النت بطيء شوية...',
+    readingSlow: 'لسه بقرا، خد وقت أطول من المتوقع...',
     photoUnreadable: 'الصورة دي مقرتش أفتحها. اختار صورة تانية، أو صوّر بالزرار الأحمر من جوه التطبيق.',
     heicConverting: 'بجهّز الصورة... لحظة.',
     photoRawRead: 'بقرا ملف الصورة... لحظة.',
@@ -4481,6 +4485,19 @@ async function handlePhoto(dataUrl) {
       err = e;
     }
 
+    /* One failed call is not a verdict on his connection. A dropped request, a
+       busy model or a slow answer gets one more try before he is told anything,
+       and it usually lands. Only a second failure reaches the screen. */
+    if (!res && err && retryableRecognition(err)) {
+      await new Promise((r) => setTimeout(r, 600));
+      try {
+        res = await recognizePlate(hero);
+        err = null;
+      } catch (e) {
+        err = e;
+      }
+    }
+
     clearTimeout(slow);
     finishProgress();
     await new Promise((r) => setTimeout(r, 220));
@@ -4662,6 +4679,13 @@ function altIds(list) {
 }
 
 /* Which sentence he reads when the call fails. */
+/* Which failures are worth one more try. A refused key, a refused request or a
+   quota answer will say exactly the same thing again, so they are not. */
+function retryableRecognition(e) {
+  const c = e && e.code;
+  return !(c === 'key' || c === 'bad' || c === 'quota');
+}
+
 function errorKey(e) {
   const c = e && e.code;
   if (c === 'key') return 'errKey';
@@ -5005,6 +5029,10 @@ const VESSELS = [
   [/\u0637\u0628\u0642|plate/i, 'vesselPlate'],
   [/\u0625\u064a\u062f|\u0627\u064a\u062f|\u064a\u062f|hand/i, 'vesselHand']
 ];
+
+/* Which vessel words are feminine, so the "whole" chip agrees with the word
+   the model actually named: سلطانية كاملة, طبق كامل. English does not care. */
+const VESSEL_FEMININE = /\u0633\u0644\u0637\u0627\u0646\u064a|\u0628\u0648\u0644\u0629|\u0635\u064a\u0646\u064a|\u0639\u0644\u0628|\u0637\u0627\u0633\u0629|\u0643\u0648\u0628\u0627\u064a|\u0625\u064a\u062f|\u0627\u064a\u062f|\u064a\u062f/;
 function vesselWord(r) {
   const v = String((r && r.vessel) || '');
   if (!v) return '';
@@ -5034,6 +5062,29 @@ function renderChips(food) {
     const named = vessel && !(k === 'half' && food.halfName) && (k === 'plate' || k === 'bowl' || k === 'half');
     chip(named ? (k === 'half' ? t('halfOf', { x: vessel }) : vessel) : portionLabel(food, k), ports[k]);
   });
+  /* A photo dish carries no portions of its own: the model measured one total,
+     and the only honest chips are that total and the halves of it. The word on
+     the chip is the vessel the model actually named, never a plate it did not
+     see; with no vessel the chips say the amount and claim nothing. */
+  const estTotal = r.estimate && !r.fromChat ? Math.round(r.gramsCenter || 0) : 0;
+  if (!Object.keys(ports).length && estTotal > 0) {
+    const fem = !!vessel && VESSEL_FEMININE.test(vessel);
+    const lab = vessel
+      ? {
+        full: t(fem ? 'aiChipFullF' : 'aiChipFull', { x: vessel }),
+        half: t('aiChipHalf', { x: vessel }),
+        quarter: t('aiChipQuarter', { x: vessel })
+      }
+      : { full: t('aiChipAll'), half: t('aiChipHalfAll'), quarter: t('aiChipQuarterAll') };
+    const seen = {};
+    [[lab.full, estTotal], [lab.half, Math.round(estTotal / 2)], [lab.quarter, Math.round(estTotal / 4)]].forEach((pair) => {
+      const grams = pair[1];
+      if (!(grams > 0) || seen[grams]) return;   // a small total can land two chips on one number
+      seen[grams] = true;
+      chip(pair[0], grams);
+    });
+  }
+
   $('portionChips').innerHTML = html.join('');
 }
 
@@ -8147,7 +8198,7 @@ var KVACCT = (function () {
 
   function brand() {
     return '<div class="kv-brand"><div class="brand-lockup" style="font-size:28px">' + MARK +
-      '<span class="brand-word wordmark">kal<svg class="wm-v" viewBox="0 0 34 30.8" aria-hidden="true">' +
+      '<span class="brand-word wordmark" role="img" aria-label="Kalvyn">kal<svg class="wm-v" viewBox="0 0 34 30.8" aria-hidden="true">' +
       '<path d="M2.5,0 L31.5,0 A2.5,2.5 0 0 1 32.79,2.19 L18.21,28.61 A2.5,2.5 0 0 1 15.79,28.61 L1.21,2.19 A2.5,2.5 0 0 1 2.5,0 Z" fill="#FF5B3A"/>' +
       '</svg>yn</span></div></div>';
   }
@@ -8914,8 +8965,6 @@ function init() {
     toast(state.settings.lang === 'ar' ? 'اتحمّلت بيانات تجريبية — امسحها من الإعدادات' : 'Demo data loaded — clear it in Settings');
   }
 }
-
-init();
 
 /* --------------------------------------------------------------------------
    Credits. Every dish photo in images.js, with its licence. The CC BY and
@@ -9696,8 +9745,13 @@ var PLATE_AI = (function () {
           continue;
         }
         if (!e.code) {
-          trail.push(plan.id + ' offline');
-          last = fail('network', 'no connection', 0, {
+          /* A fetch can fail without a code for a dozen reasons that are not
+             the connection: a dropped request, a blocked cross-origin call, a
+             proxy that answered nothing. Only call it offline when the browser
+             itself says it is offline; anything else is the server's side. */
+          var off = (typeof navigator !== 'undefined' && navigator.onLine === false);
+          trail.push(plan.id + (off ? ' offline' : ' threw ' + ((e && e.name) || 'Error')));
+          last = fail(off ? 'network' : 'server', off ? 'no connection' : 'the request failed', 0, {
             model: plan.id,
             body: String((e && e.message) || 'the request did not go out').slice(0, 120)
           });
@@ -10084,10 +10138,35 @@ var PLATE_AI = (function () {
   return { recognizePlate: recognizePlate, recognizeLabel: recognizeLabel, recognizeText: recognizeText, atwater: atwater, ready: ready };
 })();
 
-/* The names the rest of this file already calls. This block sits at the end of
-   the file, so the first screen can be drawn before PLATE_AI exists - nothing
-   depends on that order. */
-function recognizePlate(imageDataUrl) { return PLATE_AI.recognizePlate(imageDataUrl); }
-function recognitionReady() { return PLATE_AI.ready(); }
-function recognizeLabel(imageDataUrl) { return PLATE_AI.recognizeLabel(imageDataUrl); }
+/* The names the rest of this file already calls. PLATE_AI is built above, but
+   these still ask for it at call time and answer "not set up" instead of
+   throwing, so a missing module can never take a screen down. */
+function plateAi() {
+  return (typeof PLATE_AI !== 'undefined' && PLATE_AI) ? PLATE_AI : null;
+}
+function noAiError() {
+  const e = new Error('the recognition module is not loaded');
+  e.code = 'key';
+  return e;
+}
+function recognizePlate(imageDataUrl) {
+  const ai = plateAi();
+  return ai ? ai.recognizePlate(imageDataUrl) : Promise.reject(noAiError());
+}
+function recognitionReady() {
+  const ai = plateAi();
+  return !!(ai && ai.ready());
+}
+function recognizeLabel(imageDataUrl) {
+  const ai = plateAi();
+  return ai ? ai.recognizeLabel(imageDataUrl) : Promise.reject(noAiError());
+}
+
+/* The file is parsed and every module is built before the first screen is
+   drawn. init() used to be called halfway down the file, before the
+   recognition module existed: a link or a refresh that landed straight on the
+   camera view asked recognitionReady() for a module that was still undefined,
+   threw, and took the rest of the file with it, so photo recognition stayed
+   dead until the app was reloaded at home. */
+init();
 
