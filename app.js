@@ -2554,6 +2554,8 @@ const ui = {
   stream: null,
   facing: 'environment',
   torch: false,       // the light as the track last reported it, never as hoped
+  zoom: 1,            // how far the camera is pushed in: 1..3
+  camCaps: null,      // what the running track says it can do
   progressRange: 'week',
   chart: null,
   busy: false
@@ -3048,6 +3050,8 @@ function setCamTab(tab) {
     $('camShot').removeAttribute('src');
     setCamHint(tab === 'label' ? 'labelHint' : 'camHint');
     ui.labelShot = null;
+    setZoom(1, true);
+    wireZoom();
     startPreview();
   }
   icons();
@@ -3061,7 +3065,13 @@ function setCamTab(tab) {
    instead of a number nobody measured.
    ------------------------------------------------------------------------ */
 
-const LABEL_PHOTO = { maxEdge: 1280, quality: 0.86 };
+/* The label photo keeps the resolution the camera actually gave, because a
+   nutrition table is small print and every pixel of it is signal. 2600 px is the
+   cap, and the JPEG is held under about 1.6 MB: request bodies up to 4 MB reach
+   the model, and this stays well inside that. */
+const LABEL_PHOTO = { maxEdge: 2600, quality: 0.9, budget: 1600000 };
+/* A plate needs the food, not the print. 1024 is twice the old 512 cap. */
+const PLATE_PHOTO = { maxEdge: 1024, quality: 0.85 };
 
 function labelStyles() {
   if ($('labelStyle')) return;
@@ -3132,7 +3142,12 @@ async function handleLabelPhoto(input) {
   ui.busy = true;
   const prepared = await preparePhoto(input, LABEL_PHOTO);
   ui.busy = false;
-  if (prepared.error || !prepared.photo) { toast(t('photoUnreadable'), 7000); return; }
+  useLabelShot(prepared);
+}
+
+/* A shot straight from the camera, already cropped and encoded. */
+function useLabelShot(prepared) {
+  if (!prepared || prepared.error || !prepared.photo) { toast(t('photoUnreadable'), 7000); return; }
   ui.labelShot = prepared.photo;
   const shot = $('camShot');
   shot.src = prepared.photo;
@@ -3294,8 +3309,11 @@ async function startPreview() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
   const wanted = !!ui.torch;        // the light he had on before this stream
   try {
+    // Ask for the biggest frame the camera will give. A nutrition table is read
+    // off the pixels, and the old 1440 square request often landed on a low-res
+    // preview mode. `ideal` never fails: it takes the closest mode there is.
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: ui.facing }, width: { ideal: 1440 }, height: { ideal: 1440 } },
+      video: { facingMode: { ideal: ui.facing }, width: { ideal: 3840 }, height: { ideal: 2160 } },
       audio: false
     });
     ui.stream = stream;
@@ -3304,6 +3322,15 @@ async function startPreview() {
     $('camEmpty').hidden = true;
     await video.play().catch(() => {});
     const track = stream.getVideoTracks()[0];
+    ui.camCaps = (track && track.getCapabilities) ? (track.getCapabilities() || null) : null;
+    // Continuous autofocus, asked for explicitly. Without it the camera can sit
+    // in a fixed or single-shot mode and hand back a soft frame.
+    try {
+      const focus = ui.camCaps && ui.camCaps.focusMode;
+      if (focus && focus.indexOf('continuous') >= 0) {
+        await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+      }
+    } catch (e) {}
     // A camera can report its torch capability a moment after it starts
     // playing, so it is read here as well as at the tap.
     await new Promise((r) => setTimeout(r, 250));
@@ -3339,23 +3366,198 @@ function stopPreview() {
   const empty = $('camEmpty');
   if (empty) empty.hidden = false;
   ui.torch = false;
+  ui.camCaps = null;
   paintTorch();
+  setZoom(1, true);
 }
 
-function shoot() {
-  const video = $('camVideo');
-  if (ui.stream && video && video.videoWidth) {
-    const size = Math.min(video.videoWidth, video.videoHeight);
-    const canvas = document.createElement('canvas');
-    canvas.width = 1080;
-    canvas.height = 1080;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(video, (video.videoWidth - size) / 2, (video.videoHeight - size) / 2, size, size, 0, 0, 1080, 1080);
-    const shot = canvas.toDataURL('image/jpeg', 0.9);
-    if (ui.camTab === 'label') handleLabelPhoto(shot); else handlePhoto(shot);
-  } else {
-    $('fileCamera').click();
+/* ------------------------------------------------------------------ zoom --
+   Small print needs the frame filled with the table, not the whole packet. The
+   zoom is a crop, not a camera setting: the preview is scaled with CSS, and the
+   capture takes the same centre square out of the real still. It behaves the
+   same on every phone, and a 3x crop of a 12 megapixel photo still leaves about
+   1300 px across the table, more detail than a 1x frame ever had.
+   ------------------------------------------------------------------------- */
+
+const ZOOM_MAX = 3;
+
+function camZoomStyles() {
+  if ($('camZoomStyle')) return;
+  const st = document.createElement('style');
+  st.id = 'camZoomStyle';
+  st.textContent =
+    '#camVideo{transition:transform .18s ease-out;transform-origin:50% 50%;}' +
+    '.cam-zoom{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);' +
+    'padding:4px 12px;border-radius:999px;background:rgba(11,14,19,.72);color:#f5f1e8;' +
+    'font-size:13px;font-weight:600;letter-spacing:.02em;pointer-events:none;' +
+    'opacity:0;transition:opacity .18s ease-out;z-index:3;}' +
+    '.cam-zoom.is-on{opacity:1;}';
+  document.head.appendChild(st);
+}
+
+function camZoomPill() {
+  const vf = $('viewfinder');
+  if (!vf) return null;
+  let pill = $('camZoom');
+  if (!pill) {
+    pill = document.createElement('div');
+    pill.id = 'camZoom';
+    pill.className = 'cam-zoom';
+    vf.appendChild(pill);
   }
+  return pill;
+}
+
+let zoomPillTimer = 0;
+
+function setZoom(z, silent) {
+  const next = Math.min(ZOOM_MAX, Math.max(1, Number(z) || 1));
+  ui.zoom = Math.round(next * 100) / 100;
+  const video = $('camVideo');
+  if (video) video.style.transform = ui.zoom > 1.001 ? 'scale(' + ui.zoom + ')' : '';
+  const pill = camZoomPill();
+  if (!pill) return;
+  pill.textContent = fmt(ui.zoom) + '\u00d7';
+  if (!silent && ui.zoom > 1.001) {
+    pill.classList.add('is-on');
+    clearTimeout(zoomPillTimer);
+    zoomPillTimer = setTimeout(() => pill.classList.remove('is-on'), 1200);
+  } else {
+    pill.classList.remove('is-on');
+  }
+}
+
+function wireZoom() {
+  const vf = $('viewfinder');
+  if (!vf || vf.dataset.zoomWired) return;
+  vf.dataset.zoomWired = '1';
+  camZoomStyles();
+  const pts = new Map();
+  let startDist = 0;
+  let startZoom = 1;
+  const dist = () => {
+    const a = [...pts.values()];
+    if (a.length < 2) return 0;
+    return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+  };
+  vf.addEventListener('pointerdown', (e) => {
+    if (!ui.stream) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) { startDist = dist(); startZoom = ui.zoom; }
+  });
+  vf.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2 && startDist > 10) {
+      setZoom(startZoom * (dist() / startDist));
+      if (e.cancelable) e.preventDefault();
+    }
+  });
+  const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) startDist = 0; };
+  vf.addEventListener('pointerup', up);
+  vf.addEventListener('pointercancel', up);
+  vf.addEventListener('pointerleave', up);
+  // A wheel does the same on a desktop, which is how it gets tested here.
+  vf.addEventListener('wheel', (e) => {
+    if (!ui.stream) return;
+    setZoom(ui.zoom * (e.deltaY < 0 ? 1.08 : 0.93));
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+}
+
+function withTimeout(p, ms) {
+  return Promise.race([
+    p,
+    new Promise((resolve) => setTimeout(() => resolve(null), ms))
+  ]);
+}
+
+/* The still the camera can give, at full size when the browser can take one.
+   takePhoto fires the real still capture: the sensor's resolution, its own focus
+   and its own exposure, instead of a frame lifted off the preview. */
+async function captureStill() {
+  const track = ui.stream && ui.stream.getVideoTracks()[0];
+  if (track && typeof window.ImageCapture === 'function' && ImageCapture.prototype.takePhoto) {
+    try {
+      const ic = new ImageCapture(track);
+      if (ic.getPhotoCapabilities) {
+        const caps = await withTimeout(ic.getPhotoCapabilities().catch(() => null), 1500);
+        const w = caps && caps.imageWidth && caps.imageWidth.max;
+        const h = caps && caps.imageHeight && caps.imageHeight.max;
+        if (w && h) await withTimeout(ic.setOptions({ imageWidth: w, imageHeight: h }).catch(() => {}), 1500);
+      }
+      const blob = await withTimeout(ic.takePhoto(), 4000);
+      if (blob && blob.size) {
+        const bmp = await bitmapFrom(blob, 0);
+        if (bmp) return bmp;
+      }
+    } catch (e) {}
+  }
+  // Fall back to a frame off the preview, at the preview's own resolution.
+  const video = $('camVideo');
+  if (!video || !video.videoWidth) return null;
+  const c = document.createElement('canvas');
+  c.width = video.videoWidth;
+  c.height = video.videoHeight;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  ctx.drawImage(video, 0, 0);
+  return c;
+}
+
+/* The centre square the viewfinder shows, at the zoom he set, encoded once at
+   the size this tab wants. */
+function encodeStill(img, opts) {
+  // Zooming into a photo cannot invent pixels, so the crop is held at 800 px
+  // across: on a phone still that never binds, and on a device that can only
+  // hand back a preview frame it stops the zoom from making the print smaller.
+  const shortest = Math.min(img.width, img.height);
+  const cap = Math.max(1, shortest / 800);
+  const zoom = Math.min(ui.zoom > 1.001 ? ui.zoom : 1, cap);
+  const side = shortest / zoom;
+  const sx = (img.width - side) / 2;
+  const sy = (img.height - side) / 2;
+  const edge = Math.max(1, Math.round(Math.min(opts.maxEdge, side)));
+  const canvas = document.createElement('canvas');
+  canvas.width = edge;
+  canvas.height = edge;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  try { ctx.drawImage(img, sx, sy, side, side, 0, 0, edge, edge); } catch (e) { return null; }
+  let q = opts.quality;
+  let out = canvas.toDataURL('image/jpeg', q);
+  // Hold the upload under the budget: step the quality down, never the pixels.
+  while (opts.budget && out.length * 0.75 > opts.budget && q > 0.6) {
+    q -= 0.07;
+    out = canvas.toDataURL('image/jpeg', q);
+  }
+  const tc = document.createElement('canvas');
+  tc.width = 240;
+  tc.height = 240;
+  const tctx = tc.getContext('2d');
+  let thumb = null;
+  if (tctx) { tctx.drawImage(canvas, 0, 0, 240, 240); thumb = tc.toDataURL('image/jpeg', 0.7); }
+  canvas.width = 0;
+  canvas.height = 0;
+  tc.width = 0;
+  tc.height = 0;
+  if (!out || out.indexOf('data:image/jpeg;base64,') !== 0 || out.length < PHOTO.minChars) return null;
+  return { photo: out, thumb: thumb, bytes: Math.round(out.length * 0.75), edge: edge };
+}
+
+async function shoot() {
+  if (ui.busy) return;
+  if (!ui.stream) { $('fileCamera').click(); return; }
+  ui.busy = true;
+  let img = null;
+  try { img = await captureStill(); } catch (e) { img = null; }
+  const opts = ui.camTab === 'label' ? LABEL_PHOTO : PLATE_PHOTO;
+  let enc = null;
+  if (img) { try { enc = encodeStill(img, opts); } catch (e) { enc = null; } }
+  if (img && typeof img.close === 'function') { try { img.close(); } catch (e) {} }
+  ui.busy = false;
+  if (!enc || !enc.photo) { toast(t('photoUnreadable'), 7000); return; }
+  if (ui.camTab === 'label') useLabelShot(enc); else handlePhoto(enc.photo);
 }
 
 function readFile(file) {
@@ -3549,11 +3751,11 @@ function toJpeg(img, maxEdge, quality) {
    The EXIF orientation is applied on the way in, so a photo taken sideways is
    neither turned away nor sent lying on its side. An <img> cannot read every
    file a phone hands over, so the browser's own decoder gets a turn too. */
-function bitmapFrom(blob, resize) {
+function bitmapFrom(blob, resizeWidth) {
   return new Promise(function (resolve) {
     if (typeof createImageBitmap !== 'function') return resolve(null);
     const opts = { imageOrientation: 'from-image' };
-    if (resize) opts.resizeWidth = PHOTO.maxEdge;
+    if (resizeWidth > 0) opts.resizeWidth = Math.round(resizeWidth);
     createImageBitmap(blob, opts)
       .then(function (bmp) { resolve(bmp && bmp.width && bmp.height ? bmp : null); })
       .catch(function () { resolve(null); });
@@ -3576,16 +3778,16 @@ async function preparePhoto(input, opts) {
     input = jpeg;
   }
   if (input && typeof input !== 'string' && typeof input.size === 'number') {
-    img = await bitmapFrom(input, true);
+    img = await bitmapFrom(input, (opts && opts.maxEdge) || PHOTO.maxEdge);
     if (!img) {
       url = URL.createObjectURL(input);
       img = await loadImage(url);
-      if (!img) img = await bitmapFrom(input, false);
+      if (!img) img = await bitmapFrom(input, 0);
     }
   } else {
     img = await loadImage(input);
     if (!img && typeof input === 'string') {
-      img = await bitmapFrom(await (await fetch(input)).blob(), false);
+      img = await bitmapFrom(await (await fetch(input)).blob(), 0);
     }
   }
   if (!img) {
@@ -3647,7 +3849,7 @@ async function handlePhoto(dataUrl) {
 
   stopPreview();
 
-  const prepared = await preparePhoto(dataUrl);
+  const prepared = await preparePhoto(dataUrl, PLATE_PHOTO);
   if (!prepared || prepared.error) {
     /* A file this page cannot decode is not a dead end: the model reads the
        original bytes itself. The picture will not show afterwards, and the
