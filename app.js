@@ -3369,6 +3369,23 @@ function stopPreview() {
   ui.camCaps = null;
   paintTorch();
   setZoom(1, true);
+  resetPageZoom();
+}
+
+/* If the page itself ever ends up scaled (an older build, or a browser that
+   ignored touch-action), put it back when the camera closes. The viewport is
+   only pinned for a moment and then restored, so nothing else loses zoom. */
+function resetPageZoom() {
+  const vv = window.visualViewport;
+  if (!vv || !(vv.scale > 1.01)) return;
+  const m = document.querySelector('meta[name="viewport"]');
+  if (!m) return;
+  const orig = m.getAttribute('content') || '';
+  try {
+    m.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no');
+    void document.documentElement.offsetWidth;
+  } catch (e) {}
+  setTimeout(() => { try { m.setAttribute('content', orig); } catch (e) {} }, 120);
 }
 
 /* ------------------------------------------------------------------ zoom --
@@ -3386,6 +3403,13 @@ function camZoomStyles() {
   const st = document.createElement('style');
   st.id = 'camZoomStyle';
   st.textContent =
+    /* The pinch belongs to the camera, never to the page. touch-action:none is
+       what stops the browser claiming the gesture; the listeners in wireZoom()
+       cover the builds that ignore it. Only the viewfinder is affected, so
+       zooming the rest of the app still works. */
+    '#viewfinder{touch-action:none;-webkit-user-select:none;user-select:none;' +
+    '-webkit-touch-callout:none;overscroll-behavior:contain;}' +
+    '.cam-stage{overscroll-behavior:contain;}' +
     '#camVideo{transition:transform .18s ease-out;transform-origin:50% 50%;}' +
     '.cam-zoom{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);' +
     'padding:4px 12px;border-radius:999px;background:rgba(11,14,19,.72);color:#f5f1e8;' +
@@ -3457,6 +3481,27 @@ function wireZoom() {
   vf.addEventListener('pointerup', up);
   vf.addEventListener('pointercancel', up);
   vf.addEventListener('pointerleave', up);
+
+  /* Same pinch again from the touch events, because some Android builds route
+     the two-finger gesture there and never send a second pointermove. Both
+     paths set the same absolute zoom, so they cannot double each other. */
+  const touchDist = (tl) => Math.hypot(tl[0].clientX - tl[1].clientX, tl[0].clientY - tl[1].clientY);
+  const stop = (e) => { if (e.cancelable) e.preventDefault(); };
+  let tDist = 0;
+  let tZoom = 1;
+  vf.addEventListener('touchstart', (e) => {
+    if (!ui.stream) return;
+    if (e.touches.length === 2) { tDist = touchDist(e.touches); tZoom = ui.zoom; }
+    if (e.touches.length > 1) stop(e);
+  }, { passive: false });
+  vf.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && tDist > 10) setZoom(tZoom * (touchDist(e.touches) / tDist));
+    stop(e);
+  }, { passive: false });
+  // Safari's own gesture events, and the double-tap that zooms a page.
+  ['gesturestart', 'gesturechange', 'gestureend', 'dblclick'].forEach((name) => {
+    vf.addEventListener(name, stop, { passive: false });
+  });
   // A wheel does the same on a desktop, which is how it gets tested here.
   vf.addEventListener('wheel', (e) => {
     if (!ui.stream) return;
