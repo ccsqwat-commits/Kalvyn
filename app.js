@@ -6761,7 +6761,6 @@ function bindEvents() {
   });
 
   window.addEventListener('popstate', () => {
-    if (window.KVACCT && KVACCT.gateHash()) return;
     const v = (location.hash || '').replace('#', '');
     showView(VIEWS.includes(v) ? v : 'home');
   });
@@ -7615,7 +7614,9 @@ var KVACCT = (function () {
   var FLAG = 'kalorie.auth.uploaded';
   var HOLD = 'kalorie.auth.hold';     // '1' while the old-meals question is still unanswered
   var OWNER = 'kalorie.auth.owner';   // uid whose data is in this phone's own bucket
-  var BUCKET = 'kalorie.auth.bucket.'; // + uid: a signed-out person's data, put away // '1' once the phone's old meals are dealt with
+  var BUCKET = 'kalorie.auth.bucket.'; // + uid: a signed-out person's data, put away
+  var OFFER = 'kalorie.auth.offer';   // '1' once the one account offer has been shown
+  var GUEST = 'kalorie.auth.guest';   // meals put aside when the account's own data wins // '1' once the phone's old meals are dealt with
 
   var sess = { email: '', uid: '', refresh: '' };
   var access = '';                    // in memory only, never written down
@@ -7626,6 +7627,9 @@ var KVACCT = (function () {
   var again = false;
   var booted = false;
   var onlineWired = false;
+  var paused = false;                 // true while a question is waiting for an answer
+  var mergeCount = -1;                // how many meals the account already has, -1 when unknown
+  var offerPending = false;           // the one offer, waiting for the next home screen
 
   var pushed = readJson(PUSH, {});
   var foodSig = readJson(FOOD, {});
@@ -7834,7 +7838,7 @@ var KVACCT = (function () {
     }, function () { return false; });
   }
 
-  function pullProfile() {
+  function pullProfile(force) {
     if (!access) return Promise.resolve(false);
     return call('/rest/v1/profiles?select=*&limit=1').then(function (rows) {
       var row = rows && rows[0];
@@ -7843,7 +7847,10 @@ var KVACCT = (function () {
       if (!row.body) return false;
       // The account is the source of truth once it has answers: a phone with
       // nothing on it takes them, and a phone that already has them keeps its own.
-      if (!state.settings.body) {
+      // force is the sign-in case: the plan on the account is the plan this
+      // person built, and a phone that was used with no account must not
+      // overwrite it.
+      if (force || !state.settings.body) {
         state.settings.body = row.body;
         if (row.name) state.settings.name = row.name;
         if (row.kcal) state.settings.kcal = row.kcal;
@@ -8109,8 +8116,6 @@ var KVACCT = (function () {
       if (!hasSession()) return;
       ensureAccess().then(syncNow, function () {});
     });
-    // a hash typed into the address bar must not stay there on a signed-out phone
-    window.addEventListener('hashchange', function () { gateHash(); });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState !== 'visible' || !hasSession()) return;
       ensureAccess().then(syncNow, function () {});
@@ -8199,7 +8204,14 @@ var KVACCT = (function () {
       '.kv-acct-main b{display:block;font-size:16px;font-weight:800;}',
       '.kv-acct-main span{display:block;margin-top:2px;font-family:"Outfit",sans-serif;font-size:12.5px;font-weight:600;' +
         'letter-spacing:.01em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-      '.kv-acct>svg{width:18px;height:18px;flex:none;color:var(--muted-2);}'
+      '.kv-acct>svg{width:18px;height:18px;flex:none;color:var(--muted-2);}',
+      '.kv-acct--guest{border-style:dashed;}',
+      '.kv-acct--guest .kv-av{background:var(--surface);color:var(--ember);border:1px solid var(--line);box-shadow:none;}',
+      '.kv-guest-line{margin:7px 0 0;font-size:12.5px;font-weight:700;color:var(--muted-2);}',
+      '.kv-guest-note{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:var(--radius);}',
+      '.kv-guest-note b{display:block;font-size:13.5px;font-weight:800;}',
+      '.kv-guest-note p{margin:4px 0 0;font-size:12.5px;font-weight:600;line-height:1.65;color:var(--muted);}',
+      '.kv-guest-note .btn-primary{margin-top:12px;width:100%;}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -8372,22 +8384,6 @@ var KVACCT = (function () {
 
   /* The app's own address, no hash and no query: the reset link has to come back here. */
   function siteUrl() { return location.origin + location.pathname; }
-
-  function demoMode() { return /[?&]seed=demo(&|$)/.test(location.search); }
-
-  /* No account, no app. The app's own popstate handler shows whatever the hash
-     names, so a hash change, a typed #settings, or the back button could walk
-     straight into it on a signed-out phone. This runs first and answers with the
-     sign-in screen; the hash is replaced, not pushed, so Back cannot get past it. */
-  function gateHash() {
-    if (demoMode() || hasSession()) return false;
-    var v = String(location.hash || '').replace('#', '');
-    if (v) {
-      try { history.replaceState(null, '', location.origin + location.pathname + location.search); } catch (e) { /* file:// */ }
-    }
-    if (ui.view !== 'auth') showView('auth');
-    return true;
-  }
 
   function sendRecovery(email) {
     return http('/auth/v1/recover?redirect_to=' + encodeURIComponent(siteUrl()), {
@@ -8611,42 +8607,97 @@ var KVACCT = (function () {
     return true;
   }
 
-  /* Every way in lands here: sign up, sign in, or a phone that already has a
-     session when the app opens. The account is asked first, because the phone
-     that just signed in may be a new one with nothing on it, and asking a
-     returning person the body questions again would be wrong. */
+  /* Every way in lands here: sign up, sign in, a recovery link, or a phone that
+     already has a session when the app opens. The account is asked first,
+     because the phone that just signed in may be a new one with nothing on it,
+     and asking a returning person the body questions again would be wrong.
+
+     A phone that has been used with no account is the one case that needs a
+     question before anything moves. Its meals are the person's own: they must
+     not be pushed into an account, or hidden behind one, without being asked. */
   function afterAuth(isNew) {
     form.err = '';
-    // a different account than the one this phone's data belongs to
-    switchOwner(sess.uid);
-    // the name he typed on the sign-up form belongs to the account he just made
+    var guest = guestMealsPending();
+    if (guest) {
+      // nothing leaves the phone and nothing is overwritten until he answers
+      paused = true;
+      setHold(true);
+    }
     if (form.name && !state.settings.name) { state.settings.name = form.name; save(); }
-    // a phone with meals from before the account: nothing is pushed until he picks
-    if (isNew && !uploaded() && localCount().entries > 0) setHold(true);
     if (isNew && state.settings.name && !ob.data.name) ob.data.name = state.settings.name;
+    setOfferSeen();
     showWorking();
-    var done = function () { routeAfterAuth(isNew); };
-    ensureAccess()
-      .then(function () { return pushProfile(); })
-      .then(function () { return pullProfile(); })
-      .then(function () { return pullEntries(); })
-      .then(function () { return pullFoods(); })
-      .then(done, done);
+    ensureAccess().then(function () {
+      if (!guest) return finishAuth(isNew, 0);
+      return askMerge();
+    }, function () {
+      paused = false;
+      setHold(false);
+      form.mode = 'in';
+      form.err = '';
+      showView('auth');
+      toast(errText('offline'), 3000);
+    });
   }
 
-  function routeAfterAuth(isNew) {
+  /* Is there anything on this phone that has never belonged to an account? */
+  function guestMealsPending() {
+    return !ownerOf() && !uploaded() && localCount().entries > 0;
+  }
+
+  /* How many meals the account already holds, so the question can show both
+     sides. -1 when it cannot be read (offline): the card then shows the phone's
+     numbers only, and says so by leaving the second column out. */
+  function accountEntries() {
+    if (!access) return Promise.resolve(-1);
+    return call('/rest/v1/entries?select=id&deleted_at=is.null').then(function (rows) {
+      return Array.isArray(rows) ? rows.length : -1;
+    }, function () { return -1; });
+  }
+
+  function askMerge() {
+    mergeCount = -1;
+    return accountEntries().then(function (n) {
+      mergeCount = n;
+      paintMerge(false, false);
+      return true;
+    });
+  }
+
+  /* Everything after the decision. The account's own plan wins whenever it has
+     one: a phone used with no account must not overwrite the plan somebody
+     built on their account. A phone's plan is only sent up when the account has
+     none, which is the sign-up case. */
+  function syncAfterAuth(mode) {
+    return pullProfile(true).then(function (had) {
+      return had ? true : pushProfile();
+    }).then(function () {
+      if (mode === 2) return false;      // these meals stay off the account
+      return pushEntries();
+    }).then(function () { return pullEntries(); }).then(function () {
+      if (mode === 2) return pullFoods();
+      return pushFoods().then(function () { return pullFoods(); });
+    });
+  }
+
+  function finishAuth(isNew, mode) {
+    paused = false;
+    return syncAfterAuth(mode).then(function () {
+      routeAfterAuth(isNew, mode);
+    }, function () {
+      routeAfterAuth(isNew, mode);
+    });
+  }
+
+  function routeAfterAuth(isNew, mode) {
     wireOnline();
     if (!state.settings.body) {
       // a brand-new person answers the body questions before anything else
       showView('onboarding');
       return;
     }
-    if (isNew && !uploaded() && localCount().entries > 0) {
-      showOld();
-      return;
-    }
     showView('home');
-    syncNow();
+    schedule();
   }
 
   function showWorking() {
@@ -8671,7 +8722,67 @@ var KVACCT = (function () {
     return { entries: entries, days: days, first: first };
   }
 
-  /* ------------------------------------------------------------ old meals -- */
+  /* ------------------------------------------------------ meals put aside -- */
+
+  /* When the account already has its own meals and he chooses to keep the
+     phone's ones out of it, the phone shows the account: the guest's meals move
+     into this one stash, still on the phone, and Settings brings them back. */
+  function guestStash() { return readJson(GUEST, null); }
+  function writeStash(v) {
+    try { v ? localStorage.setItem(GUEST, JSON.stringify(v)) : localStorage.removeItem(GUEST); } catch (e) { /* full */ }
+  }
+
+  function stashStore() {
+    var c = localCount();
+    if (!c.entries) return null;
+    writeStash({
+      days: state.days || {}, custom: state.custom || [], ai: state.ai || [],
+      count: c.entries, days_count: c.days, first: c.first
+    });
+    state.days = {};
+    state.custom = [];
+    state.ai = [];
+    pushed = {};
+    foodSig = {};
+    writeJson(PUSH, pushed);
+    writeJson(FOOD, foodSig);
+    try { localStorage.setItem('kalorie.v1', JSON.stringify(state)); } catch (e) { /* full */ }
+    return c;
+  }
+
+  function restoreStash() {
+    var st = guestStash();
+    if (!st) return;
+    Object.keys(st.days || {}).forEach(function (k) {
+      var mine = state.days[k] || (state.days[k] = []);
+      (st.days[k] || []).forEach(function (e) {
+        if (e && e.id && !mine.some(function (x) { return x && x.id === e.id; })) mine.push(e);
+      });
+    });
+    (st.custom || []).forEach(function (f) {
+      state.custom = state.custom || [];
+      if (f && !state.custom.some(function (x) { return x && x.id === f.id; })) state.custom.push(f);
+    });
+    (st.ai || []).forEach(function (f) {
+      state.ai = state.ai || [];
+      if (f && !state.ai.some(function (x) { return x && x.id === f.id; })) state.ai.push(f);
+    });
+    writeStash(null);
+    try { localStorage.setItem('kalorie.v1', JSON.stringify(state)); } catch (e) { /* full */ }
+  }
+
+  /* The meals stay where they are, marked as dealt with, so nothing sends them
+     up later. Editing one makes it a new meal, and a new meal is the account's. */
+  function markLocalPushed() {
+    Object.keys(state.days || {}).forEach(function (k) {
+      (state.days[k] || []).forEach(function (e) {
+        if (e && e.id) pushed[e.id] = { s: sigOf(e), d: k, m: mealOf(e) };
+      });
+    });
+    writeJson(PUSH, pushed);
+  }
+
+  /* ------------------------------------------------------------ the merge -- */
 
   function ensureOldView() {
     if ($('view-old')) return;
@@ -8683,67 +8794,106 @@ var KVACCT = (function () {
     if (VIEWS.indexOf('old') < 0) VIEWS.push('old');
   }
 
-  function showOld() {
+  /* A day key as a person says it, for the date line on the merge card. */
+  function dayWords(key) {
+    try {
+      var d = new Date(String(key) + 'T12:00:00');
+      if (isNaN(d.getTime())) return key;
+      return fmtDate(d, { month: 'short', day: 'numeric' });
+    } catch (e) { return key; }
+  }
+
+  /* One screen for both ways in: right after signing in with meals on the
+     phone, and later from Settings when a stash is waiting. The counts are
+     real: what is on the phone, and what the account already holds. */
+  function paintMerge(isNew, fromStash) {
     ensureOldView();
-    var c = localCount();
+    var st = fromStash ? (guestStash() || {}) : null;
+    var c = st ? { entries: st.count || 0, days: st.days_count || 0, first: st.first || '' } : localCount();
+    var acct = mergeCount;
     var box = $('view-old');
     box.innerHTML = '<div class="kv-screen" style="justify-content:flex-start">' +
-      '<div class="kv-ico"><i data-lucide="cloud-upload"></i></div>' +
-      '<h1 class="kv-h1">' + T('Before we start', 'قبل ما نبدأ') + '</h1>' +
-      '<p class="kv-sub">' + T('You have meals logged on this phone from before the account. What do you want to do with them?',
-        'عندك وجبات مسجلة على الموبايل ده من قبل الحساب. نعمل فيهم إيه؟') + '</p>' +
+      '<div class="kv-ico"><i data-lucide="git-merge"></i></div>' +
+      '<h1 class="kv-h1">' + T('Your data on this phone', 'بياناتك على الموبايل') + '</h1>' +
+      '<p class="kv-sub">' + T('You have meals logged here with no account. What should happen to them?',
+        'عندك وجبات سجلتها من غير حساب. نعمل فيهم إيه؟') + '</p>' +
       '<div class="kv-card"><div class="kv-nums">' +
-        '<div><b>' + c.entries + '</b><span>' + T('meals', 'وجبة') + '</span></div>' +
-        '<div><b>' + c.days + '</b><span>' + T('days', 'أيام') + '</span></div>' +
-      '</div><div class="kv-when">' + T('from ' + c.first + '<br>to today', 'من ' + c.first + '<br>لحد النهاردة') + '</div></div>' +
+        '<div><b>' + c.entries + '</b><span>' + T('on the phone', 'على الموبايل') + '</span></div>' +
+        (acct >= 0 ? '<div><b>' + acct + '</b><span>' + T('in the account', 'في الحساب') + '</span></div>' : '') +
+      '</div><div class="kv-when">' +
+        (c.first ? (c.first === dayKey() ? T('today', 'النهاردة')
+          : T('from ' + dayWords(c.first) + '<br>to today', 'من ' + dayWords(c.first) + '<br>لحد النهاردة')) : '') +
+      '</div></div>' +
       '<div class="list kv-list">' +
-        '<div class="row"><i data-lucide="cloud-upload"></i><div class="kv-mi"><b>' +
-          T('They go up to your account', 'هنرفعهم على حسابك') + '</b><small>' +
-          T('You will find them on any phone you sign in on.', 'هتلاقيهم على أي موبايل تدخل بيه.') + '</small></div></div>' +
+        '<div class="row"><i data-lucide="plus-circle"></i><div class="kv-mi"><b>' +
+          T('They go up to your account', 'هنضيفهم على حسابك') + '</b><small>' +
+          T('Nothing already in the account is deleted, and nothing is counted twice.',
+            'من غير ما يتمسح حاجة في الحساب، ومن غير ما يتعدّوا مرتين.') + '</small></div></div>' +
         '<div class="row"><i data-lucide="smartphone"></i><div class="kv-mi"><b>' +
-          T('Nothing is deleted from the phone', 'مش هنمسح حاجة من الموبايل') + '</b><small>' +
+          T('Nothing is deleted from the phone', 'ومش هنمسح حاجة من الموبايل') + '</b><small>' +
           T('What is on the phone stays as it is.', 'اللي على الموبايل بيفضل زي ما هو.') + '</small></div></div>' +
-        '<div class="row"><i data-lucide="refresh-cw"></i><div class="kv-mi"><b>' +
-          T('Everything new goes to the account', 'بعد كده كل جديد في الحساب') + '</b><small>' +
-          T('Not only on the phone.', 'مش على الموبايل بس.') + '</small></div></div>' +
-        '<div class="row"><i data-lucide="clock"></i><div class="kv-mi"><b>' +
-          T('Or not right now', 'ولو مش عايز دلوقتي') + '</b><small>' +
-          T('You can upload them later from Settings.', 'تقدر ترفعهم بعدين من الإعدادات.') + '</small></div></div>' +
+        (acct > 0 ? '<div class="row"><i data-lucide="folder-open"></i><div class="kv-mi"><b>' +
+          T('Or they stay here, out of the account', 'أو يفضلوا هنا، برّه الحساب') + '</b><small>' +
+          T('The account keeps its own meals. These stay on the phone and Settings brings them back.',
+            'الحساب بيفضل بوجباته. دول بيفضلوا على الموبايل والإعدادات بترجّعهم.') + '</small></div></div>' : '') +
       '</div>' +
       '<div class="kv-actions">' +
-        '<button class="btn-primary" id="kvUpload">' + T('Upload the meals to my account', 'ارفع الوجبات على حسابي') + '</button>' +
-        '<button class="btn-ghost" id="kvSkip">' + T('Start without them', 'ابدأ من غيرهم') + '</button>' +
+        '<button class="btn-primary" id="kvMergeAdd">' +
+          T('Add them to my account', 'ضيفهم على حسابي') + '</button>' +
+        '<button class="btn-ghost" id="kvMergeKeep">' +
+          (fromStash ? T('Leave them where they are', 'سيبهم زي ما هما') : T('Keep them on the phone', 'سيبهم على الموبايل')) +
+        '</button>' +
       '</div></div>';
     icons();
     showView('old');
-    $('kvUpload').addEventListener('click', function () {
-      var b = $('kvUpload');
-      b.disabled = true;
-      b.textContent = T('Uploading…', 'برفع…');
-      setHold(false);
-      ensureAccess().then(function () { return syncNow(); }).then(function () {
-        setUploaded();
-        showView('home');
-        toast(T('Uploaded. They are in your account now.', 'اترفعوا. بقوا في حسابك.'), 3000);
-      }, function () {
-        b.disabled = false;
-        b.textContent = T('Upload the meals to my account', 'ارفع الوجبات على حسابي');
-        toast(errText('offline'), 3000);
-      });
+    $('kvMergeAdd').addEventListener('click', function () { doAdd(fromStash); });
+    $('kvMergeKeep').addEventListener('click', function () { doKeep(fromStash); });
+  }
+
+  function openMergeFromSettings() {
+    if (guestStash()) {
+      mergeCount = -1;
+      ensureAccess().then(function () { return accountEntries(); }).then(function (n) {
+        mergeCount = n;
+        paintMerge(false, true);
+      }, function () { paintMerge(false, true); });
+      return;
+    }
+    var c = localCount();
+    if (!c.entries) {
+      toast(T('Everything on this phone is in your account already.',
+        'كل اللي على الموبايل بقى في حسابك خلاص.'), 3000);
+      return;
+    }
+    askMerge();
+  }
+
+  function doAdd(fromStash) {
+    var b = $('kvMergeAdd');
+    if (b) { b.disabled = true; b.textContent = T('Uploading…', 'برفع…'); }
+    if (fromStash) restoreStash();
+    setHold(false);
+    setUploaded();
+    setOfferSeen();
+    paused = false;
+    syncAfterAuth(1).then(function () {
+      toast(T('Uploaded. They are in your account now.', 'اترفعوا. بقوا في حسابك.'), 3000);
+      routeAfterAuth(false, 1);
+    }, function (e) {
+      if (b) { b.disabled = false; b.textContent = T('Add them to my account', 'ضيفهم على حسابي'); }
+      toast(errText((e && e.code) || 'offline'), 3000);
     });
-    $('kvSkip').addEventListener('click', function () {
-      // keep them out of the sync for good: they are marked as already dealt with
-      Object.keys(state.days || {}).forEach(function (k) {
-        (state.days[k] || []).forEach(function (e) {
-          if (e && e.id) pushed[e.id] = { s: sigOf(e), d: k, m: mealOf(e) };
-        });
-      });
-      writeJson(PUSH, pushed);
-      setUploaded();
-      setHold(false);
-      showView('home');
-      ensureAccess().then(syncNow, function () {});
-    });
+  }
+
+  function doKeep(fromStash) {
+    setHold(false);
+    setOfferSeen();
+    paused = false;
+    if (fromStash) { routeAfterAuth(false, 2); return; }
+    setUploaded();
+    if (mergeCount > 0) stashStore();
+    else markLocalPushed();
+    finishAuth(false, 2);
   }
 
   /* -------------------------------------------------------- settings rows -- */
@@ -8755,8 +8905,11 @@ var KVACCT = (function () {
 
   function ensureAccountSection() {
     var view = $('view-settings');
-    if (!view || !sess.refresh) return;
+    if (!view) return;
     var foot = view.querySelector('.footnote');
+    if (!sess.refresh) { paintGuestSettings(view, foot); return; }
+    // signed in: the guest card and its note are not for this screen
+    ['kvGuestCard', 'kvGuestNote'].forEach(function (id) { var n = $(id); if (n) n.remove(); });
     if (!$('kvAcctCard')) {
       var card = document.createElement('button');
       card.className = 'kv-acct';
@@ -8784,18 +8937,129 @@ var KVACCT = (function () {
       $('kvAcctCard').addEventListener('click', openAccountSheet);
       $('kvRowPass').addEventListener('click', openPassSheet);
       $('kvRowOut').addEventListener('click', openSignOutSheet);
-      $('kvRowOld').addEventListener('click', showOld);
+      $('kvRowOld').addEventListener('click', openMergeFromSettings);
       icons();
     }
     $('kvAcctName').textContent = state.settings.name || (sess.email || '').split('@')[0] || T('You', 'انت');
     $('kvAcctMail').textContent = sess.email || '';
     $('kvRowOld').querySelector('.row-value') && $('kvRowOld').querySelector('.row-value').remove();
+    var st = guestStash();
     var oldVal = document.createElement('span');
-    oldVal.className = 'row-value' + (uploaded() ? ' is-lime' : '');
-    oldVal.textContent = uploaded() ? T('Uploaded', 'مترفوعة') : T('Not uploaded', 'مش مترفوعة');
+    oldVal.className = 'row-value' + (!st && uploaded() ? ' is-lime' : '');
+    oldVal.textContent = st
+      ? T((st.count || 0) + ' on the phone', (st.count || 0) + ' على الموبايل')
+      : (uploaded() ? T('Uploaded', 'مترفوعة') : T('Not uploaded', 'مش مترفوعة'));
     $('kvRowOld').appendChild(oldVal);
     if (foot) foot.textContent = T('Your meals are kept in your account, and open on any phone with your email.',
       'وجباتك محفوظة في حسابك، وتفتحها من أي موبايل بإيميلك.');
+  }
+
+  /* ------------------------------------------------- the guest in Settings -- */
+
+  /* With no account the card at the top is an invitation, not an account, and
+     the sign-out row and the old-meals row have nothing to say. The note under
+     it says the true thing: this data is on this phone, and clearing the
+     browser or changing the phone takes it. */
+  function paintGuestSettings(view, foot) {
+    ['kvAcctCard', 'kvAcctList', 'kvAcctOut'].forEach(function (id) { var n = $(id); if (n) n.remove(); });
+    var card = $('kvGuestCard');
+    if (!card) {
+      card = document.createElement('button');
+      card.className = 'kv-acct kv-acct--guest';
+      card.id = 'kvGuestCard';
+      card.innerHTML = '<div class="kv-av"><i data-lucide="user-round"></i></div>' +
+        '<div class="kv-acct-main"><b id="kvGuestCardTitle"></b><span id="kvGuestCardSub"></span></div>' +
+        '<i data-lucide="chevron-left"></i>';
+      var top = view.querySelector('.topbar');
+      if (top && top.nextSibling) view.insertBefore(card, top.nextSibling); else view.insertBefore(card, view.firstChild);
+      card.addEventListener('click', openOfferSheet);
+    }
+    $('kvGuestCardTitle').textContent = T('Save your data in an account', 'احفظ بياناتك في حساب');
+    $('kvGuestCardSub').textContent = T('No account · the data is on this phone only', 'من غير حساب · البيانات على الموبايل بس');
+
+    var note = $('kvGuestNote');
+    if (!note) {
+      note = document.createElement('div');
+      note.className = 'kv-guest-note';
+      note.id = 'kvGuestNote';
+      note.innerHTML = '<b id="kvGuestNoteB"></b><p id="kvGuestNoteP"></p>' +
+        '<button class="btn-primary" id="kvGuestNoteGo"></button>';
+      view.insertBefore(note, foot || null);
+      $('kvGuestNoteGo').addEventListener('click', openOfferSheet);
+    }
+    $('kvGuestNoteB').textContent = T('Your data is on this phone only', 'بياناتك على الموبايل ده بس');
+    $('kvGuestNoteP').textContent = T('If you clear the browser data or change phones, your meals go with it. An account keeps them.',
+      'لو مسحت بيانات المتصفح أو غيّرت الموبايل، وجباتك تروح. الحساب بيخليها معاك.');
+    $('kvGuestNoteGo').textContent = T('Make an account', 'اعمل حساب');
+    if (foot) foot.textContent = T('No account: everything is on this phone. An account opens it on any phone.',
+      'من غير حساب: كل حاجة على الموبايل ده. الحساب بيفتحها على أي موبايل.');
+    icons();
+  }
+
+  /* ------------------------------------------------------- the one offer -- */
+
+  function offerSeen() { try { return localStorage.getItem(OFFER) === '1'; } catch (e) { return false; } }
+  function setOfferSeen() { try { localStorage.setItem(OFFER, '1'); } catch (e) { /* nothing */ } }
+
+  /* Shown once, after the body questions, and never again on its own. Settings
+     opens it any time; that is the only way back to it. */
+  function openOfferSheet() {
+    setOfferSeen();
+    openSheet(
+      '<div class="kv-ico" style="margin:0 auto"><i data-lucide="cloud-upload"></i></div>' +
+      '<h2 style="text-align:center">' + T('Want your data to stay with you?', 'عايز بياناتك تفضل معاك؟') + '</h2>' +
+      '<p class="sub" style="text-align:center">' + T('Make an account in a minute, and your meals and plan open on any phone you sign in on.',
+        'اعمل حساب في دقيقة، ووجباتك وخطتك تفتح على أي موبايل تدخل بيه.') + '</p>' +
+      '<div class="list kv-list">' +
+        '<div class="row"><i data-lucide="cloud"></i><div class="kv-mi"><b>' +
+          T('What you log is kept in your account', 'اللي سجلته يتحفظ في حسابك') + '</b><small>' +
+          T('Not only on this phone.', 'مش على الموبايل ده بس.') + '</small></div></div>' +
+        '<div class="row"><i data-lucide="smartphone"></i><div class="kv-mi"><b>' +
+          T('With no account', 'من غير حساب') + '</b><small>' +
+          T('Everything is on this phone, and clearing the browser data takes it.',
+            'كل حاجة على الموبايل ده، ولو مسحت بيانات المتصفح تروح.') + '</small></div></div>' +
+      '</div>' +
+      '<p class="kv-note" style="text-align:center">' + T('We will not ask again. If you change your mind, the account is in Settings.',
+        'مش هنسألك تاني. لو غيرت رأيك، الحساب موجود في الإعدادات.') + '</p>' +
+      '<div class="sheet-actions">' +
+        '<button class="btn-primary" id="kvOfferGo">' + T('Make an account', 'اعمل حساب') + '</button>' +
+        '<button class="btn-ghost" data-sheet-close="1">' + T('Not now', 'مش دلوقتي') + '</button>' +
+      '</div>'
+    );
+    closeButtons();
+    var go = $('kvOfferGo');
+    if (go) go.addEventListener('click', function () {
+      closeSheet();
+      form.mode = 'up';
+      form.err = '';
+      showView('auth');
+    });
+  }
+
+  /* ------------------------------------------------------- the quiet line -- */
+
+  /* One line under the greeting, on a phone with no account. It is a statement,
+     not a button: it says where the data is, once per screen, and asks nothing. */
+  function paintGuestLine() {
+    var home = $('view-home');
+    if (!home) return;
+    var el = $('kvGuestLine');
+    if (sess.refresh) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('p');
+      el.id = 'kvGuestLine';
+      el.className = 'kv-guest-line';
+      var head = home.querySelector('.home-head');
+      if (head && head.parentNode) head.parentNode.insertBefore(el, head.nextSibling);
+      else return;
+    }
+    el.textContent = T('No account · everything on this phone', 'من غير حساب · كل حاجة على الموبايل ده');
+  }
+
+  /* ?seed=demo only fills a phone that has nothing on it: never a real guest's
+     meals, and never an account. */
+  function emptyStore() {
+    return localCount().entries === 0 && !state.settings.body;
   }
 
   function closeButtons() {
@@ -8873,7 +9137,7 @@ var KVACCT = (function () {
         closeSheet();
         form.mode = 'in';
         form.err = '';
-        showView('auth');
+        showView('home');
         toast(T('Signed out. Your meals are still on this phone.', 'خرجت. وجباتك لسه على الموبايل.'), 3000);
       });
     });
@@ -8892,16 +9156,14 @@ var KVACCT = (function () {
     wireOnline();
     var rec = recoveryFromUrl();
     if (rec) { handleRecovery(rec); return; }
-    if (!signedIn) {
-      // a signed-out phone that arrived on #settings or any other view starts over at sign-in
-      if (!demoMode() && location.hash) cleanUrl();
-      return;
-    }
+    if (!signedIn) return;   // no account: the app is already on screen, nothing to load
     var switched = switchOwner(sess.uid);
     if (switched) { try { showView('home'); } catch (e) { /* nothing */ } }
     ensureAccess().then(function () {
       return syncNow();
     }).then(function () {
+      // the merge question was left unanswered: ask it again rather than push
+      if (holding() && localCount().entries > 0) { askMerge(); return; }
       // nothing on the account yet: the body questions come before anything else
       if (!state.settings.body) { try { showView('onboarding'); } catch (e) { /* nothing */ } }
     }, function (err) {
@@ -8918,25 +9180,44 @@ var KVACCT = (function () {
   /* showView() calls this once the screen is on: two views need their own paint. */
   function onView(view) {
     if (view === 'auth') renderAuth();
-    if (view === 'old') { /* showOld paints itself */ }
+    if (view === 'old') { /* paintMerge paints itself */ }
     if (view === 'settings') ensureAccountSection();
+    if (view === 'home') {
+      paintGuestLine();
+      if (offerPending) {
+        offerPending = false;
+        // late enough that the app's own "plan is ready" toast has had its say
+        setTimeout(function () { if (!sess.refresh) openOfferSheet(); }, 2700);
+      }
+    }
     if (view === 'profile') { /* the plan card is the app's own */ }
   }
 
   /* save() calls this on every write: the phone is the working copy. */
-  function afterSave() { schedule(); }
+  function afterSave() { if (paused) return; schedule(); }
 
-  /* the last onboarding step calls this: the plan goes up with the account */
+  /* the last onboarding step calls this: the plan goes up with the account,
+     and a phone with no account gets the one offer */
   function afterPlan() {
-    if (!sess.refresh) return false;
+    if (!sess.refresh) {
+      if (!offerSeen()) offerPending = true;
+      return false;
+    }
     ensureAccess().then(function () { return pushProfile(); }).then(syncNow, function () {});
-    if (!uploaded() && localCount().entries > 0) { showOld(); return true; }
     return false;
   }
 
   style();
   ensureAuthView();
   ensureOldView();
+
+  /* The token the recognize call carries, or '' for a guest. Refreshed first
+     when the one in memory has aged out; a phone with no session never gets
+     one, and a refresh that fails leaves the call as a guest's call. */
+  function token() {
+    if (!sess.refresh) return Promise.resolve('');
+    return ensureAccess().then(function () { return access || ''; }, function () { return ''; });
+  }
 
   return {
     boot: boot,
@@ -8945,16 +9226,20 @@ var KVACCT = (function () {
     afterSave: afterSave,
     afterPlan: afterPlan,
     renderAuth: renderAuth,
-    showOld: showOld,
     syncNow: syncNow,
     signOut: signOut,
-    gateHash: gateHash
+    token: token,
+    emptyStore: emptyStore
   };
 })();
 
 function init() {
   const params = new URLSearchParams(location.search);
-  if (params.get('seed') === 'demo') seedDemo();
+  // ?seed=demo fills a phone that has nothing on it with a week of demo meals.
+  // It never touches a phone that already has meals or answers on it, and it
+  // never makes an account.
+  const demo = params.get('seed') === 'demo' && KVACCT.emptyStore();
+  if (demo) seedDemo();
 
   bindEvents();
   ensureChatView();
@@ -8966,16 +9251,15 @@ function init() {
   els('[data-i18n]').forEach((n) => { n.textContent = t(n.dataset.i18n); });
 
   const hash = (location.hash || '').replace('#', '');
-  const demo = params.get('seed') === 'demo';
   const signedIn = KVACCT.hasSession();
   const needsOnboarding = !state.settings.body && !demo && !VIEWS.includes(hash);
-  // no account, no app: sign up first, then the body questions, then home
-  if (!signedIn && !demo) showView('auth');
-  else showView(needsOnboarding ? 'onboarding' : (VIEWS.includes(hash) ? hash : 'home'));
+  // no wall: an account is an offer, not a door. A phone with no account opens
+  // straight into the app, on the body questions the first time and home after.
+  showView(needsOnboarding ? 'onboarding' : (VIEWS.includes(hash) ? hash : 'home'));
   icons();
   KVACCT.boot(signedIn);
 
-  if (params.get('seed') === 'demo') {
+  if (demo) {
     toast(state.settings.lang === 'ar' ? 'اتحمّلت بيانات تجريبية — امسحها من الإعدادات' : 'Demo data loaded — clear it in Settings');
   }
 }
@@ -9592,9 +9876,15 @@ var PLATE_AI = (function () {
   }
 
   async function callModel(model, body, signal) {
+    // A guest sends no Authorization header at all. A signed-in phone sends its
+    // own access token, refreshed first if it has aged out, so the function can
+    // count the photo against the right allowance.
+    var tok = (window.KVACCT && KVACCT.token) ? await KVACCT.token() : '';
+    var headers = { 'Content-Type': 'application/json', 'apikey': EDGE.key, 'x-kalvyn-device': deviceId() };
+    if (tok) headers.Authorization = 'Bearer ' + tok;
     var res = await fetch(EDGE.url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': EDGE.key, 'x-kalvyn-device': deviceId() },
+      headers: headers,
       body: JSON.stringify({ model: model, body: body }),
       signal: signal
     });
