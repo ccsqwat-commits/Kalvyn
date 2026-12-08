@@ -2085,7 +2085,7 @@ const I18N = {
     reminders: 'Reminders', soon: 'Coming soon', dishUnit: 'dishes',
     recognition: 'Photo recognition', recognitionDemo: 'Demo',
     resetToday: "Clear today's meals", resetAll: 'Erase all data',
-    footnote: 'Everything is stored on this phone. No account, no server.',
+    footnote: 'Your data is saved on this phone and in your account, and opens on any phone with your email.',
     diaryTitle: 'Diary', totalToday: 'kcal today', diaryEmpty: 'Nothing logged today',
     logged: 'Logged · {kcal} kcal', saved: 'Updated', deleted: 'Deleted',
     changeDish: 'Change dish', searchDish: 'Search a dish', noResults: 'No dish found',
@@ -2282,7 +2282,7 @@ const I18N = {
     reminders: 'تذكيرات', soon: 'قريبًا', dishUnit: 'طبق',
     recognition: 'التعرّف على الصورة', recognitionDemo: 'تجريبي',
     resetToday: 'امسح أكل النهاردة', resetAll: 'امسح كل البيانات',
-    footnote: 'كل حاجة محفوظة على الموبايل. مفيش حساب ومفيش سيرفر.',
+    footnote: 'بياناتك محفوظة على الموبايل، ولما تدخل بحسابك تفتحها من أي موبايل.',
     diaryTitle: 'اليوميات', totalToday: 'سعرة النهاردة', diaryEmpty: 'مفيش حاجة متسجلة النهاردة',
     logged: 'اتسجلت · {kcal} سعرة', saved: 'اتعدلت', deleted: 'اتمسحت',
     changeDish: 'غيّر الطبق', searchDish: 'دوّر على طبق', noResults: 'مفيش طبق بالاسم ده',
@@ -7521,7 +7521,9 @@ var KVACCT = (function () {
   var PUSH = 'kalorie.auth.pushed';   // entry id -> { s: signature, d: day, m: meal }
   var FOOD = 'kalorie.auth.foods';    // food id -> json signature
   var FLAG = 'kalorie.auth.uploaded';
-  var HOLD = 'kalorie.auth.hold';     // '1' while the old-meals question is still unanswered // '1' once the phone's old meals are dealt with
+  var HOLD = 'kalorie.auth.hold';     // '1' while the old-meals question is still unanswered
+  var OWNER = 'kalorie.auth.owner';   // uid whose data is in this phone's own bucket
+  var BUCKET = 'kalorie.auth.bucket.'; // + uid: a signed-out person's data, put away // '1' once the phone's old meals are dealt with
 
   var sess = { email: '', uid: '', refresh: '' };
   var access = '';                    // in memory only, never written down
@@ -7703,7 +7705,8 @@ var KVACCT = (function () {
     var s = state.settings;
     return {
       name: s.name || null,
-      goal: s.goal === 'build' ? 'gain' : (s.goal === 'lose' ? 'lose' : 'maintain'),
+      // the table's own words: build / lose / maintain. 'gain' is rejected by profiles_goal_check.
+      goal: s.goal === 'lose' ? 'lose' : (s.goal === 'build' || s.goal === 'gain' ? 'build' : 'maintain'),
       body: s.body || null,
       kcal: Math.round(Number(s.kcal) || 0),
       protein: Math.round(Number(s.protein) || 0),
@@ -8222,8 +8225,8 @@ var KVACCT = (function () {
     setErr('');
     setBusy(true);
     var p = form.mode === 'up' ? signUp(email, pass, name) : signIn(email, pass);
+    form.name = name;
     p.then(function () {
-      if (name) { state.settings.name = name; save(); }
       setBusy(false);
       afterAuth(form.mode === 'up');
     }, function (err) {
@@ -8236,12 +8239,52 @@ var KVACCT = (function () {
 
   /* --------------------------------------------------------------- after -- */
 
+  /* One phone holds one person's data at a time. When a different account comes
+     in, what is on the phone is put away with its owner and the new account
+     starts from its own bucket, so nothing of the last person shows up here. */
+  function ownerOf() { try { return localStorage.getItem(OWNER) || ''; } catch (e) { return ''; } }
+  function bucketKey(uid) { return BUCKET + uid; }
+  function readBucket(uid) {
+    try { return JSON.parse(localStorage.getItem(bucketKey(uid)) || 'null'); } catch (e) { return null; }
+  }
+  function writeBucket(uid, v) {
+    try { localStorage.setItem(bucketKey(uid), JSON.stringify(v)); } catch (e) { /* full */ }
+  }
+
+  function switchOwner(uid) {
+    if (!uid) return false;
+    var prev = ownerOf();
+    if (!prev || prev === uid) {
+      try { localStorage.setItem(OWNER, uid); } catch (e) { /* nothing */ }
+      return false;
+    }
+    writeBucket(prev, { state: state, pushed: pushed, foods: foodSig });
+    var mine = readBucket(uid);
+    try {
+      if (mine && mine.state) localStorage.setItem('kalorie.v1', JSON.stringify(mine.state));
+      else localStorage.removeItem('kalorie.v1');
+    } catch (e) { /* full */ }
+    state = loadState();
+    pushed = (mine && mine.pushed) || {};
+    foodSig = (mine && mine.foods) || {};
+    writeJson(PUSH, pushed);
+    writeJson(FOOD, foodSig);
+    setHold(false);
+    setUploaded();
+    try { localStorage.setItem(OWNER, uid); } catch (e) { /* nothing */ }
+    return true;
+  }
+
   /* Every way in lands here: sign up, sign in, or a phone that already has a
      session when the app opens. The account is asked first, because the phone
      that just signed in may be a new one with nothing on it, and asking a
      returning person the body questions again would be wrong. */
   function afterAuth(isNew) {
     form.err = '';
+    // a different account than the one this phone's data belongs to
+    switchOwner(sess.uid);
+    // the name he typed on the sign-up form belongs to the account he just made
+    if (form.name && !state.settings.name) { state.settings.name = form.name; save(); }
     // a phone with meals from before the account: nothing is pushed until he picks
     if (isNew && !uploaded() && localCount().entries > 0) setHold(true);
     if (isNew && state.settings.name && !ob.data.name) ob.data.name = state.settings.name;
@@ -8512,8 +8555,13 @@ var KVACCT = (function () {
     ensureOldView();
     wireOnline();
     if (!signedIn) return;
+    var switched = switchOwner(sess.uid);
+    if (switched) { try { showView('home'); } catch (e) { /* nothing */ } }
     ensureAccess().then(function () {
-      syncNow();
+      return syncNow();
+    }).then(function () {
+      // nothing on the account yet: the body questions come before anything else
+      if (!state.settings.body) { try { showView('onboarding'); } catch (e) { /* nothing */ } }
     }, function (err) {
       if (err && err.code === 'offline') {
         toast(T('Working from this phone. Your account will sync when the connection is back.',
