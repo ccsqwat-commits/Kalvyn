@@ -1834,7 +1834,6 @@ const DEFAULT_SETTINGS = {
   goal: 'build',
   name: '',        // what he typed on step 1, if anything
   body: null,      // the onboarding answers, once they exist
-  geminiKey: '',   // his own Gemini key: this phone only, never in the code
   camTipsSeen: false // the shooting tips were shown once: the card does not open again
 };
 
@@ -1968,7 +1967,6 @@ const I18N = {
     chatErrServer: 'Something went wrong working it out. Try again.',
     chatErrBad: 'I did not understand that. Say it again and name the food you ate, like: I ate koshari and chicken.',
     chatEst: 'estimate',
-    chatOpenSettings: 'Open settings',
     greetingMorning: 'Good morning, Captain',
     greetingAfternoon: 'Good afternoon, Captain',
     greetingEvening: 'Good evening, Captain',
@@ -2126,7 +2124,6 @@ const I18N = {
     chatErrServer: 'حصلت مشكلة في الحساب، جرّب تاني.',
     chatErrBad: 'مش فاهم اللي كتبته. اكتبه تاني وقوللي اسم الأكل اللي أكلته، زي: أكلت كشري وفراخ.',
     chatEst: 'تقدير',
-    chatOpenSettings: 'افتح الإعدادات',
     greetingMorning: 'صباح الخير يا كابتن',
     greetingAfternoon: 'مساء الخير يا كابتن',
     greetingEvening: 'مساء الخير يا كابتن',
@@ -2389,17 +2386,6 @@ const I18N = {
 })({
   en: {
     aiOn: 'On', aiOff: 'Off',
-    aiSheetTitle: 'Photo recognition',
-    aiSheetSub: 'Kalvyn sends the photo to Google Gemini, and Gemini names the dish. Your key stays inside this browser on this phone. It is never saved in the code.',
-    aiKeyLabel: 'Your Gemini key',
-    aiKeyPh: 'Paste the key here',
-    aiKeyHelp: 'Get one free at',
-    aiKeyWarn: 'Anyone holding this phone can read this key. Keep it to yourself.',
-    aiKeySave: 'Save the key', aiKeyClear: 'Remove the key',
-    aiSaved: 'Saved. The next photo names the dish by itself.',
-    aiCleared: 'Key removed. You pick the dish again.',
-    aiKeyShort: 'That key looks too short.',
-    aiOffNote: 'No key saved, so you pick the dish yourself.',
     camAiHint: 'The AI names the dish from the photo',
     unsureTitle: 'Not sure about this one',
     unsureSub: 'The photo was not clear enough to confirm the dish. Closest guesses:',
@@ -2430,17 +2416,6 @@ const I18N = {
   },
   ar: {
     aiOn: 'شغّال', aiOff: 'مقفول',
-    aiSheetTitle: 'التعرّف على الصورة',
-    aiSheetSub: 'كالفن بيبعت الصورة لجوجل Gemini وهو اللي يقولك اسم الطبق. المفتاح بيتحفظ جوه المتصفح على الموبايل ده بس، ومش بيتحفظ في الكود.',
-    aiKeyLabel: 'مفتاح Gemini بتاعك',
-    aiKeyPh: 'الصق المفتاح هنا',
-    aiKeyHelp: 'هاته ببلاش من',
-    aiKeyWarn: 'أي حد شايل الموبايل ده يقدر يشوف المفتاح. خليه معاك.',
-    aiKeySave: 'احفظ المفتاح', aiKeyClear: 'امسح المفتاح',
-    aiSaved: 'اتحفظ. أول صورة جاية هتقولك الطبق لوحده.',
-    aiCleared: 'المفتاح اتمسح. هتختار الطبق بنفسك تاني.',
-    aiKeyShort: 'المفتاح ده شكله ناقص.',
-    aiOffNote: 'مفيش مفتاح محفوظ، فانت اللي هتختار الطبق.',
     camAiHint: 'الـ AI بيقولك الطبق من الصورة',
     unsureTitle: 'مش متأكد من الطبق ده',
     unsureSub: 'الصورة مش واضحة كفاية أتأكد منها. أقرب احتمالات:',
@@ -4539,10 +4514,6 @@ function renderSettings() {
   $('valCarbs').textContent = fmt(s.carbs) + ' ' + t('gramsShort');
   $('valFat').textContent = fmt(s.fat) + ' ' + t('gramsShort');
   $('valGoal').textContent = t({ lose: 'goalLose', maintain: 'goalMaintain', build: 'goalBuild' }[s.goal] || 'goalBuild');
-
-  const ai = recognitionReady();
-  $('valAi').textContent = t(ai ? 'aiOn' : 'aiOff');
-  $('valAi').classList.toggle('is-lime', ai);
 }
 
 /* ----------------------------------------------------------------- diary -- */
@@ -5424,50 +5395,12 @@ function seedDemo() {
 
 /* ----------------------------------------------------------------- events -- */
 
-/* The key screen: paste it, save it, or take it back out. */
-function openAiSheet() {
-  const on = recognitionReady();
-  openSheet(
-    '<h2>' + t('aiSheetTitle') + '</h2>' +
-    '<p class="sub">' + t('aiSheetSub') + '</p>' +
-    '<label class="field-label" for="aiKey">' + t('aiKeyLabel') + '</label>' +
-    '<input class="field-input" id="aiKey" type="password" dir="ltr" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="' + esc(t('aiKeyPh')) + '" value="' + esc(geminiKey()) + '">' +
-    '<p class="field-help">' + t('aiKeyHelp') + ' <a class="field-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></p>' +
-    '<p class="field-help">' + t('aiKeyWarn') + '</p>' +
-    '<div class="sheet-actions">' +
-      '<button class="btn-primary" id="aiSave">' + t('aiKeySave') + '</button>' +
-      (on ? '<button class="btn-ghost" id="aiClear">' + t('aiKeyClear') + '</button>' : '') +
-    '</div>' +
-    (on ? '' : '<p class="field-help">' + t('aiOffNote') + '</p>')
-  );
-
-  const saveKey = () => {
-    const v = String($('aiKey').value || '').replace(/\s+/g, '');
-    if (v && v.length < 20) { toast(t('aiKeyShort')); return; }
-    state.settings.geminiKey = v;
-    save();
-    closeSheet();
-    renderSettings();
-    toast(t(v ? 'aiSaved' : 'aiCleared'));
-  };
-
-  $('aiSave').addEventListener('click', saveKey);
-  $('aiKey').addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter') { ev.preventDefault(); saveKey(); }
-  });
-
-  const clear = $('aiClear');
-  if (clear) clear.addEventListener('click', () => {
-    state.settings.geminiKey = '';
-    save();
-    closeSheet();
-    renderSettings();
-    toast(t('aiCleared'));
-  });
-}
-
 function bindEvents() {
-  $('rowAi').addEventListener('click', openAiSheet);
+  // Photo recognition is served by the app's own endpoint now, so there is no
+  // key for him to paste. The row is still marked up in index.html; it is taken
+  // out of the screen here so no dead button is left behind.
+  const aiRow = $('rowAi');
+  if (aiRow && aiRow.parentNode) aiRow.parentNode.removeChild(aiRow);
   $('btnProfile').addEventListener('click', () => navigate('profile'));
   $('view-onboarding').addEventListener('click', onObClick);
   $('pickChips').addEventListener('click', (ev) => {
@@ -5637,8 +5570,7 @@ function bindEvents() {
 
   $('rowResetAll').addEventListener('click', () => {
     confirmSheet(t('resetAll'), t('resetAllQ'), () => {
-      const keepKey = (state.settings && state.settings.geminiKey) || '';
-      state = { settings: Object.assign({}, DEFAULT_SETTINGS, { geminiKey: keepKey }), days: {}, custom: [], ai: [] };
+      state = { settings: Object.assign({}, DEFAULT_SETTINGS), days: {}, custom: [], ai: [] };
       save();
       applyTheme();
       applyLang();
@@ -6233,10 +6165,9 @@ function renderChat() {
       // Only when the words themselves were the problem: nothing to retry, so no
       // chip. A refused request carries a status and keeps its retry chip.
       if (m.code === 'bad' && !m.status) return '<div class="chat-err"><span>' + esc(m.text) + chatStatusHtml(m) + '</span></div>';
-      const act = m.code === 'key' ? 'key' : 'retry';
       return '<div class="chat-err"><span>' + esc(m.text) + chatStatusHtml(m) + '</span>' +
-        '<button data-chat="' + act + '" data-i="' + i + '" data-text="' + esc(m.retry || '') + '">' +
-        esc(t(m.code === 'key' ? 'chatOpenSettings' : 'chatRetry')) + '</button></div>';
+        '<button data-chat="retry" data-i="' + i + '" data-text="' + esc(m.retry || '') + '">' +
+        esc(t('chatRetry')) + '</button></div>';
     }
     return chatReplyHtml(m.res, i === cardAt);
   }).join('');
@@ -6345,7 +6276,6 @@ function onChatClick(ev) {
     return;
   }
   if (act === 'open') { openChatResult(); return; }
-  if (act === 'key') { openAiSheet(); return; }
   if (act === 'retry') {
     const text = btn.dataset.text || '';
     if (!text || chatBusy) return;
@@ -6623,12 +6553,6 @@ var PLATE_AI = (function () {
     rice: 0.72, pasta: 0.55, stew: 1.0, grilled: 0.62, fried: 0.45,
     leafy: 0.30, mashed: 0.92, bread: 0.35, soup: 1.0, liquid: 1.0, other: 0.75
   };
-
-  /* The key he pasted in Settings, or an empty string. */
-  function key() {
-    var k = (state && state.settings && state.settings.geminiKey) || '';
-    return String(k).replace(/\s+/g, '');
-  }
 
   function ready() {
     var url = String(EDGE.url);
@@ -7569,18 +7493,12 @@ var PLATE_AI = (function () {
     };
   }
 
-
-  return { recognizePlate: recognizePlate, recognizeText: recognizeText, atwater: atwater, ready: ready, key: key };
+  return { recognizePlate: recognizePlate, recognizeText: recognizeText, atwater: atwater, ready: ready };
 })();
 
 /* The names the rest of this file already calls. This block sits at the end of
-   the file, so the first screen can be drawn before PLATE_AI exists - the key is
-   read from the same place either way, so nothing depends on that order. */
+   the file, so the first screen can be drawn before PLATE_AI exists - nothing
+   depends on that order. */
 function recognizePlate(imageDataUrl) { return PLATE_AI.recognizePlate(imageDataUrl); }
-function geminiKey() {
-  if (PLATE_AI) return PLATE_AI.key();
-  const k = (state && state.settings && state.settings.geminiKey) || '';
-  return String(k).replace(/\s+/g, '');
-}
 function recognitionReady() { return PLATE_AI.ready(); }
 
