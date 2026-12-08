@@ -8046,6 +8046,13 @@ var KVACCT = (function () {
       '.kv-note{margin:12px 0 0;font-size:12px;line-height:1.65;font-weight:600;color:var(--muted-2);}',
       '.kv-foot{margin-top:24px;text-align:center;font-size:13.5px;font-weight:700;color:var(--muted);}',
       '.kv-foot b{color:var(--ember);font-weight:800;cursor:pointer;}',
+      '.kv-link{align-self:flex-start;margin:0;padding:4px 0;border:0;background:none;color:var(--ember);' +
+        'font:inherit;font-size:13px;font-weight:800;cursor:pointer;}',
+      '.kv-done{display:flex;flex-direction:column;align-items:center;text-align:center;}',
+      '.kv-done .kv-ico{margin:0 auto 4px;}',
+      '.kv-done .kv-h1{font-size:22px;margin-top:12px;}',
+      '.view--reset{padding:0 22px calc(24px + var(--safe-bottom));}',
+      'body[data-view="reset"] .tabbar{display:none;}',
       '.kv-ico{width:60px;height:60px;border-radius:20px;display:grid;place-items:center;margin-top:4px;' +
         'background:rgba(255,91,58,.12);border:1px solid rgba(255,91,58,.30);color:var(--ember);}',
       '.kv-ico svg{width:26px;height:26px;}',
@@ -8134,6 +8141,8 @@ var KVACCT = (function () {
           '<button class="kv-eye" type="button" id="kvEye" aria-label="' + T('Show password', 'إظهار الباسورد') + '">' +
           '<i data-lucide="' + (form.show ? 'eye-off' : 'eye') + '"></i></button></div></label>' +
         (up ? rulesHtml() : '') +
+        (up ? '' : '<button class="kv-link" type="button" id="kvForgot">' +
+          T('Forgot your password?', 'نسيت الباسورد؟') + '</button>') +
         '<p class="kv-err" id="kvErr"' + (form.err ? '' : ' hidden') + '>' + esc(form.err) + '</p>' +
         '<button class="btn-primary" id="kvGo">' + (form.busy
           ? T('One moment…', 'لحظة…')
@@ -8175,6 +8184,8 @@ var KVACCT = (function () {
       form.err = '';
       renderAuth();
     });
+    var forgot = $('kvForgot');
+    if (forgot) forgot.addEventListener('click', openForgotSheet);
     var eye = $('kvEye');
     if (eye) eye.addEventListener('click', function () {
       form.show = !form.show;
@@ -8234,6 +8245,196 @@ var KVACCT = (function () {
       var code = (err && err.code) || 'other';
       if (code === 'creds' && form.mode === 'up') code = 'taken';
       setErr(errText(code));
+    });
+  }
+
+
+  /* ------------------------------------------------------ forgot password -- */
+
+  /* The app's own address, no hash and no query: the reset link has to come back here. */
+  function siteUrl() { return location.origin + location.pathname; }
+
+  function sendRecovery(email) {
+    return http('/auth/v1/recover?redirect_to=' + encodeURIComponent(siteUrl()), {
+      method: 'POST', auth: false, body: { email: email }
+    });
+  }
+
+  function openForgotSheet() {
+    openSheet(
+      '<h2>' + T('Forgot your password?', 'نسيت الباسورد؟') + '</h2>' +
+      '<p class="sub">' + T('Type your email and we will send you a link to set a new password.',
+        'اكتب إيميلك وهنبعتلك لينك تعمل بيه باسورد جديد.') + '</p>' +
+      '<div class="kv-form" style="margin-top:0">' +
+        '<label class="kv-ff"><span>' + T('Email', 'الإيميل') + '</span>' +
+          '<input id="kvRecMail" type="email" dir="ltr" autocomplete="email" inputmode="email" ' +
+          'autocapitalize="none" spellcheck="false" value="' + esc(form.email) + '"></label>' +
+      '</div>' +
+      '<p class="kv-note">' + T('The link lasts an hour. And if the email has no account here, we will not say so, ' +
+        'so nobody can find out who has one.',
+        'اللينك بيخلص بعد ساعة. ولو الإيميل مش مسجل عندنا، مش هنقولك، عشان محدش يعرف مين عنده حساب.') + '</p>' +
+      '<div class="sheet-actions"><button class="btn-ghost" data-sheet-close="1">' + T('Cancel', 'إلغاء') + '</button>' +
+      '<button class="btn-primary" id="kvRecGo">' + T('Send the link', 'ابعت اللينك') + '</button></div>'
+    );
+    closeButtons();
+    var go = $('kvRecGo');
+    if (go) go.addEventListener('click', function () {
+      var mail = (($('kvRecMail') && $('kvRecMail').value) || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { toast(errText('email'), 2600); return; }
+      go.disabled = true;
+      go.textContent = T('Sending…', 'بيبعت…');
+      form.email = mail;
+      sendRecovery(mail).then(function () {
+        sentSheet();
+      }, function (e) {
+        go.disabled = false;
+        go.textContent = T('Send the link', 'ابعت اللينك');
+        var code = (e && e.code) || 'other';
+        // anything else stays vague on purpose: a message that changes with the address
+        // would tell a stranger whether that address has an account here.
+        toast(code === 'offline' || code === 'rate' ? errText(code)
+          : T('We could not send the link just now. Try again in a moment.',
+              'مش قادرين نبعت اللينك دلوقتي. جرّب تاني بعد شوية.'), 3200);
+      });
+    });
+  }
+
+  /* Same screen whether or not the address has an account: there is nothing to read from it. */
+  function sentSheet() {
+    openSheet(
+      '<div class="kv-done">' +
+        '<div class="kv-ico"><i data-lucide="mail"></i></div>' +
+        '<h2>' + T('Check your email', 'شوف إيميلك') + '</h2>' +
+        '<p class="sub">' + T('If this email has an account here, the link is on its way. It lasts an hour.',
+          'لو الإيميل ده مسجل عندنا، اللينك في السكة، وبيسري لمدة ساعة.') + '</p>' +
+        '<p class="kv-note">' + T('Nothing yet? Look in spam, or send it again in a minute.',
+          'لسه مفيش حاجة؟ بص في السبام، أو ابعته تاني بعد دقيقة.') + '</p>' +
+      '</div>' +
+      '<div class="sheet-actions"><button class="btn-ghost" data-sheet-close="1">' + T('Done', 'تمام') + '</button>' +
+      '<button class="btn-ghost" id="kvRecAgain">' + T('Send again', 'ابعت تاني') + '</button></div>'
+    );
+    closeButtons();
+    var again = $('kvRecAgain');
+    if (again) again.addEventListener('click', openForgotSheet);
+    icons();
+  }
+
+  function ensureResetView() {
+    if ($('view-reset')) return;
+    var sec = document.createElement('section');
+    sec.className = 'view view--reset';
+    sec.id = 'view-reset';
+    var app = document.querySelector('.app');
+    (app || document.body).appendChild(sec);
+    if (VIEWS.indexOf('reset') < 0) VIEWS.push('reset');
+  }
+
+  /* Supabase sends the recovery token back in the hash: either the tokens, or an
+     error when the link has expired or was already used. */
+  function recoveryFromUrl() {
+    var h = String(location.hash || '').replace(/^#/, '');
+    if (!h) return null;
+    var q = {};
+    h.split('&').forEach(function (kv) {
+      var i = kv.indexOf('=');
+      if (i < 0) return;
+      q[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' '));
+    });
+    if (q.error || q.error_code || q.error_description) return { error: q.error_code || q.error || 'expired' };
+    if (q.type === 'recovery' && q.access_token) return { access: q.access_token, refresh: q.refresh_token || '' };
+    return null;
+  }
+
+  /* The token leaves the address bar at once, so a reload cannot replay it. */
+  function cleanUrl() {
+    try { history.replaceState(null, '', location.origin + location.pathname); } catch (e) { /* nothing */ }
+  }
+
+  function handleRecovery(rec) {
+    ensureResetView();
+    cleanUrl();
+    if (rec.error) { paintReset('expired'); return; }
+    access = rec.access;
+    if (rec.refresh) sess.refresh = rec.refresh;
+    saveSess();
+    http('/auth/v1/user').then(function (u) {
+      if (u && u.id) { sess.uid = u.id; if (u.email) sess.email = u.email; saveSess(); }
+      paintReset('form');
+    }, function (e) {
+      // a spent or forged token is refused here, before the person types anything
+      if (e && (e.status === 401 || e.status === 403)) { clearSess(); access = null; paintReset('expired'); }
+      else paintReset('form');
+    });
+  }
+
+  function paintReset(kind) {
+    ensureResetView();
+    var box = $('view-reset');
+    if (!box) return;
+    if (kind === 'expired') {
+      box.innerHTML = '<div class="kv-screen">' + brand() +
+        '<div class="kv-ico" style="margin-top:24px"><i data-lucide="link-2-off"></i></div>' +
+        '<h1 class="kv-h1">' + T('This link does not work', 'اللينك ده مش شغال') + '</h1>' +
+        '<p class="kv-sub">' + T('It has expired, or it was already used. We can send you a fresh one.',
+          'اللينك ده خلص أو اتستخدم قبل كده. نقدر نبعتلك واحد جديد.') + '</p>' +
+        '<div class="kv-form"><button class="btn-primary" id="kvResetAgain">' +
+          T('Send me a new link', 'ابعتلي لينك تاني') + '</button></div>' +
+        '<div class="kv-foot"><b id="kvResetBack">' + T('Back to signing in', 'ارجع لتسجيل الدخول') + '</b></div>' +
+        '</div>';
+      icons();
+      if ($('kvResetAgain')) $('kvResetAgain').addEventListener('click', openForgotSheet);
+      if ($('kvResetBack')) $('kvResetBack').addEventListener('click', function () { showView('auth'); });
+    } else {
+      box.innerHTML = '<div class="kv-screen">' + brand() +
+        '<h1 class="kv-h1">' + T('A new password', 'باسورد جديد') + '</h1>' +
+        '<p class="kv-sub">' + T('Pick one for your account, and you go straight in.',
+          'اختار واحد لحسابك، وتدخل على طول.') + '</p>' +
+        '<div class="kv-form">' +
+          '<label class="kv-ff"><span>' + T('New password', 'الباسورد الجديد') + '</span><div class="kv-pin">' +
+            '<input id="kvNewPass" type="password" dir="ltr" autocomplete="new-password">' +
+            '<button class="kv-eye" type="button" id="kvNewEye" aria-label="' +
+              T('Show password', 'إظهار الباسورد') + '"><i data-lucide="eye"></i></button></div></label>' +
+          rulesHtml() +
+          '<p class="kv-err" id="kvResetErr" hidden></p>' +
+          '<button class="btn-primary" id="kvResetGo">' + T('Save the password', 'احفظ الباسورد') + '</button>' +
+        '</div></div>';
+      icons();
+      var input = $('kvNewPass');
+      if (input) input.addEventListener('input', function () { paintRules(input.value); });
+      var eye = $('kvNewEye');
+      if (eye) eye.addEventListener('click', function () {
+        var t = input.type === 'text';
+        input.type = t ? 'password' : 'text';
+        eye.innerHTML = '<i data-lucide="' + (t ? 'eye' : 'eye-off') + '"></i>';
+        icons();
+      });
+      if ($('kvResetGo')) $('kvResetGo').addEventListener('click', doReset);
+    }
+    showView('reset');
+  }
+
+  function doReset() {
+    var v = ($('kvNewPass') && $('kvNewPass').value) || '';
+    var err = $('kvResetErr');
+    function bad(msg) { if (err) { err.textContent = msg; err.hidden = false; } }
+    if (v.length < 8 || !/\d/.test(v) || !/[A-Z]/.test(v)) {
+      return bad(T('The password needs 8 characters, a number and a capital letter.',
+        'الباسورد لازم 8 حروف وفيه رقم وحرف كبير.'));
+    }
+    var b = $('kvResetGo');
+    if (b) { b.disabled = true; b.textContent = T('Saving…', 'بحفظ…'); }
+    call('/auth/v1/user', { method: 'PUT', body: { password: v } }).then(function () {
+      toast(T('Password changed, and you are in.', 'الباسورد اتغير، ودخلت على حسابك.'), 3000);
+      afterAuth(false);
+    }, function (e) {
+      if (b) { b.disabled = false; b.textContent = T('Save the password', 'احفظ الباسورد'); }
+      if (e && (e.status === 401 || e.status === 403)) {
+        clearSess();
+        access = null;
+        paintReset('expired');
+        return;
+      }
+      bad(errText((e && e.code) || 'other'));
     });
   }
 
@@ -8554,6 +8755,8 @@ var KVACCT = (function () {
     ensureAuthView();
     ensureOldView();
     wireOnline();
+    var rec = recoveryFromUrl();
+    if (rec) { handleRecovery(rec); return; }
     if (!signedIn) return;
     var switched = switchOwner(sess.uid);
     if (switched) { try { showView('home'); } catch (e) { /* nothing */ } }
