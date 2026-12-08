@@ -9576,10 +9576,25 @@ var PLATE_AI = (function () {
      back Google's own answer, so everything below reads the same shape it always
      did; when it refuses, it says which kind of refusal it was and never repeats
      Google's words. */
+  /* One id per phone, made once and kept. It only lets the server tell this
+     phone from the next one when counting photo calls; it says nothing about
+     who he is, and it is never sent anywhere else. */
+  function deviceId() {
+    try {
+      var k = 'kalorie.device';
+      var v = localStorage.getItem(k);
+      if (!v || !/^[A-Za-z0-9_-]{8,64}$/.test(v)) {
+        v = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(k, v);
+      }
+      return v;
+    } catch (e) { return ''; }
+  }
+
   async function callModel(model, body, signal) {
     var res = await fetch(EDGE.url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': EDGE.key },
+      headers: { 'Content-Type': 'application/json', 'apikey': EDGE.key, 'x-kalvyn-device': deviceId() },
       body: JSON.stringify({ model: model, body: body }),
       signal: signal
     });
