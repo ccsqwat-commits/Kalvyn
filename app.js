@@ -1999,6 +1999,26 @@ const I18N = {
     labelKcal: 'Calories',
     labelGrams: 'Amount to log (g)',
     labelLogNote: 'Logs {g} g = {k} kcal. From the label, and it will not be added to the list.',
+    dbField: 'Search a product by name',
+    dbPill: 'Database',
+    dbIdle: 'Type the name of the product in your hand.',
+    dbSearching: 'Searching the product database...',
+    dbCap: 'Results from the product database, not your list',
+    dbCount: '{n} results',
+    db100: '100 g',
+    dbPer100: 'per 100 g',
+    dbDone: 'Found it',
+    dbDoneSub: 'From the product database. The numbers are per 100 g.',
+    dbLogNote: 'Logs {g} g = {k} kcal. From the database, and it will not be added to the list.',
+    dbEmptyTitle: 'No results',
+    dbEmptySub: 'Nothing for "{q}" in the product database. Read the label, or type the numbers yourself.',
+    dbNoNumsTitle: 'Found it, but no numbers',
+    dbNoNumsSub: '"{q}" is in the database without a nutrition table, so there is nothing to log from it. Read the label, or type the numbers yourself.',
+    dbBusyTitle: 'The database is busy right now',
+    dbBusySub: 'The database did not answer. Try again, or take the other route.',
+    dbRetry: 'Try again',
+    dbShoot: 'Photograph the label',
+    dbManual: 'Type it yourself',
     labelLog: 'Log',
     labelFailTitle: 'Could not read the label',
     labelFailSub: 'The table is not fully in view, there is glare, or it gives no serving size so the numbers cannot be converted.',
@@ -2176,6 +2196,26 @@ const I18N = {
     labelKcal: 'سعرات',
     labelGrams: 'الكمية اللي هتسجلها (جم)',
     labelLogNote: 'هيتسجل {g} جم = {k} سعرة. من الملصق، ومش هيتضاف للقايمة.',
+    dbField: 'دوّر على منتج بالاسم',
+    dbPill: 'قاعدة البيانات',
+    dbIdle: 'اكتب اسم المنتج اللي في إيدك.',
+    dbSearching: 'بدوّر في قاعدة البيانات...',
+    dbCap: 'نتايج من قاعدة بيانات المنتجات، مش من قايمتك',
+    dbCount: '{n} نتايج',
+    db100: '100 جم',
+    dbPer100: 'لكل 100 جم',
+    dbDone: 'لقيت المنتج',
+    dbDoneSub: 'من قاعدة البيانات. الأرقام لكل 100 جم.',
+    dbLogNote: 'هيتسجل {g} جم = {k} سعرة. من قاعدة البيانات، ومش هيتضاف للقايمة.',
+    dbEmptyTitle: 'مفيش نتايج',
+    dbEmptySub: 'مش لاقي "{q}" في قاعدة البيانات. تقدر تقرا اللافتة، أو تكتب الأرقام بنفسك.',
+    dbNoNumsTitle: 'لقيته، بس من غير أرقام',
+    dbNoNumsSub: '"{q}" موجود في قاعدة البيانات بس من غير جدول تغذية، فمفيش أرقام أسجلها. اقرا اللافتة، أو اكتب الأرقام بنفسك.',
+    dbBusyTitle: 'السيرفر مشغول دلوقتي',
+    dbBusySub: 'قاعدة البيانات مردّتش. جرّب تاني، أو خد الطريق التاني.',
+    dbRetry: 'جرّب تاني',
+    dbShoot: 'صوّر اللافتة',
+    dbManual: 'اكتبها بنفسك',
     labelLog: 'سجّل',
     labelFailTitle: 'مقدرتش أقرا الملصق',
     labelFailSub: 'الجدول مش باين كامل، أو فيه لمعة، أو مفيش عليه حجم الحصة عشان أحوّل الأرقام.',
@@ -3039,6 +3079,7 @@ function setCamTab(tab) {
   $('camPlaceholder').hidden = live;
   $('viewfinder').hidden = !live;
   labelActionsHide();
+  dbFieldSync(tab);
   if (!live) {
     $('camAnalyzing').hidden = true;
     $('phTitle').textContent = t('barcodeTitle');
@@ -3301,6 +3342,453 @@ function openLabelFail() {
   );
   $('lblManual').addEventListener('click', () => openFoodForm(null));
   $('lblAgain').addEventListener('click', () => { closeSheet(); labelRetake(); });
+}
+
+/* ------------------------------------------------------- product database --
+   The food tab carries a search field for the open product database, so a
+   packaged product can be found by name instead of photographed. Nothing here
+   joins the dish list: a row he picks is logged with a name of its own and no
+   foodId, exactly the way a label reading is, so his own list stays his own.
+   The confirm sheet is the label sheet's shape, carrying the numbers the
+   database has.
+   ------------------------------------------------------------------------ */
+
+const DB_API = 'https://search.openfoodfacts.org/search';
+const DB_FIELDS = 'code,product_name,product_name_en,brands,quantity,nutriments,serving_size,serving_quantity';
+const DB_ROWS = 8;
+const DB_TIMEOUT = 12000;
+const DB_CALLS = 4;
+
+/* Word-level Arabic -> English, used only when the Arabic query comes back with
+   nothing. Keys are folded the same way normText folds the query. */
+const DB_EN_RAW = {
+  'شيبسي': 'chipsy', 'بيبسي': 'pepsi', 'كولا': 'cola', 'جبنة': 'cheese',
+  'حليب': 'milk', 'لبن': 'milk', 'زبادي': 'yogurt', 'عصير': 'juice',
+  'مياه': 'water', 'مكرونة': 'pasta', 'رز': 'rice', 'خبز': 'bread',
+  'فراخ': 'chicken', 'لحمة': 'beef', 'سمك': 'fish', 'بيض': 'egg',
+  'شوكولاتة': 'chocolate', 'بسكويت': 'biscuit', 'ويفر': 'wafer', 'شاي': 'tea',
+  'قهوة': 'coffee', 'نسكافيه': 'nescafe', 'سكر': 'sugar', 'زيت': 'oil',
+  'عسل': 'honey', 'تمر': 'dates', 'مكسرات': 'nuts', 'فول': 'fava beans',
+  'طعمية': 'falafel', 'كشري': 'koshari', 'حلاوة': 'halva', 'ايس كريم': 'ice cream',
+  'كيك': 'cake', 'جيلي': 'jelly', 'بيتزا': 'pizza', 'دومتي': 'domty',
+  'جهينة': 'juhayna', 'بيتي': 'beyti', 'لاكتيل': 'lactel', 'مولتو': 'molto',
+  'فيتراك': 'vitrac', 'اندومي': 'indomie', 'كورونا': 'corona', 'شيتوس': 'cheetos',
+  'دوريتوس': 'doritos', 'كاتشب': 'ketchup', 'مايونيز': 'mayonnaise',
+  'تونة': 'tuna', 'سردين': 'sardine', 'مربى': 'jam', 'قرفة': 'cinnamon',
+  'كركديه': 'hibiscus', 'بسلة': 'peas', 'لانشون': 'luncheon', 'سجق': 'sausage',
+  'برجر': 'burger', 'نودلز': 'noodles', 'شوفان': 'oats', 'كورن فليكس': 'corn flakes'
+};
+/* The database indexes the letters as they were printed, so the folded form
+   normText builds for the dish list is not always the form it has. Strip only
+   what never changes a word: diacritics, tatweel and the joiners. */
+function dbFold(v) {
+  return String(v == null ? '' : v)
+    .replace(/[\u064B-\u065F\u0670\u0640\u200c-\u200f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+let dbEnMap = null;
+function dbEnglish(q) {
+  if (!dbEnMap) {
+    dbEnMap = {};
+    for (const k in DB_EN_RAW) dbEnMap[normText(k)] = DB_EN_RAW[k];
+  }
+  const words = normText(q).split(' ').filter(Boolean);
+  const out = words.map((w) => dbEnMap[w]).filter(Boolean);
+  return out.join(' ');
+}
+
+let dbStylesDone = false;
+function dbStyles() {
+  if (dbStylesDone) return;
+  dbStylesDone = true;
+  const st = document.createElement('style');
+  st.id = 'dbStyle';
+  st.textContent =
+    '.db-launch{display:flex;align-items:center;gap:10px;margin:12px 18px 0;padding:0 14px;height:50px;' +
+      'border:0;border-radius:15px;background:var(--surface);color:var(--text);font:inherit;font-size:15px;' +
+      'text-align:start;cursor:pointer;box-shadow:var(--shadow);}' +
+    '.db-launch[hidden]{display:none;}' +
+    '.db-launch svg{width:18px;height:18px;color:var(--muted);flex:none;}' +
+    '.db-launch span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted-2);}' +
+    '.db-launch em,.db-pill{font-style:normal;font-size:11.5px;font-weight:700;color:var(--muted-2);' +
+      'border:1px solid var(--line-2);border-radius:999px;padding:3px 8px;white-space:nowrap;flex:none;}' +
+    '.db-search{margin-bottom:8px;}' +
+    '.db-search input::-webkit-search-cancel-button,.db-search input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none;}' +
+    '.db-state-row .btn-primary{background:var(--ember);color:#fff;box-shadow:none;}' +
+    '.db-cap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px 8px;}' +
+    '.db-cap small{font-size:12px;color:var(--muted);}' +
+    '.db-thumb{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;' +
+      'background:var(--bone-2);color:var(--muted);flex:none;}' +
+    '.db-thumb svg{width:20px;height:20px;}' +
+    '.db-row .dish-option-kcal{display:flex;flex-direction:column;align-items:flex-end;gap:1px;}' +
+    '.db-row .dish-option-kcal small{font-size:10.5px;font-weight:600;color:var(--muted-2);}' +
+    '.db-idle{padding:12px 4px;}' +
+    '.db-state{text-align:center;padding:14px 6px 4px;}' +
+    '.db-state-ico{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:16px;' +
+      'background:rgba(17,21,28,.05);color:var(--muted);margin-bottom:10px;}' +
+    '.db-state-ico.is-warn{background:rgba(255,185,56,.18);color:#a97400;}' +
+    '.db-state h3{margin:0 0 6px;font-size:17px;}' +
+    '.db-state p{margin:0 0 16px;font-size:13.5px;line-height:1.75;color:var(--muted);}' +
+    '.db-state-row{display:flex;gap:10px;}' +
+    '.db-state-row .btn-ghost{flex:1;}' +
+    '.db-state-row .btn-primary{flex:1.2;}' +
+    '.db-retry{width:100%;height:48px;border-radius:16px;border:1px solid var(--line-2);background:transparent;' +
+      'color:var(--text);font:inherit;font-size:14.5px;font-weight:650;margin-bottom:10px;cursor:pointer;}';
+  document.head.appendChild(st);
+}
+
+/* The field on the food tab. It opens the sheet rather than typing in place:
+   the camera screen keeps its layout and the keyboard never pushes the
+   viewfinder around. */
+function dbField() {
+  let el = $('dbLaunch');
+  if (el) return el;
+  const tabs = $('camTabs');
+  if (!tabs || !tabs.parentNode) return null;
+  dbStyles();
+  el = document.createElement('button');
+  el.id = 'dbLaunch';
+  el.type = 'button';
+  el.className = 'db-launch';
+  el.innerHTML = '<i data-lucide="search"></i><span id="dbLaunchText"></span><em id="dbLaunchPill"></em>';
+  tabs.parentNode.insertBefore(el, tabs.nextSibling);
+  el.addEventListener('click', openDbSearch);
+  return el;
+}
+
+function dbFieldSync(tab) {
+  const el = dbField();
+  if (!el) return;
+  el.hidden = tab !== 'food';
+  const text = $('dbLaunchText');
+  const pill = $('dbLaunchPill');
+  if (text) text.textContent = t('dbField');
+  if (pill) pill.textContent = t('dbPill');
+}
+
+function dbBrand(brands) {
+  const raw = Array.isArray(brands) ? brands.join(', ') : String(brands || '');
+  const clean = raw.split(',').map((b) => b.trim().replace(/^[a-z]{2}:/i, '')).filter(Boolean);
+  return clean.join(', ').slice(0, 60);
+}
+
+/* A hit is worth showing only when it carries all four numbers: a row with a
+   made-up zero for fat would be worse than no row at all. */
+function dbProduct(hit) {
+  const n = (hit && hit.nutriments) || {};
+  let kcal = Number(n['energy-kcal_100g']);
+  if (!(kcal > 0)) {
+    const kj = Number(n['energy-kj_100g']);
+    if (kj > 0) kcal = kj / 4.184;
+  }
+  const p = Number(n['proteins_100g']);
+  const c = Number(n['carbohydrates_100g']);
+  const f = Number(n['fat_100g']);
+  if (!(kcal > 0) || !isFinite(p) || !isFinite(c) || !isFinite(f)) return null;
+  const name = dbName(hit);
+  if (!name) return null;
+  const serve = Number(hit.serving_quantity);
+  const grams = (isFinite(serve) && serve >= 20 && serve <= 500) ? Math.round(serve) : 100;
+  return {
+    code: String(hit.code || ''),
+    name: name,
+    brand: dbBrand(hit.brands),
+    qty: String(hit.quantity || '').trim().slice(0, 24),
+    kcal: Math.round(kcal),
+    p: Math.round(p * 10) / 10,
+    c: Math.round(c * 10) / 10,
+    f: Math.round(f * 10) / 10,
+    grams: grams
+  };
+}
+
+function dbName(hit) {
+  const ar = String((hit && hit.product_name) || '').trim();
+  const en = String((hit && hit.product_name_en) || '').trim();
+  return state.settings.lang === 'ar' ? (ar || en) : (en || ar);
+}
+
+async function dbFetch(q) {
+  const ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+  const timer = setTimeout(() => { if (ctl) ctl.abort(); }, DB_TIMEOUT);
+  try {
+    const url = DB_API + '?q=' + encodeURIComponent(q) +
+      '&page_size=24&fields=' + encodeURIComponent(DB_FIELDS);
+    const res = await fetch(url, { signal: ctl ? ctl.signal : undefined, headers: { Accept: 'application/json' } });
+    if (!res.ok) { const e = new Error('db http ' + res.status); e.code = 'busy'; throw e; }
+    const data = await res.json();
+    if (!data || !Array.isArray(data.hits)) { const e = new Error('db shape'); e.code = 'busy'; throw e; }
+    return data.hits;
+  } catch (err) {
+    if (err && err.code === 'busy') throw err;
+    const e = new Error('db down');
+    e.code = 'busy';
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* The database ANDs its words, so a two-word Arabic query often finds nothing
+   even when the product is there. Try the whole phrase, then the words one at
+   a time, then the English name of the same words. */
+async function dbSearch(q) {
+  const base = normText(q);
+  const out = { rows: [], named: false };
+  if (base.length < 2) return out;
+  const seen = {};
+  const literal = dbFold(q);
+  const terms = [];
+  const add = (t, en) => {
+    if (!t) return;
+    if (terms.some((x) => x.q === t)) return;
+    terms.push({ q: t, en: !!en });
+  };
+  const wordsOf = (t) => t.split(' ').filter((w) => w.length >= 2).sort((a, b) => b.length - a.length).slice(0, 3);
+  // The word as he typed it first, then the folded form the dish search uses.
+  add(literal, false);
+  add(base, false);
+  for (const w of wordsOf(literal)) add(w, false);
+  for (const w of wordsOf(base)) add(w, false);
+  if (/[\u0600-\u06FF]/.test(base)) {
+    const en = dbEnglish(base);
+    add(en, true);
+    for (const w of (en || '').split(' ').filter((x) => x.length >= 3)) add(w, true);
+  }
+
+  let calls = 0;
+  for (const item of terms) {
+    if (calls >= DB_CALLS || out.rows.length >= DB_ROWS) break;
+    // English is the last resort, not a second opinion: once the Arabic side has
+    // named something, a translated query only fills the list with food he does
+    // not have in front of him.
+    if (item.en && out.named) break;
+    const term = item.q;
+    calls++;
+    const hits = await dbFetch(term);
+    for (const hit of hits) {
+      const name = dbName(hit);
+      if (!name) continue;
+      // A fallback term is only a fragment of what he typed: keep the rows that
+      // actually carry it, or a search for "حليب جهينة" fills up with every milk
+      // in the database.
+      if (term !== base && !dbHitHas(hit, term)) continue;
+      out.named = true;
+      const prod = dbProduct(hit);
+      if (!prod) continue;
+      const key = prod.code || (prod.name + '|' + prod.brand);
+      if (seen[key]) continue;
+      seen[key] = 1;
+      out.rows.push(prod);
+      if (out.rows.length >= DB_ROWS) break;
+    }
+    if (out.rows.length >= 3) break;
+  }
+  return out;
+}
+
+function dbHitHas(hit, term) {
+  const hay = normText(dbName(hit) + ' ' + dbBrand(hit.brands) + ' ' + String(hit.quantity || ''));
+  const t = normText(term);
+  if (hay.indexOf(t) >= 0) return true;
+  // A brand written in Latin letters is still the brand he typed.
+  if (!dbEnMap) dbEnglish(term);
+  const en = dbEnMap[t];
+  return !!(en && hay.indexOf(normText(en)) >= 0);
+}
+
+function dbRowHtml(p) {
+  const meta = [p.brand, p.qty].filter(Boolean).join(' · ');
+  return '<button class="dish-option db-row" data-db="' + esc(p.code) + '">' +
+    '<span class="db-thumb"><i data-lucide="package"></i></span>' +
+    '<span class="dish-txt">' +
+      '<span class="dish-option-name">' + esc(p.name) + '</span>' +
+      '<span class="dish-option-meta">' + esc(meta || t('dbPer100')) + '</span>' +
+    '</span>' +
+    '<span class="dish-option-kcal">' + fmt(p.kcal) +
+      '<small>' + esc(t('kcalUnit')) + ' / ' + esc(t('db100')) + '</small></span>' +
+  '</button>';
+}
+
+function dbRowsHtml(rows) {
+  return '<div class="db-cap"><small>' + esc(t('dbCap')) + '</small>' +
+    '<small>' + esc(t('dbCount', { n: fmt(rows.length) })) + '</small></div>' +
+    rows.map(dbRowHtml).join('');
+}
+
+function dbStateHtml(kind, q) {
+  const busy = kind === 'busy';
+  const noNums = kind === 'nonums';
+  const title = busy ? t('dbBusyTitle') : (noNums ? t('dbNoNumsTitle') : t('dbEmptyTitle'));
+  const sub = busy ? t('dbBusySub') : (noNums ? t('dbNoNumsSub', { q: q }) : t('dbEmptySub', { q: q }));
+  const ico = busy ? 'wifi-off' : (noNums ? 'file-question' : 'search-x');
+  return '<div class="db-state">' +
+    '<span class="db-state-ico' + (busy ? ' is-warn' : '') + '"><i data-lucide="' + ico + '"></i></span>' +
+    '<h3>' + esc(title) + '</h3>' +
+    '<p>' + esc(sub) + '</p>' +
+    (busy ? '<button class="db-retry" id="dbRetry">' + esc(t('dbRetry')) + '</button>' : '') +
+    '<div class="db-state-row">' +
+      '<button class="btn-primary" id="dbShoot">' + esc(t('dbShoot')) + '</button>' +
+      '<button class="btn-ghost" id="dbManual">' + esc(t('dbManual')) + '</button>' +
+    '</div>' +
+  '</div>';
+}
+
+function openDbSearch() {
+  dbStyles();
+  openSheet(
+    '<div class="sheet-search db-search">' +
+      '<i data-lucide="search"></i>' +
+      '<input id="dbQuery" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t('dbField')) + '">' +
+      '<em class="db-pill">' + esc(t('dbPill')) + '</em>' +
+    '</div>' +
+    '<div id="dbResults"><p class="sub db-idle">' + esc(t('dbIdle')) + '</p></div>'
+  );
+  icons();
+
+  const input = $('dbQuery');
+  const box = $('dbResults');
+  let rows = [];
+  let seq = 0;
+  let timer = null;
+
+  const idle = () => { box.innerHTML = '<p class="sub db-idle">' + esc(t('dbIdle')) + '</p>'; };
+
+  const run = async () => {
+    const q = input.value.trim();
+    if (normText(q).length < 2) { idle(); return; }
+    const mine = ++seq;
+    box.innerHTML = '<p class="sub db-idle">' + esc(t('dbSearching')) + '</p>';
+    let res;
+    try {
+      res = await dbSearch(q);
+    } catch (e) {
+      if (mine !== seq) return;
+      rows = [];
+      box.innerHTML = dbStateHtml('busy', q);
+      icons();
+      return;
+    }
+    if (mine !== seq) return;
+    rows = res.rows;
+    if (rows.length) { box.innerHTML = dbRowsHtml(rows); icons(); return; }
+    box.innerHTML = dbStateHtml(res.named ? 'nonums' : 'empty', q);
+    icons();
+  };
+
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(run, 420);
+  });
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') { clearTimeout(timer); ev.preventDefault(); run(); }
+  });
+  setTimeout(() => { try { input.focus(); } catch (e) { /* no keyboard */ } }, 140);
+
+  ui.sheetHandler = (ev) => {
+    const row = ev.target.closest('[data-db]');
+    if (row) {
+      const p = rows.filter((x) => x.code === row.dataset.db)[0];
+      if (p) openDbProduct(p);
+      return;
+    }
+    if (ev.target.closest('#dbRetry')) { run(); return; }
+    if (ev.target.closest('#dbShoot')) { dbGoLabel(); return; }
+    if (ev.target.closest('#dbManual')) { dbGoManual(); return; }
+  };
+}
+
+/* The label sheet's shape, with the database's numbers in it. */
+function openDbProduct(p) {
+  labelStyles();
+  const dir = state.settings.lang === 'ar' ? 'rtl' : 'ltr';
+  const grams = p.grams || 100;
+  const line = [
+    fmt(p.kcal) + ' ' + t('kcalUnit'),
+    fmt(p.f) + ' ' + t('fat'),
+    fmt(p.c) + ' ' + t('carbs'),
+    fmt(p.p) + ' ' + t('protein')
+  ].join(' · ');
+  const cap = [p.name, p.brand, p.qty].filter(Boolean).join(' · ');
+
+  openSheet(
+    '<h2 dir="' + dir + '">' + t('dbDone') + '</h2>' +
+    '<p class="sub" dir="' + dir + '">' + t('dbDoneSub') + '</p>' +
+    '<div class="label-read">' +
+      '<div class="label-read-cap" dir="' + dir + '">' + esc(cap) + '</div>' +
+      '<div class="label-read-line" dir="' + dir + '">' + esc(line) + '</div>' +
+    '</div>' +
+    '<div class="ff2">' +
+      '<label class="ff"><span>' + t('labelKcal') + '</span><input id="dbKcal" type="number" inputmode="decimal" min="0" step="1" value="' + p.kcal + '"></label>' +
+      '<label class="ff"><span>' + t('protein') + '</span><input id="dbP" type="number" inputmode="decimal" min="0" step="0.1" value="' + p.p + '"></label>' +
+    '</div>' +
+    '<div class="ff2">' +
+      '<label class="ff"><span>' + t('carbs') + '</span><input id="dbC" type="number" inputmode="decimal" min="0" step="0.1" value="' + p.c + '"></label>' +
+      '<label class="ff"><span>' + t('fat') + '</span><input id="dbF" type="number" inputmode="decimal" min="0" step="0.1" value="' + p.f + '"></label>' +
+    '</div>' +
+    '<label class="ff"><span>' + t('labelGrams') + '</span><input id="dbGrams" type="number" inputmode="numeric" min="1" step="1" value="' + grams + '"></label>' +
+    '<p class="ff-note" id="dbNote" dir="' + dir + '"></p>' +
+    '<div class="sheet-actions"><button class="btn-primary" id="dbLog">' + t('labelLog') + '</button></div>'
+  );
+
+  const refresh = () => {
+    const g = Number($('dbGrams').value) || 0;
+    const k = Number($('dbKcal').value) || 0;
+    $('dbNote').textContent = t('dbLogNote', { g: fmt(g), k: fmt(Math.round(k * g / 100)) });
+  };
+  ['dbKcal', 'dbGrams'].forEach((id) => $(id).addEventListener('input', refresh));
+  refresh();
+  $('dbLog').addEventListener('click', () => logDbProduct(p));
+}
+
+/* A database row is logged the way a label reading is: a name, the four
+   numbers and a weight, with no foodId, so it never appears in his dish list. */
+function logDbProduct(p) {
+  const grams = Number($('dbGrams').value) || 0;
+  if (!(grams > 0)) { toast(t('labelNeedGrams')); return; }
+  const k100 = Number($('dbKcal').value) || 0;
+  const p100 = Number($('dbP').value) || 0;
+  const c100 = Number($('dbC').value) || 0;
+  const f100 = Number($('dbF').value) || 0;
+  const factor = grams / 100;
+  const r1 = (n) => Math.round(n * 10) / 10;
+  const name = p.name || t('labelEntry');
+  const entry = {
+    id: uid(),
+    foodId: null,
+    name: name,
+    customName: name,
+    grams: grams,
+    oil: 0,
+    kcal: Math.round(k100 * factor),
+    protein: r1(p100 * factor),
+    carbs: r1(c100 * factor),
+    fat: r1(f100 * factor),
+    ts: Date.now(),
+    meal: mealType(new Date()),
+    thumb: null
+  };
+  const key = dayKey();
+  const list = state.days[key] || (state.days[key] = []);
+  list.push(entry);
+  save();
+  closeSheet();
+  toast(t('logged', { kcal: fmt(entry.kcal) }));
+  navigate('home');
+  renderHome();
+}
+
+function dbGoLabel() {
+  closeSheet();
+  if (ui.view !== 'camera') { ui.camTab = 'label'; navigate('camera'); return; }
+  setCamTab('label');
+}
+
+function dbGoManual() {
+  closeSheet();
+  openFoodForm(null);
 }
 
 async function startPreview() {
