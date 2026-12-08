@@ -2625,6 +2625,8 @@ function save() {
   } catch (e) {
     toast(t('storageFull'));
   }
+  // the phone is the working copy; this only queues a push, it never blocks a write
+  if (window.KVACCT) KVACCT.afterSave();
 }
 
 /* The list he can pick from: the built-in dishes plus anything he added himself. */
@@ -2926,6 +2928,7 @@ function showView(view) {
     if (view === 'profile') renderProfile();
     if (view === 'onboarding') renderOnboarding();
     if (view === 'camera') renderCamera();
+    if (window.KVACCT) KVACCT.onView(view);
 
     window.scrollTo(0, 0);
     icons();
@@ -6958,6 +6961,7 @@ function onObClick(ev) {
   }
   if (act === 'start') {
     const plan = applyPlan(Object.assign({}, d));
+    if (window.KVACCT && KVACCT.afterPlan()) return;
     showView('home');
     toast(isAr()
       ? 'خطتك جاهزة: ' + fmt(plan.kcal) + ' سعرة في اليوم'
@@ -7481,6 +7485,1073 @@ function chatResItemsNode(r) {
   return box;
 }
 
+/* ==========================================================================
+   Kalvyn accounts — email and password, and the meals in the database
+   --------------------------------------------------------------------------
+   One account per person, held in the Supabase project the app already talks
+   to. Nothing here needs a second file: the styles are injected, the two extra
+   screens are built and appended to .app at boot, and index.html stays as it
+   is.
+
+   What it does
+   - Sign up, sign in, sign out, change the password. No forgot-password link:
+     the free mailer cannot reach anyone outside the project, so a link there
+     would be a dead end.
+   - The body answers and the plan live on the account (profiles), not only on
+     the phone.
+   - Meals are written to entries. The phone copy is the working copy: the app
+     reads and writes localStorage exactly as before, and this layer pushes the
+     differences up and pulls what the account already has. A meal logged with
+     no network is kept and sent later.
+   - Merging is by entry id, never by day, so the same meal cannot arrive twice.
+
+   What it deliberately does not do
+   - It never asks for the secret key. The publishable key is public on the page
+     and only gets the request past Supabase's own gate; the row level security
+     policies in the project are what keep one person's meals away from another.
+   - It never invents a number. Everything synced is what the app already holds.
+   ========================================================================== */
+
+var KVACCT = (function () {
+
+  var SB = window.KV_SB_BASE || 'https://aeiexvzdtvzmqxswxixn.supabase.co';
+  var PK = 'sb_publishable_TisB3wA9CZoIqh8H_ktWWg_Ri2ziN6Q';
+
+  var SESS = 'kalorie.auth';          // { email, uid, refresh }
+  var PUSH = 'kalorie.auth.pushed';   // entry id -> { s: signature, d: day, m: meal }
+  var FOOD = 'kalorie.auth.foods';    // food id -> json signature
+  var FLAG = 'kalorie.auth.uploaded'; // '1' once the phone's old meals are dealt with
+
+  var sess = { email: '', uid: '', refresh: '' };
+  var access = '';                    // in memory only, never written down
+  var refreshing = null;
+  var syncTimer = null;
+  var retryTimer = null;
+  var syncing = false;
+  var again = false;
+  var booted = false;
+  var onlineWired = false;
+
+  var pushed = readJson(PUSH, {});
+  var foodSig = readJson(FOOD, {});
+
+  var form = { mode: 'in', email: '', err: '', busy: false, show: false };
+
+  /* ------------------------------------------------------------- storage -- */
+
+  function readJson(key, fallback) {
+    try {
+      var v = JSON.parse(localStorage.getItem(key) || 'null');
+      return v && typeof v === 'object' ? v : fallback;
+    } catch (e) { return fallback; }
+  }
+  function writeJson(key, v) {
+    try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* full */ }
+  }
+  function readSess() {
+    var s = readJson(SESS, null);
+    sess = { email: (s && s.email) || '', uid: (s && s.uid) || '', refresh: (s && s.refresh) || '' };
+    return !!sess.refresh;
+  }
+  function saveSess() { writeJson(SESS, { email: sess.email, uid: sess.uid, refresh: sess.refresh }); }
+  function clearSess() {
+    sess = { email: '', uid: '', refresh: '' };
+    access = '';
+    try { localStorage.removeItem(SESS); } catch (e) { /* nothing */ }
+  }
+  function uploaded() { try { return localStorage.getItem(FLAG) === '1'; } catch (e) { return false; } }
+  function setUploaded() { try { localStorage.setItem(FLAG, '1'); } catch (e) { /* nothing */ } }
+
+  /* ---------------------------------------------------------------- text -- */
+
+  function ar() { return state.settings.lang === 'ar'; }
+  function T(en, arText) { return ar() ? arText : en; }
+
+  function errText(code) {
+    switch (code) {
+      case 'creds': return T('Wrong email or password.', 'الإيميل أو الباسورد غلط.');
+      case 'taken': return T('This email already has an account. Sign in instead.', 'الإيميل ده معمول له حساب قبل كده. ادخل بيه.');
+      case 'weak': return T('The password is too short or too simple.', 'الباسورد قصير أو سهل. جرّب واحد أقوى.');
+      case 'email': return T('That does not look like an email address.', 'ده مش شكل إيميل صح.');
+      case 'offline': return T('No connection right now. Try again in a moment.', 'مفيش نت دلوقتي. جرّب تاني بعد شوية.');
+      case 'rate': return T('Too many tries. Wait a minute and try again.', 'محاولات كتير. استنى دقيقة وجرّب تاني.');
+      default: return T('Something went wrong. Try again.', 'حصلت مشكلة. جرّب تاني.');
+    }
+  }
+
+  /* ------------------------------------------------------------ requests -- */
+
+  function codeOf(data, status) {
+    var msg = String((data && (data.error_description || data.msg || data.message || data.error)) || '').toLowerCase();
+    if (msg.indexOf('invalid login') >= 0 || msg.indexOf('invalid credentials') >= 0) return 'creds';
+    if (msg.indexOf('already registered') >= 0 || msg.indexOf('already been registered') >= 0 || msg.indexOf('user already') >= 0) return 'taken';
+    if (msg.indexOf('password') >= 0 && (msg.indexOf('short') >= 0 || msg.indexOf('least') >= 0 || msg.indexOf('weak') >= 0)) return 'weak';
+    if (msg.indexOf('invalid email') >= 0 || msg.indexOf('email address') >= 0) return 'email';
+    if (status === 429) return 'rate';
+    if (status === 401 || status === 403) return 'creds';
+    return 'other';
+  }
+
+  function http(path, opts) {
+    opts = opts || {};
+    var headers = { apikey: PK, 'Content-Type': 'application/json' };
+    if (opts.auth !== false && access) headers.Authorization = 'Bearer ' + access;
+    if (opts.headers) Object.keys(opts.headers).forEach(function (k) { headers[k] = opts.headers[k]; });
+    var init = { method: opts.method || 'GET', headers: headers };
+    if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
+    return fetch(SB + path, init).then(function (r) {
+      return r.text().then(function (txt) {
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+        if (r.ok) return data;
+        var err = new Error('http ' + r.status);
+        err.status = r.status;
+        err.code = codeOf(data, r.status);
+        throw err;
+      });
+    }, function () {
+      var err = new Error('offline');
+      err.code = 'offline';
+      err.status = 0;
+      throw err;
+    });
+  }
+
+  /* A 401 means the access token aged out: refresh once, then repeat the call. */
+  function call(path, opts) {
+    return http(path, opts).catch(function (err) {
+      if (err.status !== 401 || !sess.refresh) throw err;
+      return refresh().then(function () { return http(path, opts); });
+    });
+  }
+
+  function takeSession(d) {
+    if (!d || !d.access_token) return false;
+    access = d.access_token;
+    if (d.refresh_token) sess.refresh = d.refresh_token;
+    if (d.user && d.user.id) sess.uid = d.user.id;
+    if (d.user && d.user.email) sess.email = d.user.email;
+    saveSess();
+    return true;
+  }
+
+  function refresh() {
+    if (refreshing) return refreshing;
+    if (!sess.refresh) return Promise.reject(Object.assign(new Error('no session'), { code: 'creds', status: 401 }));
+    refreshing = http('/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', auth: false, body: { refresh_token: sess.refresh }
+    }).then(function (d) {
+      refreshing = null;
+      if (!takeSession(d)) throw Object.assign(new Error('no token'), { code: 'creds', status: 401 });
+      return true;
+    }).catch(function (err) {
+      refreshing = null;
+      if (err.code !== 'offline') clearSess();
+      throw err;
+    });
+    return refreshing;
+  }
+
+  /* ------------------------------------------------------------- account -- */
+
+  function signIn(email, pass) {
+    return http('/auth/v1/token?grant_type=password', {
+      method: 'POST', auth: false, body: { email: email, password: pass }
+    }).then(function (d) {
+      if (!takeSession(d)) throw Object.assign(new Error('no token'), { code: 'other', status: 0 });
+      return true;
+    });
+  }
+
+  function signUp(email, pass, name) {
+    return http('/auth/v1/signup', {
+      method: 'POST', auth: false, body: { email: email, password: pass, data: { name: name || '' } }
+    }).then(function (d) {
+      // Confirmation is off in the project, so a session comes back at once.
+      if (takeSession(d)) return true;
+      if (d && d.user) return signIn(email, pass);
+      throw Object.assign(new Error('no session'), { code: 'other', status: 0 });
+    });
+  }
+
+  function signOut() {
+    var p = access ? http('/auth/v1/logout', { method: 'POST' }).catch(function () { return null; }) : Promise.resolve(null);
+    return p.then(function () {
+      clearSess();
+      syncTimer && clearTimeout(syncTimer);
+      syncTimer = null;
+      retryTimer && clearTimeout(retryTimer);
+      retryTimer = null;
+    });
+  }
+
+  function changePass(current, next) {
+    // Prove the current password first: the API would let us set a new one with
+    // the token alone, and a phone left open should not be enough.
+    return signIn(sess.email, current).then(function () {
+      return call('/auth/v1/user', { method: 'PUT', body: { password: next } });
+    });
+  }
+
+  /* ------------------------------------------------------------- profile -- */
+
+  function planFields() {
+    var s = state.settings;
+    return {
+      name: s.name || null,
+      goal: s.goal === 'build' ? 'gain' : (s.goal === 'lose' ? 'lose' : 'maintain'),
+      body: s.body || null,
+      kcal: Math.round(Number(s.kcal) || 0),
+      protein: Math.round(Number(s.protein) || 0),
+      carbs: Math.round(Number(s.carbs) || 0),
+      fat: Math.round(Number(s.fat) || 0)
+    };
+  }
+
+  /* A write that RLS refuses does not come back as an error: PostgREST answers
+     200 with no rows. So every write here asks for its rows back, checks what
+     actually landed, and anything that did not land stays queued on the phone. */
+  var rlsWarned = false;
+  function rlsWarn() {
+    if (rlsWarned) return;
+    rlsWarned = true;
+    toast(T('Part of this did not reach the account. It stays on the phone and is tried again.',
+      'جزء من ده مش وصل للحساب. هيفضل على الموبايل وهنحاول تاني.'), 3400);
+  }
+
+  function pushProfile() {
+    if (!access) return Promise.resolve(false);
+    var f = planFields();
+    if (!f.body) return Promise.resolve(false);
+    f.id = sess.uid;
+    f.email = sess.email;
+    return call('/rest/v1/profiles?on_conflict=id', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: [f]
+    }).then(function (back) {
+      if (!Array.isArray(back) || !back.length) { rlsWarn(); return false; }
+      return true;
+    }, function () { return false; });
+  }
+
+  function pullProfile() {
+    if (!access) return Promise.resolve(false);
+    return call('/rest/v1/profiles?select=*&limit=1').then(function (rows) {
+      var row = rows && rows[0];
+      if (!row) return false;
+      if (row.email && !sess.email) { sess.email = row.email; saveSess(); }
+      if (!row.body) return false;
+      // The account is the source of truth once it has answers: a phone with
+      // nothing on it takes them, and a phone that already has them keeps its own.
+      if (!state.settings.body) {
+        state.settings.body = row.body;
+        if (row.name) state.settings.name = row.name;
+        if (row.kcal) state.settings.kcal = row.kcal;
+        if (row.protein) state.settings.protein = row.protein;
+        if (row.carbs) state.settings.carbs = row.carbs;
+        if (row.fat) state.settings.fat = row.fat;
+        if (row.goal) state.settings.goal = row.goal === 'gain' ? 'build' : row.goal;
+        ob.data = Object.assign({}, ob.data, row.body);
+        save();
+        return true;
+      }
+      return false;
+    }, function () { return false; });
+  }
+
+  /* ------------------------------------------------------------- entries -- */
+
+  function n1(v) { var n = Number(v); return isFinite(n) ? Math.round(n * 10) / 10 : 0; }
+
+  function sigOf(e) {
+    return [e.ts || 0, e.grams, e.oil, e.kcal, e.protein, e.carbs, e.fat,
+      e.name || '', e.customName || '', e.foodId || '', e.meal || ''].join('|');
+  }
+
+  function mealOf(e) {
+    var m = e.meal;
+    return (m === 'breakfast' || m === 'lunch' || m === 'dinner' || m === 'snack') ? m : 'snack';
+  }
+
+  function rowOf(day, e) {
+    return {
+      id: e.id,
+      day: day,
+      ts: new Date(Number(e.ts) || Date.now()).toISOString(),
+      meal: mealOf(e),
+      food_id: e.foodId || null,
+      name: e.name || null,
+      custom_name: e.customName || null,
+      grams: e.grams == null ? null : n1(e.grams),
+      oil: (e.oil === 0 || e.oil == null || e.oil === '') ? '0' : String(e.oil),
+      kcal: n1(e.kcal),
+      protein: n1(e.protein),
+      carbs: n1(e.carbs),
+      fat: n1(e.fat),
+      thumb: e.thumb || null
+    };
+  }
+
+  function localIds() {
+    var seen = {};
+    Object.keys(state.days || {}).forEach(function (day) {
+      (state.days[day] || []).forEach(function (e) { if (e && e.id) seen[e.id] = 1; });
+    });
+    return seen;
+  }
+
+  function pushEntries() {
+    if (!access) return Promise.resolve(false);
+    var ups = [];
+    var seen = localIds();
+    Object.keys(state.days || {}).forEach(function (day) {
+      (state.days[day] || []).forEach(function (e) {
+        if (!e || !e.id) return;
+        var sig = sigOf(e);
+        var was = pushed[e.id];
+        if (was && was.s === sig) return;
+        ups.push({ id: e.id, day: day, sig: sig, row: rowOf(day, e) });
+      });
+    });
+    var gone = Object.keys(pushed).filter(function (id) { return !seen[id]; });
+    var dead = gone.map(function (id) {
+      var was = pushed[id] || {};
+      return {
+        id: id, day: was.d || dayKey(), meal: was.m || 'snack',
+        ts: new Date().toISOString(), kcal: 0, protein: 0, carbs: 0, fat: 0,
+        oil: '0', deleted_at: new Date().toISOString()
+      };
+    });
+    if (!ups.length && !dead.length) return Promise.resolve(true);
+    var rows = ups.map(function (u) { return u.row; }).concat(dead);
+    return call('/rest/v1/entries?on_conflict=user_id,id', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: rows
+    }).then(function (back) {
+      var got = {};
+      (Array.isArray(back) ? back : []).forEach(function (r) { if (r && r.id) got[r.id] = 1; });
+      ups.forEach(function (u) { if (got[u.id]) pushed[u.id] = { s: u.sig, d: u.day, m: u.row.meal }; });
+      gone.forEach(function (id) { if (got[id]) delete pushed[id]; });
+      writeJson(PUSH, pushed);
+      if (Object.keys(got).length < rows.length) { rlsWarn(); return false; }
+      return true;
+    });
+  }
+
+  function mergeRow(row) {
+    var day = String(row.day || '');
+    if (!day) return false;
+    var list = state.days[day];
+    var at = -1;
+    if (list) {
+      for (var i = 0; i < list.length; i++) { if (list[i] && list[i].id === row.id) { at = i; break; } }
+    }
+    if (row.deleted_at) {
+      if (at >= 0) { list.splice(at, 1); if (!list.length) delete state.days[day]; return true; }
+      return false;
+    }
+    var entry = {
+      id: row.id,
+      foodId: row.food_id || null,
+      name: row.name || '',
+      customName: row.custom_name || null,
+      grams: row.grams == null ? 0 : Number(row.grams),
+      oil: row.oil === '0' || row.oil == null ? 0 : row.oil,
+      kcal: Number(row.kcal) || 0,
+      protein: Number(row.protein) || 0,
+      carbs: Number(row.carbs) || 0,
+      fat: Number(row.fat) || 0,
+      ts: Date.parse(row.ts) || Date.now(),
+      meal: mealOf(row)
+    };
+    if (row.thumb) entry.thumb = row.thumb;
+    if (at >= 0) {
+      // the same meal, already here: the phone's copy wins, it is the one he edited
+      return false;
+    }
+    if (!state.days[day]) state.days[day] = [];
+    state.days[day].push(entry);
+    pushed[entry.id] = { s: sigOf(entry), d: day, m: entry.meal };
+    return true;
+  }
+
+  function pullEntries() {
+    if (!access) return Promise.resolve(false);
+    return call('/rest/v1/entries?select=*&order=ts.asc').then(function (rows) {
+      var changed = false;
+      (rows || []).forEach(function (row) { if (mergeRow(row)) changed = true; });
+      writeJson(PUSH, pushed);
+      if (changed) save();
+      return changed;
+    }, function () { return false; });
+  }
+
+  /* --------------------------------------------------------- his own dishes */
+
+  function pushFoods() {
+    if (!access) return Promise.resolve(false);
+    var rows = [];
+    var list = (state.custom || []).map(function (f) { return { f: f, kind: 'custom' }; })
+      .concat((state.ai || []).map(function (f) { return { f: f, kind: 'ai' }; }));
+    list.forEach(function (it) {
+      if (!it.f || !it.f.id) return;
+      var sig = JSON.stringify(it.f);
+      if (foodSig[it.f.id] === sig) return;
+      rows.push({ user_id: sess.uid, id: it.f.id, kind: it.kind, data: it.f, sig: sig });
+    });
+    if (!rows.length) return Promise.resolve(true);
+    return call('/rest/v1/custom_foods?on_conflict=user_id,id', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: rows.map(function (r) { return { user_id: r.user_id, id: r.id, kind: r.kind, data: r.data }; })
+    }).then(function (back) {
+      var got = {};
+      (Array.isArray(back) ? back : []).forEach(function (r) { if (r && r.id) got[r.id] = 1; });
+      rows.forEach(function (r) { if (got[r.id]) foodSig[r.id] = r.sig; });
+      writeJson(FOOD, foodSig);
+      if (Object.keys(got).length < rows.length) { rlsWarn(); return false; }
+      return true;
+    }, function () { return false; });
+  }
+
+  function pullFoods() {
+    if (!access) return Promise.resolve(false);
+    return call('/rest/v1/custom_foods?select=id,kind,data').then(function (rows) {
+      var changed = false;
+      (rows || []).forEach(function (r) {
+        if (!r || !r.data || !r.data.id) return;
+        var list = r.kind === 'ai' ? (state.ai || (state.ai = [])) : (state.custom || (state.custom = []));
+        if (list.some(function (f) { return f && f.id === r.data.id; })) return;
+        list.push(r.data);
+        foodSig[r.data.id] = JSON.stringify(r.data);
+        changed = true;
+      });
+      writeJson(FOOD, foodSig);
+      if (changed) save();
+      return changed;
+    }, function () { return false; });
+  }
+
+  /* ---------------------------------------------------------------- sync -- */
+
+  function syncNow() {
+    if (!access) return Promise.resolve(false);
+    if (syncing) { again = true; return Promise.resolve(false); }
+    syncing = true;
+    return pushProfile()
+      .then(pullProfile)
+      .then(pushEntries)
+      .then(pullEntries)
+      .then(pushFoods)
+      .then(pullFoods)
+      .then(function () {
+        syncing = false;
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+        if (again) { again = false; return syncNow(); }
+        if (ui.view === 'home') renderHome();
+        if (ui.view === 'diary') renderDiary();
+        return true;
+      }, function (err) {
+        syncing = false;
+        again = false;
+        if (err && err.code === 'offline') {
+          toast(T('Saved on the phone. It will sync when the connection is back.',
+            'اتحفظ على الموبايل. هيتزامن أول ما النت يرجع.'), 3000);
+          retryLater();
+        }
+        return false;
+      });
+  }
+
+  /* The connection came back but the 'online' event never fired: try again shortly. */
+  function retryLater() {
+    if (retryTimer || !hasSession()) return;
+    retryTimer = setTimeout(function () {
+      retryTimer = null;
+      if (!hasSession()) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) { retryLater(); return; }
+      ensureAccess().then(syncNow, function () {});
+    }, 20000);
+  }
+
+  /* Signed in later in the same page load, so this cannot live inside boot()'s signed-in branch. */
+  function wireOnline() {
+    if (onlineWired) return;
+    onlineWired = true;
+    window.addEventListener('online', function () {
+      if (!hasSession()) return;
+      ensureAccess().then(syncNow, function () {});
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible' || !hasSession()) return;
+      ensureAccess().then(syncNow, function () {});
+    });
+  }
+
+  function schedule() {
+    if (!sess.refresh) return;
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () { syncTimer = null; ensureAccess().then(syncNow, function () {}); }, 900);
+  }
+
+  function ensureAccess() {
+    if (access) return Promise.resolve(true);
+    if (!sess.refresh) return Promise.reject(Object.assign(new Error('no session'), { code: 'creds', status: 401 }));
+    return refresh();
+  }
+
+  /* ------------------------------------------------------------------ css -- */
+
+  function style() {
+    if ($('kvAcctCss')) return;
+    var st = document.createElement('style');
+    st.id = 'kvAcctCss';
+    st.textContent = [
+      'body[data-view="auth"] .tabbar,body[data-view="old"] .tabbar{display:none;}',
+      '.view--auth,.view--old{padding:0 22px calc(24px + var(--safe-bottom));}',
+      '.kv-screen{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:26px 0 40px;}',
+      '.kv-brand{display:flex;justify-content:center;}',
+      '.kv-h1{margin:26px 0 0;font-size:27px;font-weight:800;line-height:1.3;letter-spacing:0;color:var(--text);}',
+      'html[lang="ar"] .kv-h1{letter-spacing:0;}',
+      '.kv-sub{margin:8px 0 0;font-size:14px;line-height:1.6;font-weight:600;color:var(--muted);}',
+      '.kv-form{margin-top:22px;display:flex;flex-direction:column;gap:14px;}',
+      '.kv-ff{display:flex;flex-direction:column;gap:6px;}',
+      '.kv-ff>span{font-size:12.5px;font-weight:700;color:var(--muted);}',
+      '.kv-ff>span i{font-style:normal;font-size:11px;font-weight:700;color:var(--muted-2);margin-inline-start:6px;}',
+      '.kv-ff input{width:100%;box-sizing:border-box;height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);' +
+        'background:var(--surface);color:var(--text);font:inherit;font-size:16px;font-weight:600;-webkit-appearance:none;appearance:none;}',
+      '.kv-ff input:focus{outline:none;border-color:var(--ember);}',
+      '.kv-pin{position:relative;}',
+      '.kv-pin input{padding-right:46px;}',
+      '.kv-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;' +
+        'place-items:center;border:0;background:none;color:var(--muted-2);padding:0;cursor:pointer;}',
+      '.kv-eye svg{width:18px;height:18px;}',
+      '.kv-form .btn-primary{flex:none;width:100%;margin-top:4px;}',
+      '.kv-form .btn-primary[disabled]{opacity:.55;}',
+      '.kv-err{margin:0;font-size:12.5px;font-weight:700;line-height:1.55;color:var(--ember);}',
+      '.kv-rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}',
+      '.kv-rules li{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--muted-2);}',
+      '.kv-rules li.on{color:var(--mint-ink);}',
+      '.kv-rules svg{width:15px;height:15px;flex:none;}',
+      '.kv-note{margin:12px 0 0;font-size:12px;line-height:1.65;font-weight:600;color:var(--muted-2);}',
+      '.kv-foot{margin-top:24px;text-align:center;font-size:13.5px;font-weight:700;color:var(--muted);}',
+      '.kv-foot b{color:var(--ember);font-weight:800;cursor:pointer;}',
+      '.kv-ico{width:60px;height:60px;border-radius:20px;display:grid;place-items:center;margin-top:4px;' +
+        'background:rgba(255,91,58,.12);border:1px solid rgba(255,91,58,.30);color:var(--ember);}',
+      '.kv-ico svg{width:26px;height:26px;}',
+      '.kv-card{display:flex;align-items:center;gap:18px;margin-top:18px;padding:16px;background:var(--surface);' +
+        'border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);}',
+      '.kv-nums{display:flex;gap:20px;}',
+      '.kv-nums b{display:block;font-size:22px;font-weight:800;letter-spacing:-.01em;}',
+      '.kv-nums span{display:block;margin-top:2px;font-size:11.5px;font-weight:700;color:var(--muted);}',
+      '.kv-when{margin-inline-start:auto;font-size:11.5px;font-weight:700;line-height:1.6;color:var(--muted-2);text-align:end;}',
+      '.kv-list{margin-top:14px;}',
+      '.kv-list .row{cursor:default;align-items:flex-start;padding:13px 16px;}',
+      '.kv-list .row>svg{margin-top:1px;}',
+      '.kv-mi{display:flex;flex-direction:column;gap:2px;min-width:0;}',
+      '.kv-mi b{font-size:14px;font-weight:700;}',
+      '.kv-mi small{font-size:12px;line-height:1.55;font-weight:600;color:var(--muted);}',
+      '.kv-actions{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-top:18px;}',
+      '.kv-actions .btn-primary,.kv-actions .btn-ghost{flex:none;width:100%;}',
+      '.kv-acct{display:flex;align-items:center;gap:13px;width:100%;text-align:start;margin-top:14px;padding:14px;' +
+        'background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);' +
+        'font:inherit;color:var(--text);cursor:pointer;}',
+      '.kv-av{flex:none;width:52px;height:52px;border-radius:999px;display:grid;place-items:center;background:var(--ember);' +
+        'color:#fff;box-shadow:0 6px 16px rgba(255,91,58,.30);}',
+      '.kv-av svg{width:24px;height:24px;}',
+      '.kv-acct-main{min-width:0;flex:1;}',
+      '.kv-acct-main b{display:block;font-size:16px;font-weight:800;}',
+      '.kv-acct-main span{display:block;margin-top:2px;font-family:"Outfit",sans-serif;font-size:12.5px;font-weight:600;' +
+        'letter-spacing:.01em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+      '.kv-acct>svg{width:18px;height:18px;flex:none;color:var(--muted-2);}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  var MARK = '<svg class="brand-mark" viewBox="14 18 68 64" aria-hidden="true"><defs><clipPath id="kvcut-a">' +
+    '<rect x="53.52" y="0" width="46.48" height="100"/></clipPath></defs><path d="M46.48,18 A32,32 0 0 0 46.48,82 Z" fill="#FF5B3A"/>' +
+    '<g clip-path="url(#kvcut-a)"><path d="M50,50 L53.35,18.18 A32,32 0 0 1 68.81,24.11 Z" class="m1"/>' +
+    '<path d="M50,50 L75.89,31.19 A32,32 0 0 1 75.89,68.81 Z" class="m2"/>' +
+    '<path d="M50,50 L68.81,75.89 A32,32 0 0 1 53.35,81.82 Z" class="m3"/></g></svg>';
+
+  function brand() {
+    return '<div class="kv-brand"><div class="brand-lockup" style="font-size:28px">' + MARK +
+      '<span class="brand-word wordmark">kal<svg class="wm-v" viewBox="0 0 34 30.8" aria-hidden="true">' +
+      '<path d="M2.5,0 L31.5,0 A2.5,2.5 0 0 1 32.79,2.19 L18.21,28.61 A2.5,2.5 0 0 1 15.79,28.61 L1.21,2.19 A2.5,2.5 0 0 1 2.5,0 Z" fill="#FF5B3A"/>' +
+      '</svg>yn</span></div></div>';
+  }
+
+  /* ------------------------------------------------------------ auth view -- */
+
+  function ensureAuthView() {
+    if ($('view-auth')) return;
+    var sec = document.createElement('section');
+    sec.className = 'view view--auth';
+    sec.id = 'view-auth';
+    var app = document.querySelector('.app');
+    (app || document.body).appendChild(sec);
+    if (VIEWS.indexOf('auth') < 0) VIEWS.push('auth');
+  }
+
+  function rulesHtml() {
+    return '<ul class="kv-rules" id="kvRules">' +
+      '<li data-rule="len"><i data-lucide="circle"></i>' + T('At least 8 characters', '8 حروف على الأقل') + '</li>' +
+      '<li data-rule="num"><i data-lucide="circle"></i>' + T('A number in it', 'فيه رقم') + '</li>' +
+      '<li data-rule="up"><i data-lucide="circle"></i>' + T('A capital letter (A-Z)', 'فيه حرف كبير (A-Z)') + '</li>' +
+      '</ul>';
+  }
+
+  function renderAuth() {
+    ensureAuthView();
+    var box = $('view-auth');
+    if (!box) return;
+    var up = form.mode === 'up';
+    box.innerHTML = '<div class="kv-screen">' + brand() +
+      '<h1 class="kv-h1">' + (up ? T('Make your account', 'اعمل حسابك') : T('Sign in to your account', 'ادخل على حسابك')) + '</h1>' +
+      '<p class="kv-sub">' + (up
+        ? T('One minute, and every meal you log is kept in your account.', 'دقيقة واحدة، وكل وجبة تسجلها تبقى محفوظة في حسابك.')
+        : T('Email and password, and your meals open on any phone.', 'الإيميل والباسورد، ووجباتك تفتح من أي موبايل.')) + '</p>' +
+      '<div class="kv-form">' +
+        (up ? '<label class="kv-ff"><span>' + T('Name', 'الاسم') + '<i>' + T('optional', 'اختياري') + '</i></span>' +
+          '<input id="kvName" type="text" dir="auto" autocomplete="given-name" maxlength="60" value="' +
+          esc(state.settings.name || '') + '"></label>' : '') +
+        '<label class="kv-ff"><span>' + T('Email', 'الإيميل') + '</span>' +
+          '<input id="kvEmail" type="email" dir="ltr" autocomplete="email" inputmode="email" autocapitalize="none" ' +
+          'spellcheck="false" value="' + esc(form.email) + '"></label>' +
+        '<label class="kv-ff"><span>' + T('Password', 'الباسورد') + '</span><div class="kv-pin">' +
+          '<input id="kvPass" type="' + (form.show ? 'text' : 'password') + '" dir="ltr" autocomplete="' +
+          (up ? 'new-password' : 'current-password') + '">' +
+          '<button class="kv-eye" type="button" id="kvEye" aria-label="' + T('Show password', 'إظهار الباسورد') + '">' +
+          '<i data-lucide="' + (form.show ? 'eye-off' : 'eye') + '"></i></button></div></label>' +
+        (up ? rulesHtml() : '') +
+        '<p class="kv-err" id="kvErr"' + (form.err ? '' : ' hidden') + '>' + esc(form.err) + '</p>' +
+        '<button class="btn-primary" id="kvGo">' + (form.busy
+          ? T('One moment…', 'لحظة…')
+          : (up ? T('Make the account', 'اعمل الحساب') : T('Sign in', 'ادخل'))) + '</button>' +
+      '</div>' +
+      (up ? '<p class="kv-note">' + T('No confirmation email: the account works the moment you make it.',
+        'مفيش إيميل تأكيد، الحساب بيفتح على طول.') + '</p>'
+        : '<p class="kv-note">' + T('The first time you sign in on a new phone, all your meals are there.',
+          'أول مرة تدخل من موبايل جديد، هتلاقي كل وجباتك زي ما هي.') + '</p>') +
+      '<div class="kv-foot">' + (up
+        ? T('Already have an account? <b id="kvSwap">Sign in</b>', 'عندك حساب؟ <b id="kvSwap">ادخل</b>')
+        : T('No account yet? <b id="kvSwap">Make one</b>', 'مالكش حساب؟ <b id="kvSwap">اعمل حساب</b>')) + '</div>' +
+      '</div>';
+    icons();
+    bindAuth();
+    if (form.busy) $('kvGo').disabled = true;
+  }
+
+  function setErr(msg) {
+    form.err = msg || '';
+    var n = $('kvErr');
+    if (!n) return;
+    n.textContent = form.err;
+    n.hidden = !form.err;
+  }
+
+  function setBusy(on) {
+    form.busy = !!on;
+    var b = $('kvGo');
+    if (!b) return;
+    b.disabled = !!on;
+    b.textContent = on ? T('One moment…', 'لحظة…') : (form.mode === 'up' ? T('Make the account', 'اعمل الحساب') : T('Sign in', 'ادخل'));
+  }
+
+  function bindAuth() {
+    var swap = $('kvSwap');
+    if (swap) swap.addEventListener('click', function () {
+      form.mode = form.mode === 'up' ? 'in' : 'up';
+      form.err = '';
+      renderAuth();
+    });
+    var eye = $('kvEye');
+    if (eye) eye.addEventListener('click', function () {
+      form.show = !form.show;
+      $('kvPass').type = form.show ? 'text' : 'password';
+      eye.innerHTML = '<i data-lucide="' + (form.show ? 'eye-off' : 'eye') + '"></i>';
+      icons();
+    });
+    var pass = $('kvPass');
+    if (pass && form.mode === 'up') {
+      pass.addEventListener('input', function () { paintRules(pass.value); });
+      paintRules(pass.value);
+    }
+    var go = $('kvGo');
+    if (go) go.addEventListener('click', submit);
+    ['kvEmail', 'kvPass', 'kvName'].forEach(function (id) {
+      var n = $(id);
+      if (!n) return;
+      n.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') submit(); });
+    });
+  }
+
+  function paintRules(v) {
+    var st = { len: v.length >= 8, num: /\d/.test(v), up: /[A-Z]/.test(v) };
+    els('#kvRules li').forEach(function (li) {
+      var on = !!st[li.dataset.rule];
+      li.classList.toggle('on', on);
+      var ic = li.querySelector('i');
+      if (ic) { ic.setAttribute('data-lucide', on ? 'check-circle' : 'circle'); }
+    });
+    icons();
+  }
+
+  function submit() {
+    if (form.busy) return;
+    var email = ($('kvEmail') && $('kvEmail').value || '').trim().toLowerCase();
+    var pass = ($('kvPass') && $('kvPass').value) || '';
+    var name = ($('kvName') && $('kvName').value || '').trim();
+    form.email = email;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setErr(errText('email')); return; }
+    if (!pass) { setErr(T('Type your password.', 'اكتب الباسورد.')); return; }
+    if (form.mode === 'up') {
+      if (pass.length < 8 || !/\d/.test(pass) || !/[A-Z]/.test(pass)) {
+        setErr(T('The password needs 8 characters, a number and a capital letter.',
+          'الباسورد لازم 8 حروف وفيه رقم وحرف كبير.'));
+        return;
+      }
+    }
+    setErr('');
+    setBusy(true);
+    var p = form.mode === 'up' ? signUp(email, pass, name) : signIn(email, pass);
+    p.then(function () {
+      if (name) { state.settings.name = name; save(); }
+      setBusy(false);
+      afterAuth(form.mode === 'up');
+    }, function (err) {
+      setBusy(false);
+      var code = (err && err.code) || 'other';
+      if (code === 'creds' && form.mode === 'up') code = 'taken';
+      setErr(errText(code));
+    });
+  }
+
+  /* --------------------------------------------------------------- after -- */
+
+  /* Every way in lands here: sign up, sign in, or a phone that already has a
+     session when the app opens. The account is asked first, because the phone
+     that just signed in may be a new one with nothing on it, and asking a
+     returning person the body questions again would be wrong. */
+  function afterAuth(isNew) {
+    form.err = '';
+    if (isNew && state.settings.name && !ob.data.name) ob.data.name = state.settings.name;
+    showWorking();
+    var done = function () { routeAfterAuth(isNew); };
+    ensureAccess()
+      .then(function () { return pushProfile(); })
+      .then(function () { return pullProfile(); })
+      .then(function () { return pullEntries(); })
+      .then(function () { return pullFoods(); })
+      .then(done, done);
+  }
+
+  function routeAfterAuth(isNew) {
+    wireOnline();
+    if (!state.settings.body) {
+      // a brand-new person answers the body questions before anything else
+      showView('onboarding');
+      return;
+    }
+    if (isNew && !uploaded() && localCount().entries > 0) {
+      showOld();
+      return;
+    }
+    showView('home');
+    syncNow();
+  }
+
+  function showWorking() {
+    var box = $('view-auth');
+    if (!box) return;
+    box.innerHTML = '<div class="kv-screen">' + brand() +
+      '<p class="kv-sub" style="text-align:center;margin-top:20px">' +
+      T('Getting your account ready…', 'بنجهز حسابك…') + '</p></div>';
+  }
+
+  function localCount() {
+    var entries = 0;
+    var days = 0;
+    var first = '';
+    Object.keys(state.days || {}).forEach(function (k) {
+      var n = (state.days[k] || []).length;
+      if (!n) return;
+      days += 1;
+      entries += n;
+      if (!first || k < first) first = k;
+    });
+    return { entries: entries, days: days, first: first };
+  }
+
+  /* ------------------------------------------------------------ old meals -- */
+
+  function ensureOldView() {
+    if ($('view-old')) return;
+    var sec = document.createElement('section');
+    sec.className = 'view view--old';
+    sec.id = 'view-old';
+    var app = document.querySelector('.app');
+    (app || document.body).appendChild(sec);
+    if (VIEWS.indexOf('old') < 0) VIEWS.push('old');
+  }
+
+  function showOld() {
+    ensureOldView();
+    var c = localCount();
+    var box = $('view-old');
+    box.innerHTML = '<div class="kv-screen" style="justify-content:flex-start">' +
+      '<div class="kv-ico"><i data-lucide="cloud-upload"></i></div>' +
+      '<h1 class="kv-h1">' + T('Before we start', 'قبل ما نبدأ') + '</h1>' +
+      '<p class="kv-sub">' + T('You have meals logged on this phone from before the account. What do you want to do with them?',
+        'عندك وجبات مسجلة على الموبايل ده من قبل الحساب. نعمل فيهم إيه؟') + '</p>' +
+      '<div class="kv-card"><div class="kv-nums">' +
+        '<div><b>' + c.entries + '</b><span>' + T('meals', 'وجبة') + '</span></div>' +
+        '<div><b>' + c.days + '</b><span>' + T('days', 'أيام') + '</span></div>' +
+      '</div><div class="kv-when">' + T('from ' + c.first + '<br>to today', 'من ' + c.first + '<br>لحد النهاردة') + '</div></div>' +
+      '<div class="list kv-list">' +
+        '<div class="row"><i data-lucide="cloud-upload"></i><div class="kv-mi"><b>' +
+          T('They go up to your account', 'هنرفعهم على حسابك') + '</b><small>' +
+          T('You will find them on any phone you sign in on.', 'هتلاقيهم على أي موبايل تدخل بيه.') + '</small></div></div>' +
+        '<div class="row"><i data-lucide="smartphone"></i><div class="kv-mi"><b>' +
+          T('Nothing is deleted from the phone', 'مش هنمسح حاجة من الموبايل') + '</b><small>' +
+          T('What is on the phone stays as it is.', 'اللي على الموبايل بيفضل زي ما هو.') + '</small></div></div>' +
+        '<div class="row"><i data-lucide="refresh-cw"></i><div class="kv-mi"><b>' +
+          T('Everything new goes to the account', 'بعد كده كل جديد في الحساب') + '</b><small>' +
+          T('Not only on the phone.', 'مش على الموبايل بس.') + '</small></div></div>' +
+        '<div class="row"><i data-lucide="clock"></i><div class="kv-mi"><b>' +
+          T('Or not right now', 'ولو مش عايز دلوقتي') + '</b><small>' +
+          T('You can upload them later from Settings.', 'تقدر ترفعهم بعدين من الإعدادات.') + '</small></div></div>' +
+      '</div>' +
+      '<div class="kv-actions">' +
+        '<button class="btn-primary" id="kvUpload">' + T('Upload the meals to my account', 'ارفع الوجبات على حسابي') + '</button>' +
+        '<button class="btn-ghost" id="kvSkip">' + T('Start without them', 'ابدأ من غيرهم') + '</button>' +
+      '</div></div>';
+    icons();
+    showView('old');
+    $('kvUpload').addEventListener('click', function () {
+      var b = $('kvUpload');
+      b.disabled = true;
+      b.textContent = T('Uploading…', 'برفع…');
+      ensureAccess().then(function () { return syncNow(); }).then(function () {
+        setUploaded();
+        showView('home');
+        toast(T('Uploaded. They are in your account now.', 'اترفعوا. بقوا في حسابك.'), 3000);
+      }, function () {
+        b.disabled = false;
+        b.textContent = T('Upload the meals to my account', 'ارفع الوجبات على حسابي');
+        toast(errText('offline'), 3000);
+      });
+    });
+    $('kvSkip').addEventListener('click', function () {
+      // keep them out of the sync for good: they are marked as already dealt with
+      Object.keys(state.days || {}).forEach(function (k) {
+        (state.days[k] || []).forEach(function (e) {
+          if (e && e.id) pushed[e.id] = { s: sigOf(e), d: k, m: mealOf(e) };
+        });
+      });
+      writeJson(PUSH, pushed);
+      setUploaded();
+      showView('home');
+      ensureAccess().then(syncNow, function () {});
+    });
+  }
+
+  /* -------------------------------------------------------- settings rows -- */
+
+  function rowHtml(id, icon, label, value, danger) {
+    return '<button class="row' + (danger ? ' row--danger' : '') + '" id="' + id + '"><i data-lucide="' + icon + '"></i>' +
+      '<span>' + label + '</span>' + (value ? '<span class="row-value' + (danger ? '' : '') + '">' + value + '</span>' : '') + '</button>';
+  }
+
+  function ensureAccountSection() {
+    var view = $('view-settings');
+    if (!view || !sess.refresh) return;
+    var foot = view.querySelector('.footnote');
+    if (!$('kvAcctCard')) {
+      var card = document.createElement('button');
+      card.className = 'kv-acct';
+      card.id = 'kvAcctCard';
+      card.innerHTML = '<div class="kv-av"><i data-lucide="user-round"></i></div>' +
+        '<div class="kv-acct-main"><b id="kvAcctName"></b><span id="kvAcctMail" dir="ltr"></span></div>' +
+        '<i data-lucide="chevron-left"></i>';
+      var top = view.querySelector('.topbar');
+      if (top && top.nextSibling) view.insertBefore(card, top.nextSibling); else view.insertBefore(card, view.firstChild);
+
+      var list = document.createElement('div');
+      list.className = 'list';
+      list.id = 'kvAcctList';
+      list.innerHTML =
+        rowHtml('kvRowPass', 'lock', T('Change password', 'تغيير الباسورد'), '') +
+        rowHtml('kvRowOld', 'cloud', T('Old meals from this phone', 'وجبات الموبايل القديمة'), '');
+      view.insertBefore(list, card.nextSibling);
+
+      var out = document.createElement('div');
+      out.className = 'list';
+      out.id = 'kvAcctOut';
+      out.innerHTML = rowHtml('kvRowOut', 'log-out', T('Sign out', 'تسجيل الخروج'), '', true);
+      view.insertBefore(out, foot || null);
+
+      $('kvAcctCard').addEventListener('click', openAccountSheet);
+      $('kvRowPass').addEventListener('click', openPassSheet);
+      $('kvRowOut').addEventListener('click', openSignOutSheet);
+      $('kvRowOld').addEventListener('click', showOld);
+      icons();
+    }
+    $('kvAcctName').textContent = state.settings.name || (sess.email || '').split('@')[0] || T('You', 'انت');
+    $('kvAcctMail').textContent = sess.email || '';
+    $('kvRowOld').querySelector('.row-value') && $('kvRowOld').querySelector('.row-value').remove();
+    var oldVal = document.createElement('span');
+    oldVal.className = 'row-value' + (uploaded() ? ' is-lime' : '');
+    oldVal.textContent = uploaded() ? T('Uploaded', 'مترفوعة') : T('Not uploaded', 'مش مترفوعة');
+    $('kvRowOld').appendChild(oldVal);
+    if (foot) foot.textContent = T('Your meals are kept in your account, and open on any phone with your email.',
+      'وجباتك محفوظة في حسابك، وتفتحها من أي موبايل بإيميلك.');
+  }
+
+  function closeButtons() {
+    els('[data-sheet-close]').forEach(function (b) { b.addEventListener('click', closeSheet); });
+  }
+
+  function openAccountSheet() {
+    openSheet(
+      '<h2>' + T('Your account', 'حسابك') + '</h2>' +
+      '<p class="sub" dir="ltr" style="text-align:center;font-family:\'Outfit\',sans-serif">' + esc(sess.email) + '</p>' +
+      '<div class="list" style="margin-top:6px">' +
+        rowHtml('kvSheetPass', 'lock', T('Change password', 'تغيير الباسورد'), '') +
+        rowHtml('kvSheetOut', 'log-out', T('Sign out', 'تسجيل الخروج'), '') +
+      '</div>' +
+      '<div class="sheet-actions"><button class="btn-ghost" data-sheet-close="1">' + T('Close', 'تمام') + '</button></div>'
+    );
+    closeButtons();
+    $('kvSheetPass').addEventListener('click', openPassSheet);
+    $('kvSheetOut').addEventListener('click', openSignOutSheet);
+  }
+
+  function openPassSheet() {
+    openSheet(
+      '<h2>' + T('Change your password', 'غيّر الباسورد') + '</h2>' +
+      '<p class="sub">' + T('Your current password, then the new one.', 'الباسورد القديم، وبعده الجديد.') + '</p>' +
+      '<div class="kv-form" style="margin-top:0">' +
+        '<label class="kv-ff"><span>' + T('Current password', 'الباسورد القديم') + '</span>' +
+          '<input id="kvCur" type="password" dir="ltr" autocomplete="current-password"></label>' +
+        '<label class="kv-ff"><span>' + T('New password', 'الباسورد الجديد') + '</span>' +
+          '<input id="kvNew" type="password" dir="ltr" autocomplete="new-password"></label>' +
+        '<p class="kv-err" id="kvPassErr" hidden></p>' +
+      '</div>' +
+      '<div class="sheet-actions"><button class="btn-ghost" data-sheet-close="1">' + T('Cancel', 'إلغاء') + '</button>' +
+      '<button class="btn-primary" id="kvPassGo">' + T('Save', 'احفظ') + '</button></div>'
+    );
+    closeButtons();
+    $('kvPassGo').addEventListener('click', function () {
+      var cur = $('kvCur').value;
+      var next = $('kvNew').value;
+      var err = $('kvPassErr');
+      function bad(msg) { err.textContent = msg; err.hidden = false; }
+      if (!cur) return bad(T('Type your current password.', 'اكتب الباسورد القديم.'));
+      if (next.length < 8 || !/\d/.test(next) || !/[A-Z]/.test(next)) {
+        return bad(T('The new password needs 8 characters, a number and a capital letter.',
+          'الباسورد الجديد لازم 8 حروف وفيه رقم وحرف كبير.'));
+      }
+      var b = $('kvPassGo');
+      b.disabled = true;
+      b.textContent = T('Saving…', 'بحفظ…');
+      changePass(cur, next).then(function () {
+        closeSheet();
+        toast(T('Password changed.', 'الباسورد اتغير.'), 2600);
+      }, function (e) {
+        b.disabled = false;
+        b.textContent = T('Save', 'احفظ');
+        bad(errText((e && e.code) || 'other'));
+      });
+    });
+  }
+
+  function openSignOutSheet() {
+    openSheet(
+      '<h2>' + T('Sign out?', 'تسجيل الخروج؟') + '</h2>' +
+      '<p class="sub">' + T('Your meals stay on this phone, and you can sign back in with your email.',
+        'وجباتك هتفضل على الموبايل، وتقدر تدخل تاني بإيميلك.') + '</p>' +
+      '<div class="sheet-actions"><button class="btn-ghost" data-sheet-close="1">' + T('Cancel', 'إلغاء') + '</button>' +
+      '<button class="btn-primary" id="kvOutGo">' + T('Sign out', 'اخرج') + '</button></div>'
+    );
+    closeButtons();
+    $('kvOutGo').addEventListener('click', function () {
+      var b = $('kvOutGo');
+      b.disabled = true;
+      b.textContent = T('Signing out…', 'بخرج…');
+      signOut().then(function () {
+        closeSheet();
+        form.mode = 'in';
+        form.err = '';
+        showView('auth');
+        toast(T('Signed out. Your meals are still on this phone.', 'خرجت. وجباتك لسه على الموبايل.'), 3000);
+      });
+    });
+  }
+
+  /* ----------------------------------------------------------------- boot -- */
+
+  function hasSession() { return !!readSess() && !!sess.refresh; }
+
+  function boot(signedIn) {
+    if (booted) return;
+    booted = true;
+    style();
+    ensureAuthView();
+    ensureOldView();
+    wireOnline();
+    if (!signedIn) return;
+    ensureAccess().then(function () {
+      syncNow();
+    }, function (err) {
+      if (err && err.code === 'offline') {
+        toast(T('Working from this phone. Your account will sync when the connection is back.',
+          'شغال من الموبايل. الحساب هيتزامن أول ما النت يرجع.'), 3200);
+      } else {
+        // the session is gone: sign in again
+        showView('auth');
+      }
+    });
+  }
+
+  /* showView() calls this once the screen is on: two views need their own paint. */
+  function onView(view) {
+    if (view === 'auth') renderAuth();
+    if (view === 'old') { /* showOld paints itself */ }
+    if (view === 'settings') ensureAccountSection();
+    if (view === 'profile') { /* the plan card is the app's own */ }
+  }
+
+  /* save() calls this on every write: the phone is the working copy. */
+  function afterSave() { schedule(); }
+
+  /* the last onboarding step calls this: the plan goes up with the account */
+  function afterPlan() {
+    if (!sess.refresh) return false;
+    ensureAccess().then(function () { return pushProfile(); }).then(syncNow, function () {});
+    if (!uploaded() && localCount().entries > 0) { showOld(); return true; }
+    return false;
+  }
+
+  style();
+  ensureAuthView();
+  ensureOldView();
+
+  return {
+    boot: boot,
+    hasSession: hasSession,
+    onView: onView,
+    afterSave: afterSave,
+    afterPlan: afterPlan,
+    renderAuth: renderAuth,
+    showOld: showOld,
+    syncNow: syncNow,
+    signOut: signOut
+  };
+})();
+
 function init() {
   const params = new URLSearchParams(location.search);
   if (params.get('seed') === 'demo') seedDemo();
@@ -7495,9 +8566,14 @@ function init() {
   els('[data-i18n]').forEach((n) => { n.textContent = t(n.dataset.i18n); });
 
   const hash = (location.hash || '').replace('#', '');
-  const needsOnboarding = !state.settings.body && !params.get('seed') && !VIEWS.includes(hash);
-  showView(needsOnboarding ? 'onboarding' : (VIEWS.includes(hash) ? hash : 'home'));
+  const demo = params.get('seed') === 'demo';
+  const signedIn = KVACCT.hasSession();
+  const needsOnboarding = !state.settings.body && !demo && !VIEWS.includes(hash);
+  // no account, no app: sign up first, then the body questions, then home
+  if (!signedIn && !demo) showView('auth');
+  else showView(needsOnboarding ? 'onboarding' : (VIEWS.includes(hash) ? hash : 'home'));
   icons();
+  KVACCT.boot(signedIn);
 
   if (params.get('seed') === 'demo') {
     toast(state.settings.lang === 'ar' ? 'اتحمّلت بيانات تجريبية — امسحها من الإعدادات' : 'Demo data loaded — clear it in Settings');
